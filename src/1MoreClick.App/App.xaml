@@ -1,0 +1,19 @@
+<Application x:Class="OneMoreClick.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:OneMoreClick.Converters"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Accent theme (default: Teal) -->
+                <ResourceDictionary Source="Resources/TealTheme.xaml"/>
+                <!-- Light/Dark mode (default: Light) -->
+                <ResourceDictionary Source="Resources/LightMode.xaml"/>
+                <!-- Control styles -->
+                <ResourceDictionary Source="Resources/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToOpacityConverter x:Key="BoolToOpacityConv"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

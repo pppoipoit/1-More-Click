@@ -1,0 +1,176 @@
+﻿<UserControl x:Class="OneMoreClick.Views.BackgroundCfgTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgMainBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210"/>  <!-- OS + Category nav -->
+            <ColumnDefinition Width="*"/>    <!-- Toggle list -->
+            <ColumnDefinition Width="320"/>  <!-- Controls + Log -->
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══ LEFT: OS + Category ═══════════════════════════════════════════ -->
+        <Border Grid.Column="0" Background="{DynamicResource BgAltBrush}"
+                BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}"
+                Padding="12,20">
+            <StackPanel>
+                <TextBlock Text="TARGET OS" Style="{StaticResource SectionLabel}"/>
+                <RadioButton x:Name="OsWin11" Content="✓ Windows 11"
+                             Style="{StaticResource PillBtn}" GroupName="OS"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="win11" Checked="Os_Checked"/>
+                <RadioButton x:Name="OsWin10" Content="✓ Windows 10"
+                             Style="{StaticResource PillBtn}" GroupName="OS"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="win10" Checked="Os_Checked"/>
+                <RadioButton x:Name="OsWin7"  Content="✓ Windows 7"
+                             Style="{StaticResource PillBtn}" GroupName="OS"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="win7" Checked="Os_Checked"/>
+
+                <Separator Margin="0,12" Background="{DynamicResource BorderBrush}"/>
+
+                <TextBlock Text="CATEGORY" Style="{StaticResource SectionLabel}"/>
+                <RadioButton x:Name="CatExplorer" Content="📁 File Explorer"
+                             Style="{StaticResource PillBtn}" GroupName="Cat"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="explorer" Checked="Cat_Checked"/>
+                <RadioButton x:Name="CatSystem" Content="🖥 System Settings"
+                             Style="{StaticResource PillBtn}" GroupName="Cat"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="system" Checked="Cat_Checked"/>
+                <RadioButton x:Name="CatWu" Content="🔄 Windows Update"
+                             Style="{StaticResource PillBtn}" GroupName="Cat"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="wu" Checked="Cat_Checked"/>
+                <RadioButton x:Name="CatDefender" Content="🛡️ Windows Security"
+                             Style="{StaticResource PillBtn}" GroupName="Cat"
+                             HorizontalAlignment="Stretch" Margin="0,2"
+                             Tag="defender" Checked="Cat_Checked"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ MIDDLE: Toggle list ═════════════════════════════════════════════ -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource CustomScrollViewer}" VerticalScrollBarVisibility="Auto" Padding="18,16">
+            <StackPanel>
+                <TextBlock x:Name="CatHeader" FontSize="17" FontWeight="Black"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="0,0,0,4"/>
+                <TextBlock x:Name="OsHint" FontSize="10"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="0,0,0,14"/>
+                <ItemsControl x:Name="CfgList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource BgMainBrush}"
+                                    CornerRadius="14" Padding="13,11" Margin="0,0,0,9"
+                                    BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}"
+                                    Opacity="{Binding IsCompatible, Converter={StaticResource BoolToOpacityConv}}"
+                                    IsEnabled="{Binding IsCompatible}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding Label}" FontWeight="Bold"
+                                                   FontSize="12.5"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding ShortKeyPath}"
+                                                   FontFamily="Courier New" FontSize="10"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <ToggleButton Grid.Column="1"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                                  Click="ItemToggle_Click"
+                                                  Tag="{Binding Id}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ═══ RIGHT: Controls + Log ════════════════════════════════════════════ -->
+        <Border Grid.Column="2" Background="{DynamicResource BgAltBrush}"
+                BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}"
+                Padding="18">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Button Grid.Row="0" Content="⚡ APPLY ALL (all categories)"
+                        Style="{StaticResource AccentBtn}"
+                        Padding="0,13" HorizontalAlignment="Stretch"
+                        FontSize="12" Margin="0,0,0,10"
+                        Click="ApplyAll_Click"/>
+
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Style="{StaticResource NeoBtn}"
+                            Padding="0,11" Click="SysDef_Click"
+                            ToolTip="Restore state before app changed anything">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="↩" FontSize="16" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Text="System Default" FontSize="11" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Style="{StaticResource NeoBtn}"
+                            Padding="0,11" Click="OriDef_Click"
+                            ToolTip="Restore Microsoft original defaults">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="🌐" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Original Default" FontSize="11" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Style="{StaticResource NeoBtn}"
+                            Padding="0,11" Click="ExportCfg_Click"
+                            ToolTip="Export all toggle configurations to JSON">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="📤" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Export" FontSize="11" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Style="{StaticResource NeoBtn}"
+                            Padding="0,11" Click="ImportCfg_Click"
+                            ToolTip="Import toggle configurations from JSON">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="📥" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Import" FontSize="11" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <TextBlock Grid.Row="3" Text="PIPELINE LOG" Style="{StaticResource SectionLabel}"/>
+
+                <ScrollViewer Grid.Row="4" x:Name="LogScroll"
+                              Style="{StaticResource TerminalBox}" Margin="0,4,0,0">
+                    <TextBlock x:Name="LogText" Foreground="{DynamicResource TerminalFgBrush}"
+                               FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

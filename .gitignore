@@ -1,0 +1,42 @@
+# Build outputs
+bin/
+obj/
+net48/
+
+# Portable / Release outputs
+Portable/
+OUTPUT_READY/
+
+# Backups (kept locally, not pushed)
+backups/
+
+# IDE / Editor
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build artifacts
+*.pdb
+*.mdb
+*.cache
+*.log
+*.tmp
+*.temp
+
+# Test / temp scripts (local diagnostics)
+test_*.ps1
+tmp_*.ps1
+report.txt
+
+# NuGet (if any)
+packages/
+*.nupkg
+project.lock.json
+project.assets.json
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
