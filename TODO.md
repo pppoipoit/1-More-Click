@@ -18,6 +18,13 @@ TODO — 1MoreClick
 - [ ] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2)
 - [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม
 - [x] Fix uac_off / actctr_off ไม่แสดง ◉ PENDING marker — ให้ไหลผ่าน deferred path เดียวกับแถวอื่น
+- [x] SET B-1 — File Explorer (explorer): Execute + Read logic ครบ 3 ids
+  - [x] show_hidden — Hidden DWORD (ON=1, OFF=2)
+  - [x] show_ext — HideFileExt DWORD inverted (ON=0, OFF=1)
+  - [x] show_sysfiles — ShowSuperHidden DWORD (ON=1, OFF=0)
+  - [x] READ on load: missing value = Windows default → OFF (แก้ ComputeIsOn ที่อ่านกลับด้าน)
+  - [x] Explorer refresh หลัง APPLY: WM_SETTINGCHANGE broadcast → fallback restart explorer.exe
+  - [x] Deferred queue คงเดิม — ไม่เขียน registry ตอนกด toggle
 
 
 ## Priority 2 — Infrastructure (Cline)

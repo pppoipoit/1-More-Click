@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
@@ -164,6 +165,12 @@ namespace OneMoreClick.Views
                     if (IsActctrItem(item))
                     {
                         LoadActctrState(item, snapshotSeed);
+                        continue;
+                    }
+
+                    if (IsExplorerItem(item))
+                    {
+                        LoadExplorerState(item, snapshotSeed);
                         continue;
                     }
 
@@ -824,6 +831,125 @@ namespace OneMoreClick.Views
             return currentValue.ToString() == target?.ToString();
         }
 
+        // ── File Explorer category (dedicated READ + EXECUTE) ─────────────────────
+        // Explorer items (show_hidden / show_ext / show_sysfiles) write to
+        // HKCU\...\Explorer\Advanced with simple DWORD semantics. The toggle's
+        // CfgValue is the "ON" value and DefaultValue is the "OFF" (Windows default)
+        // value. This dedicated path fixes the READ (generic ComputeIsOn was inverted
+        // for these rows) and adds the required WM_SETTINGCHANGE explorer refresh
+        // after APPLY. Deferred queue is untouched: no registry write on toggle click.
+
+        private static bool IsExplorerItem(CfgItemVm item)
+            => item?.Category == "explorer";
+
+        // READ: IsOn matches the applied (CfgValue) DWORD. Missing value = Windows
+        // default (Hidden=2, HideFileExt=1, ShowSuperHidden=0) => treated as OFF.
+        private static bool ComputeExplorerIsOn(CfgItemVm item, object currentValue)
+        {
+            if (currentValue == null) return false;
+            return Convert.ToInt32(currentValue) == Convert.ToInt32(item.CfgValue);
+        }
+
+        private void LoadExplorerState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
+        {
+            var current = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+            if (current == null)
+            {
+                item.IsOn = false; // missing → Windows default → OFF
+                Log($"[LOAD] explorer {item.Id}: {item.ValueName} missing → default OFF");
+            }
+            else
+            {
+                item.IsOn = ComputeExplorerIsOn(item, current);
+                Log($"[LOAD] explorer {item.Id}: {item.ValueName}={current} → IsOn={item.IsOn}");
+            }
+            snapshotSeed[item.Id] = current ?? Convert.ToInt32(item.DefaultValue);
+        }
+
+        // EXECUTE: ON → CfgValue, OFF → DefaultValue (deferred, runs only on APPLY).
+        private void ApplyExplorerToggle(CfgItemVm item, bool turnOn)
+        {
+            var valueToWrite = GetValueToApply(item, turnOn);
+            var (ok, msg) = RegistryHelper.WriteValue(
+                item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType, broadcast: false);
+
+            if (ok)
+            {
+                var verify = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                if (verify?.ToString() != valueToWrite?.ToString())
+                {
+                    ok = false;
+                    msg = $"registry still shows '{verify ?? "null"}' instead of '{valueToWrite}'";
+                }
+            }
+
+            if (!ok)
+            {
+                Log($"FAILED: explorer {item.Id}: {msg}");
+                item.IsOn = !turnOn;
+                return;
+            }
+
+            item.IsOn = turnOn;
+            UpdateSnapshotValue(item.Id, valueToWrite);
+            Log($"[APPLY] explorer {item.Id}: {item.ValueName}={valueToWrite}");
+            RefreshExplorer();
+        }
+
+        // EXPLORER REFRESH: broadcast WM_SETTINGCHANGE first; if that fails or times
+        // out, fall back to restarting explorer.exe. Log which path was used.
+        private void RefreshExplorer()
+        {
+            if (BroadcastSettingChange())
+            {
+                Log(">> Explorer refresh: WM_SETTINGCHANGE broadcast sent.");
+                return;
+            }
+
+            Log(">> Explorer refresh: WM_SETTINGCHANGE failed → restarting explorer.exe...");
+            try
+            {
+                Process.Start(new ProcessStartInfo("taskkill", "/f /im explorer.exe")
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+                System.Threading.Thread.Sleep(1200);
+                Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+                Log(">> Explorer refresh: explorer.exe restarted.");
+            }
+            catch (Exception ex)
+            {
+                Log($">> Explorer refresh: restart failed: {ex.Message}");
+            }
+        }
+
+        private static bool BroadcastSettingChange()
+        {
+            try
+            {
+                var result = UIntPtr.Zero;
+                var ret = SendMessageTimeout(
+                    new IntPtr(0xFFFF), // HWND_BROADCAST
+                    0x001A,             // WM_SETTINGCHANGE
+                    UIntPtr.Zero,
+                    IntPtr.Zero,
+                    0x0002,             // SMTO_ABORTIFHUNG
+                    5000,
+                    out result);
+                return ret != IntPtr.Zero;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern IntPtr SendMessageTimeout(
+            IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam,
+            uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+
         private static bool IsUacItem(CfgItemVm item)
             => item?.Id == "uac_off";
 
@@ -1013,6 +1139,14 @@ namespace OneMoreClick.Views
 
         private void ApplyToggle(CfgItemVm item, bool turnOn)
         {
+            // File Explorer rows use a dedicated EXECUTE path (correct DWORD write,
+            // per-item [APPLY] log, and WM_SETTINGCHANGE refresh after commit).
+            if (IsExplorerItem(item))
+            {
+                ApplyExplorerToggle(item, turnOn);
+                return;
+            }
+
             Log($"{(turnOn ? "[ON] " : "[OFF]")} {item.Label}");
 
             if (item.IsCmdType)
@@ -1341,7 +1475,7 @@ namespace OneMoreClick.Views
                 }
 
                 RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, kv.Value, item.ValueType);
-                item.IsOn = ComputeIsOn(item, kv.Value);
+                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, kv.Value) : ComputeIsOn(item, kv.Value);
             }
             _hasUacPending = false;
             RenderList();

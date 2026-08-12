@@ -1,5 +1,24 @@
 # CHANGELOG — 1MoreClick
 
+### [Unreleased] — 2026-08-12 (SET B-1 — File Explorer Category Execute + Read Logic)
+
+- IMPLEMENT correct EXECUTE + READ logic for every File Explorer item in BackgroundCfgTab
+  (category "explorer" — ids from RegistryCatalog: `show_hidden`, `show_ext`, `show_sysfiles`; no extra ids).
+  - READ (on load): dedicated `LoadExplorerState` reads each DWORD and maps IsOn against the applied
+    value (CfgValue); missing value = Windows default (Hidden=2, HideFileExt=1, ShowSuperHidden=0) → OFF.
+    Fixes the generic `ComputeIsOn` which previously inverted the read for these rows (compared against DefaultValue).
+  - EXECUTE (deferred — toggle click stays queue-only): `ApplyExplorerToggle` writes ON→CfgValue /
+    OFF→DefaultValue (Hidden=1/2, HideFileExt=0/1, ShowSuperHidden=1/0), verifies the write, updates
+    snapshot, and logs `[APPLY] explorer {id}: {ValueName}={value}`. Routed from `ApplyToggle` for all
+    explorer rows (pending path + re-apply path).
+  - EXPLORER REFRESH: after any explorer item commits, `RefreshExplorer` broadcasts WM_SETTINGCHANGE via
+    SendMessageTimeout(HWND_BROADCAST, SMTO_ABORTIFHUNG, 5000ms); falls back to restarting explorer.exe
+    (`taskkill /f /im explorer.exe` → start explorer.exe) if the broadcast fails. Refresh path is logged.
+  - Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`
+  - Build: debug OK, 0 warning / 0 error; backend test (registry flip ON/OFF + READ mapping +
+    WM_SETTINGCHANGE broadcast) ALL PASS; smoke test (app launches, new load path OK) PASS.
+    Copied to Portable/ and OUTPUT_READY/Portable/.
+
 ### [Unreleased] — 2026-08-12 (System Settings Execution Logic — Post-Queue)
 
 - IMPLEMENT real system-level actions for all System Settings toggles, committed ONLY via
