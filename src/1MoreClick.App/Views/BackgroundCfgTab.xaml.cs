@@ -280,23 +280,12 @@ namespace OneMoreClick.Views
             // Find the actual item in _allItems (merged rows are virtual, not in _allItems)
             var item = _allItems?.FirstOrDefault(i => i.Id == id);
 
-            // Handle UAC special case (existing behavior preserved)
-            if (item != null && IsUacItem(item))
-            {
-                _uacPendingState = turningOn;
-                _hasUacPending = true;
-                Log($">> UAC queued for {(_uacPendingState ? "OFF" : "ON")}. Press APPLY to commit.");
-                return;
-            }
-
-            // Handle actctr special case (existing behavior preserved)
-            if (item != null && IsActctrItem(item))
-            {
-                _actctrPendingState = turningOn;
-                _hasActctrPending = true;
-                Log($">> Security & Maintenance Notification queued for {(_actctrPendingState ? "ON" : "OFF")}. Press APPLY to commit.");
-                return;
-            }
+            // NOTE: uac_off / actctr_off intentionally have NO early-return special
+            // case anymore. They must flow through the exact same deferred queue path
+            // below (set IsPending/PendingState, add to _systemPendingStates, log,
+            // RenderList) so the "◉ PENDING" marker appears like every other row.
+            // Their dedicated apply methods (ApplyUacToggle / ApplyActctrToggle) are
+            // invoked ONLY from ApplyAll_Click, keyed off _hasUacPending / _hasActctrPending.
 
             // Handle merged row parent toggle
             if (IsMergedRowId(id))
@@ -329,24 +318,31 @@ namespace OneMoreClick.Views
                 if (item == null) return;
             }
 
-            // Deferred enforcement for ALL system items (non-UAC, non-actctr)
-            if (IsSystemItem(item))
+            // GLOBAL DEFERRED ENFORCEMENT: every toggle, in every category, only
+            // queues an in-memory pending change here. No registry write and no
+            // command executes on click — APPLY ALL commits everything centrally.
+            item.IsPending = true;
+            item.PendingState = turningOn;
+            item.IsOn = turningOn; // Update visual state immediately
+            _systemPendingStates[item.Id] = turningOn;
+            _hasSystemPending = true;
+            Log($">> {item.Label} queued for {(turningOn ? "ON" : "OFF")}. Press APPLY to commit.");
+
+            // Track uac/actctr in their dedicated pending fields too, so ApplyAll_Click
+            // routes them through ApplyUacToggle / ApplyActctrToggle specifically
+            // (they are skipped by the generic ApplyToggle loop).
+            if (IsUacItem(item))
             {
-                item.IsPending = true;
-                item.PendingState = turningOn;
-                item.IsOn = turningOn; // Update visual state immediately
-                _systemPendingStates[item.Id] = turningOn;
-                _hasSystemPending = true;
-                Log($">> {item.Label} queued for {(turningOn ? "ON" : "OFF")}. Press APPLY to commit.");
-                RenderList(); // Refresh to show pending marker
-                return;
+                _uacPendingState = turningOn;
+                _hasUacPending = true;
+            }
+            else if (IsActctrItem(item))
+            {
+                _actctrPendingState = turningOn;
+                _hasActctrPending = true;
             }
 
-            // Non-system items: apply immediately (existing behavior)
-            ApplyToggle(item, turningOn);
-
-            if (MasterSwitchIds.ContainsValue(id))
-                ApplyMasterSwitchLock();
+            RenderList(); // Refresh to show pending marker
         }
 
         private void ApplyAll_Click(object sender, RoutedEventArgs e)
@@ -386,19 +382,22 @@ namespace OneMoreClick.Views
             // Apply pending system items (deferred enforcement)
             if (_hasSystemPending)
             {
-                Log(">> Applying pending system changes...");
+                Log(">> Applying pending changes...");
                 
-                // Apply OFF items first, then ON items
+                // Apply OFF items first, then ON items.
+                // uac_off / actctr_off are excluded here — they were already applied
+                // by ApplyUacToggle / ApplyActctrToggle above; the generic ApplyToggle
+                // loop must not run them a second time.
                 var pendingOff = _systemPendingStates
                     .Where(kv => !kv.Value)
                     .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
-                    .Where(i => i != null)
+                    .Where(i => i != null && !IsUacItem(i) && !IsActctrItem(i))
                     .ToList();
                     
                 var pendingOn = _systemPendingStates
                     .Where(kv => kv.Value)
                     .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
-                    .Where(i => i != null)
+                    .Where(i => i != null && !IsUacItem(i) && !IsActctrItem(i))
                     .ToList();
 
                 foreach (var item in pendingOff)
@@ -422,7 +421,7 @@ namespace OneMoreClick.Views
                     item.PendingState = false;
                 }
                 
-                Log(">> Pending system changes applied.");
+                Log(">> Pending changes applied.");
             }
             
             var toApply = _allItems

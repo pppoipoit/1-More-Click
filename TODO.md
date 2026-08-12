@@ -16,6 +16,9 @@ TODO — 1MoreClick
   - [ ] AutoPlay (Control Panel + gpedit.msc)
   - [ ] Scrollbar direction + size +20%
 - [ ] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2)
+- [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม
+- [x] Fix uac_off / actctr_off ไม่แสดง ◉ PENDING marker — ให้ไหลผ่าน deferred path เดียวกับแถวอื่น
+
 
 ## Priority 2 — Infrastructure (Cline)
 

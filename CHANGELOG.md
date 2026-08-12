@@ -1,5 +1,38 @@
 # CHANGELOG — 1MoreClick
 
+### [Unreleased] — 2026-08-12 (Fix: UAC / Security & Maintenance PENDING marker)
+
+- FIX BackgroundCfgTab: `uac_off` (UAC) และ `actctr_off` (Security & Maintenance Notification)
+  ไม่แสดงสถานะ "◉ PENDING" ตอนกด toggle (ต่างจากแถวอื่น)
+  - สาเหตุ: `ItemToggle_Click` มี early-return สำหรับ 2 รายการนี้ที่ตั้งแค่ field เฉพาะ
+    (`_hasUacPending`/`_actctrPendingState`) แล้ว return — ข้าม `IsPending`/`PendingState`,
+    queue, log มาตรฐาน, และ `RenderList()` → จึงไม่มี marker
+  - แก้: เอา early-return ออก ให้ uac/actctr ไหลผ่าน deferred path เดียวกับแถวอื่น
+    (set `IsPending`/`PendingState`, เพิ่ม `_systemPendingStates`, log `>> {Label} queued...`,
+    เรียก `RenderList()`) พร้อมยังตั้ง field เฉพาะไว้ให้ `ApplyAll_Click` รูทผ่าน
+    `ApplyUacToggle`/`ApplyActctrToggle` ได้เหมือนเดิม
+  - `ApplyAll_Click`: กรอง uac/actctr ออกจาก generic `ApplyToggle` loop
+    (เผื่อไม่ให้ apply ซ้ำ เพราะไปผ่าน method เฉพาะแล้ว) และ clear `IsPending` ของ 2 แถวนี้
+    ผ่านบล็อกล้าง pending เดิม (ตอนนี้ `_hasSystemPending` ถูกตั้งแล้วเมื่อ toggle)
+  - XAML ◉ PENDING binding ใช้ DataTemplate ร่วมครอบทุกแถวอยู่แล้ว ไม่ต้องแก้
+  - ไฟล์แก้ไข: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`
+  - Build + copy ไป Portable/ และ OUTPUT_READY/Portable/ แล้ว
+
+### [Unreleased] — 2026-08-12 (Global Deferred Queue)
+
+- GLOBAL ARCHITECTURE: บังคับ Pending/Deferred Queue สำหรับ **ทุก category** ใน BackgroundCfgTab
+  - `ItemToggle_Click`: ทุก toggle ทุก category (explorer / system / wu / defender)
+    เก็บ pending state ในหน่วยความจำ + แสดง "◉ PENDING" marker เท่านั้น
+  - **ไม่มี** การเขียน registry / รันคำสั่ง (powercfg/bcdedit) ตอนกด toggle อีกต่อไป
+    (ก่อนหน้านี้ explorer/wu/defender เขียนทันที — ตอนนี้เข้าคิวเหมือน system)
+  - "APPLY ALL": iterate คิวรวม pending (OFF ก่อน แล้ว ON) แล้ว commit ผ่าน
+    per-item ApplyToggle routines เดิม; ล้าง marker หลัง apply
+  - Merged rows (System Startup Delay / Sleep Mode) ยัง fan-out ไปทั้ง 2 children
+  - Code guardrail: write/command ทั้งหมดผ่าน Apply pipeline กลาง
+    (ApplyToggle / ApplyUacToggle / ApplyActctrToggle / ApplySecurityMaintenanceToggle)
+    — ปุ่ม SysDef/OriDef/Import ยังทำงานตรงแบบ bulk restore ตามเดิม (ไม่ใช่ toggle)
+  - ไฟล์แก้ไข: BackgroundCfgTab.xaml.cs + rebuild Portable/OUTPUT_READY exe
+
 ### [Unreleased] — 2026-08-12
 
 - SET A — UI RESTRUCTURE: BackgroundCfgTab System Settings ปรับประสิทธ์ UI และ UX
