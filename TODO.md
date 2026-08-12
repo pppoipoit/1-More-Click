@@ -7,12 +7,12 @@ TODO — 1MoreClick
 - [x] Fix BackgroundCfgTab — System Settings (Claude_Debug_1)
   - [x] UAC toggle
   - [x] Security & Maintenance Notification
-  - [ ] System Restore Protection
+  - [x] System Restore Protection
   - [ ] Remote Assistance
-  - [ ] Performance → rename "Adjust for Appearance"
-  - [ ] Startup/Restart → rename "Reboot on Failure"
-  - [ ] System Startup Delay (merge 2 menus)
-  - [ ] Sleep Mode (merge 2 menus)
+  - [x] Performance → rename "Adjust for Appearance"
+  - [x] Startup/Restart → rename "Reboot on Failure"
+  - [x] System Startup Delay (merge 2 menus)
+  - [x] Sleep Mode (merge 2 menus)
   - [ ] AutoPlay (Control Panel + gpedit.msc)
   - [ ] Scrollbar direction + size +20%
 - [ ] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2)

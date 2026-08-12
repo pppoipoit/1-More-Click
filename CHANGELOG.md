@@ -1,5 +1,30 @@
 # CHANGELOG — 1MoreClick
 
+### [Unreleased] — 2026-08-12
+
+- SET A — UI RESTRUCTURE: BackgroundCfgTab System Settings ปรับประสิทธ์ UI และ UX
+  - เปลี่ยนป้ายกำกับ 3 รายการใน RegistryCatalog.cs:
+    - `sys_protect`: "System Restore Protection Setting" → "System Restore Protection"
+    - `best_appear`: "Performance" → "Adjust for Appearance"
+    - `no_autoreboot`: "Startup/Restart" → "Reboot on Failure"
+  - เพิ่มรายการคำสั่งใหม่ 3 รายการในหมวด System Settings (IsCmdType=true):
+    - `bcd_timeout` — `bcdedit /timeout 0` / `bcdedit /timeout 30`
+    - `monitor_timeoff` — `powercfg /change monitor-timeout-ac 0` / `10`
+    - `sleep_timeoff` — `powercfg /change sleep-timeout-ac 0` / `10`
+  - รวมรายการสองกลุ่มเป็นแถวเดียว (Merged Row):
+    - "System Startup Delay": `no_logevent` + `bcd_timeout`
+    - "Sleep Mode": `monitor_timeoff` + `sleep_timeoff`
+  - ปรับปรุงป้ายกำกับ `no_logevent`: "Startup & Recovery Setting" → "Startup & Recovery Setting - Time to display recovery options"
+  - เพิ่มระบบ Pending/Delayed Enforcement สำหรับทุก toggle ในกลุ่ม System Settings
+    - toggle ทันที → เข้าสู่คิว (ไม่เขียน registry)
+    - กด "APPLY ALL" → เขียนทุก toggle ที่อยู่ในคิว (OFF ก่อน แล้ว ON)
+  - ปรับปรุง ItemToggle_Click: fan-out merged row ไปยัง children, defer system items, เสี่ยง uac/actctr ผ่านคิวเดิม
+  - ปรับปรุง SysDef_Click / OriDef_Click: ข้าม cmd-type items, ล้าง pending ก่อน restore
+  - อัปเดต XAML: เพิ่ม MergeDescription panel + "◉ PENDING" marker ใน DataTemplate
+  - เพิ่ม `Microsoft.NETFramework.ReferenceAssemblies` (PrivateAssets=all) ใน csproj ทั้ง App กับ Core
+    - เพื่อให้ build net48 ได้บนเครื่องที่ไม่มี Visual Studio / .NET Framework targeting pack
+  - ไฟล์แก้ไข: RegistryCatalog.cs, CfgItemVm.cs, BackgroundCfgTab.xaml, BackgroundCfgTab.xaml.cs, 1MoreClick.App.csproj, OneMoreClick.Core.csproj
+
 ### [Unreleased] — 2026-08-10
 
 - BackgroundCfgTab: เปลี่ยนลำดับเมนู **Security & Maintenance Notification (`actctr_off`)** ให้อยู่ลำดับที่ 2 รองล่าสุดจาก UAC ในกลุ่ม System Settings

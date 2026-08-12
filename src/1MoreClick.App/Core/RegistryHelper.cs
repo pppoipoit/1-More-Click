@@ -21,6 +21,8 @@ namespace OneMoreClick.Core
                 : RegistryView.Default;
         }
 
+        public static RegistryView PreferredView => GetPreferredView();
+
         /// <summary>Read registry value - returns null if key/value not found.</summary>
         public static object ReadValue(string hive, string key, string valueName)
         {

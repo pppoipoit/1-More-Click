@@ -22,6 +22,16 @@ namespace OneMoreClick.Models
         public string   ReverseCmd   { get; set; }
         public bool     InvertToggleValue { get; set; }
 
+        // Merged row support
+        public bool     IsMergedRow  { get; set; } = false;
+        public string[] ChildrenIds  { get; set; } = Array.Empty<string>();
+        public string   MergeDescription { get; set; } = string.Empty;
+
+        // Deferred enforcement support
+        public bool     IsPending    { get; set; } = false;
+        public bool     PendingState { get; set; } = false;
+        public string   ParentMergedRowId { get; set; } = null;
+
         private bool _isOn;
         public bool IsOn
         {
@@ -36,8 +46,12 @@ namespace OneMoreClick.Models
             set { _isCompatible = value; OnPropertyChanged(nameof(IsCompatible)); }
         }
 
-        public string ShortKeyPath =>
-            IsCmdType ? "(command)" : $@"{Hive}\...\{ValueName}";
+        private string _shortKeyPath;
+        public string ShortKeyPath
+        {
+            get => _shortKeyPath ?? (IsCmdType ? "(command)" : $@"{Hive}\...\{ValueName}");
+            set => _shortKeyPath = value;
+        }
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string name) =>
@@ -55,7 +69,16 @@ namespace OneMoreClick.Models
             CfgValue = entry.CfgValue,
             DefaultValue = entry.DefaultValue,
             SupportedOS = entry.SupportedOS,
-            InvertToggleValue = entry.InvertToggleValue
+            InvertToggleValue = entry.InvertToggleValue,
+            IsCmdType = entry.IsCmdType,
+            Command = entry.Command,
+            ReverseCmd = entry.ReverseCmd,
+            IsMergedRow = false,
+            ChildrenIds = Array.Empty<string>(),
+            MergeDescription = string.Empty,
+            IsPending = false,
+            PendingState = false,
+            ParentMergedRowId = null
         }).ToArray();
     }
 }

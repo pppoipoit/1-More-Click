@@ -8,10 +8,36 @@
     <Nullable>disable</Nullable>
     <LangVersion>9.0</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>bin\$(Configuration)\net48\</OutputPath>
   </PropertyGroup>
+
+  <Target Name="PostBuildCopyPortable" AfterTargets="PostBuildEvent">
+    <PropertyGroup>
+      <PortableDir>$(ProjectDir)..\..\Portable</PortableDir>
+      <OutputReadyDir>$(ProjectDir)..\..\OUTPUT_READY\Portable</OutputReadyDir>
+      <BuiltExe>$(OutputPath)$(AssemblyName).exe</BuiltExe>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="PostBuildCopyPortable: BuiltExe=$(BuiltExe)" />
+
+    <Copy SourceFiles="$(BuiltExe)"
+          DestinationFolder="$(PortableDir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(BuiltExe)')" />
+
+    <Copy SourceFiles="$(BuiltExe)"
+          DestinationFolder="$(OutputReadyDir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(BuiltExe)')" />
+
+    <Message Importance="high" Text="Copied to Portable: $(PortableDir)" Condition="Exists('$(BuiltExe)')" />
+    <Message Importance="high" Text="Copied to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(BuiltExe)')" />
+    <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />
+  </Target>
   <ItemGroup>
     <ProjectReference Include="..\OneMoreClick.Core\OneMoreClick.Core.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <Resource Include="Resources\Cursor.png" />
   </ItemGroup>
 </Project>

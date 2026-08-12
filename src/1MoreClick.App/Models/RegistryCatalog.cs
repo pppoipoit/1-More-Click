@@ -17,6 +17,9 @@ namespace OneMoreClick.Models
         public object DefaultValue { get; set; }
         public string[] SupportedOS { get; set; }
         public bool InvertToggleValue { get; set; }
+        public bool IsCmdType { get; set; } = false;
+        public string Command { get; set; }
+        public string ReverseCmd { get; set; }
     }
 
     public sealed class SecurityMaintenanceEntry
@@ -183,7 +186,7 @@ namespace OneMoreClick.Models
                 ValueName="CheckSetting", ValueType="BINARY", CfgValue=1, DefaultValue=0,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="sys_protect", Category="system",
-                Label="System Restore Protection Setting",
+                Label="System Restore Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore",
                 ValueName="DisableSR", ValueType="DWORD", CfgValue=0, DefaultValue=1,
                 SupportedOS=new[]{"win7","win10","win11"} },
@@ -193,12 +196,12 @@ namespace OneMoreClick.Models
                 ValueName="fAllowToGetHelp", ValueType="DWORD", CfgValue=0, DefaultValue=1,
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="best_appear", Category="system",
-                Label="Performance",
+                Label="Adjust for Appearance",
                 Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects",
                 ValueName="VisualFXSetting", ValueType="DWORD", CfgValue=1, DefaultValue=0,
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="no_autoreboot", Category="system",
-                Label="Startup & Recovery Setting - Automatically restart",
+                Label="Reboot on Failure",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\CrashControl",
                 ValueName="AutoReboot", ValueType="DWORD", CfgValue=0, DefaultValue=1,
                 SupportedOS=new[]{"win7","win10","win11"} },
@@ -206,6 +209,24 @@ namespace OneMoreClick.Models
                 Label="Startup & Recovery Setting - Time to display recovery options",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\CrashControl",
                 ValueName="LogEvent", ValueType="DWORD", CfgValue=0, DefaultValue=1,
+                SupportedOS=new[]{"win7","win10","win11"} },
+            new RegistryEntry { Id="bcd_timeout", Category="system",
+                Label="Startup & Recovery Setting - Time to display list of operating systems",
+                IsCmdType=true,
+                Command="bcdedit /timeout 0",
+                ReverseCmd="bcdedit /timeout 30",
+                SupportedOS=new[]{"win7","win10","win11"} },
+            new RegistryEntry { Id="monitor_timeoff", Category="system",
+                Label="Turn off the Display & Sleep",
+                IsCmdType=true,
+                Command="powercfg /change monitor-timeout-ac 0",
+                ReverseCmd="powercfg /change monitor-timeout-ac 10",
+                SupportedOS=new[]{"win7","win10","win11"} },
+            new RegistryEntry { Id="sleep_timeoff", Category="system",
+                Label="When the PC Sleep",
+                IsCmdType=true,
+                Command="powercfg /change sleep-timeout-ac 0",
+                ReverseCmd="powercfg /change sleep-timeout-ac 10",
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="autoplay_off", Category="system",
                 Label="AutoPlay",

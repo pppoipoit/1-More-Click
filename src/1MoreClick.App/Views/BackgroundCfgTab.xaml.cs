@@ -7,6 +7,7 @@ using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using Microsoft.Win32;
 using OneMoreClick.Core;
 using OneMoreClick.Models;
 
@@ -35,7 +36,25 @@ namespace OneMoreClick.Views
             { "wu", "wu_master" }
         };
 
+        // Merged row definitions: parent id -> (label, children ids, description)
+        private static readonly Dictionary<string, (string Label, string[] ChildrenIds, string Description)> MergedRowDefs = new()
+        {
+            ["system_startup_delay"] = (
+                "System Startup Delay",
+                new[] { "no_logevent", "bcd_timeout" },
+                "Controls: Time to display recovery options (CrashControl\\LogEvent) + Time to display list of operating systems (BCD timeout)"),
+            ["sleep_mode"] = (
+                "Sleep Mode",
+                new[] { "monitor_timeoff", "sleep_timeoff" },
+                "Controls: Display monitor timeout + System sleep timeout (powercfg)")
+        };
+
+        // Pending states for deferred enforcement (system items other than uac/actctr)
+        private readonly Dictionary<string, bool> _systemPendingStates = new();
+        private bool _hasSystemPending = false;
+
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+        private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
 
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
@@ -83,11 +102,23 @@ namespace OneMoreClick.Views
             var snapshotSeed = new Dictionary<string, object>();
             foreach (var item in _allItems)
             {
+                // Mark parent relationships for children of merged rows
+                if (IsChildOfMergedRow(item.Id))
+                {
+                    item.ParentMergedRowId = GetParentMergedRowId(item.Id);
+                }
+
                 if (!item.IsCmdType)
                 {
                     if (IsUacItem(item))
                     {
                         LoadUacState(item, snapshotSeed);
+                        continue;
+                    }
+
+                    if (IsActctrItem(item))
+                    {
+                        LoadActctrState(item, snapshotSeed);
                         continue;
                     }
 
@@ -97,6 +128,13 @@ namespace OneMoreClick.Views
 
                     Log($"[LOAD] {item.Id}: registry={current ?? "null"}, IsOn={item.IsOn}, Invert={item.InvertToggleValue}");
                 }
+                else
+                {
+                    // Command-type: cannot read state, default to false (not applied)
+                    item.IsOn = false;
+                    snapshotSeed[item.Id] = 0;
+                    Log($"[LOAD] {item.Id}: (command type, assumed off)");
+                }
             }
             SnapshotManager.TakeIfNotExists(snapshotSeed);
             Log("[LOAD] Registry states read. Snapshot ensured.");
@@ -105,12 +143,98 @@ namespace OneMoreClick.Views
         private void RenderList()
         {
             if (_allItems == null) return;
-            var filtered = _allItems.Where(i => i.Category == _cat).ToList();
-            foreach (var item in filtered)
-                item.IsCompatible = item.SupportedOS.Contains(_os);
+
+            List<CfgItemVm> displayItems;
+
+            if (_cat == "system")
+            {
+                // Build display list with merged rows
+                var systemItems = _allItems.Where(i => i.Category == _cat).ToList();
+                var hiddenChildIds = new HashSet<string>();
+                var mergedParents = new Dictionary<string, CfgItemVm>();
+                var mergedPositions = new Dictionary<string, int>();
+
+                // Identify children to hide and compute merged row positions
+                foreach (var kv in MergedRowDefs)
+                {
+                    foreach (var childId in kv.Value.ChildrenIds)
+                        hiddenChildIds.Add(childId);
+
+                    // Position = index of first child in original list
+                    int firstChildIndex = systemItems.FindIndex(i => i.Id == kv.Value.ChildrenIds[0]);
+                    if (firstChildIndex >= 0)
+                        mergedPositions[kv.Key] = firstChildIndex;
+                }
+
+                // Create merged row view models
+                foreach (var kv in MergedRowDefs)
+                {
+                    var children = kv.Value.ChildrenIds
+                        .Select(id => systemItems.FirstOrDefault(i => i.Id == id))
+                        .Where(i => i != null)
+                        .ToList();
+
+                    bool allChildrenOn = children.All(c => c.IsOn);
+                    bool anyChildPending = children.Any(c => c.IsPending);
+
+                    var parent = new CfgItemVm
+                    {
+                        Id = kv.Key,
+                        Label = kv.Value.Label,
+                        Category = "system",
+                        IsMergedRow = true,
+                        ChildrenIds = kv.Value.ChildrenIds.ToArray(),
+                        MergeDescription = kv.Value.Description,
+                        IsCompatible = children.All(c => c.IsCompatible),
+                        IsOn = allChildrenOn,
+                        IsPending = anyChildPending,
+                        PendingState = anyChildPending ? children.First(c => c.IsPending).PendingState : false,
+                        ShortKeyPath = string.Join(" + ", children.Select(c => c.ShortKeyPath))
+                    };
+                    mergedParents[kv.Key] = parent;
+                }
+
+                // Build final display list preserving original order
+                var result = new List<CfgItemVm>();
+                int mergeIndex = 0;
+                var mergedKeys = mergedPositions.Keys.OrderBy(k => mergedPositions[k]).ToList();
+
+                for (int i = 0; i < systemItems.Count; i++)
+                {
+                    // Insert merged rows at their designated positions
+                    while (mergeIndex < mergedKeys.Count && mergedPositions[mergedKeys[mergeIndex]] == i)
+                    {
+                        result.Add(mergedParents[mergedKeys[mergeIndex]]);
+                        mergeIndex++;
+                    }
+
+                    if (hiddenChildIds.Contains(systemItems[i].Id))
+                        continue;
+
+                    result.Add(systemItems[i]);
+                }
+                // Append any remaining merged rows
+                while (mergeIndex < mergedKeys.Count)
+                {
+                    result.Add(mergedParents[mergedKeys[mergeIndex]]);
+                    mergeIndex++;
+                }
+
+                displayItems = result;
+            }
+            else
+            {
+                displayItems = _allItems.Where(i => i.Category == _cat).ToList();
+            }
+
+            foreach (var item in displayItems)
+            {
+                if (item.IsMergedRow) continue; // IsCompatible already computed from children
+                item.IsCompatible = item.SupportedOS?.Contains(_os) ?? true;
+            }
 
             CfgList.ItemsSource = null;
-            CfgList.ItemsSource = filtered;
+            CfgList.ItemsSource = displayItems;
 
             CatHeader.Text = CatLabels.ContainsKey(_cat) ? CatLabels[_cat] : _cat;
             OsHint.Text = $"{_os.ToUpper()} — grayed items not supported on this OS";
@@ -149,27 +273,76 @@ namespace OneMoreClick.Views
         {
             if (sender is not ToggleButton tb) return;
             var id = tb.Tag?.ToString();
-            var item = _allItems?.FirstOrDefault(i => i.Id == id);
-            if (item == null) return;
+            if (string.IsNullOrEmpty(id)) return;
 
             bool turningOn = tb.IsChecked == true;
-            
-            if (IsUacItem(item))
+
+            // Find the actual item in _allItems (merged rows are virtual, not in _allItems)
+            var item = _allItems?.FirstOrDefault(i => i.Id == id);
+
+            // Handle UAC special case (existing behavior preserved)
+            if (item != null && IsUacItem(item))
             {
                 _uacPendingState = turningOn;
                 _hasUacPending = true;
                 Log($">> UAC queued for {(_uacPendingState ? "OFF" : "ON")}. Press APPLY to commit.");
                 return;
             }
-            
-            if (IsActctrItem(item))
+
+            // Handle actctr special case (existing behavior preserved)
+            if (item != null && IsActctrItem(item))
             {
                 _actctrPendingState = turningOn;
                 _hasActctrPending = true;
                 Log($">> Security & Maintenance Notification queued for {(_actctrPendingState ? "ON" : "OFF")}. Press APPLY to commit.");
                 return;
             }
-            
+
+            // Handle merged row parent toggle
+            if (IsMergedRowId(id))
+            {
+                if (MergedRowDefs.TryGetValue(id, out var mergeDef))
+                {
+                    foreach (var childId in mergeDef.ChildrenIds)
+                    {
+                        var child = _allItems?.FirstOrDefault(i => i.Id == childId);
+                        if (child != null)
+                        {
+                            child.IsPending = true;
+                            child.PendingState = turningOn;
+                            child.IsOn = turningOn; // Update visual state immediately (fans out)
+                            _systemPendingStates[childId] = turningOn;
+                        }
+                    }
+                    _hasSystemPending = true;
+                    Log($">> Merged row \"{mergeDef.Label}\" queued for {(turningOn ? "ON" : "OFF")}. Fans out to {mergeDef.ChildrenIds.Length} children. Press APPLY to commit.");
+                    RenderList(); // Refresh to show pending marker
+                    return;
+                }
+            }
+
+            // If item is null but id is valid, it might be a merged row child that's hidden
+            // In that case, find by id in _allItems
+            if (item == null)
+            {
+                item = _allItems?.FirstOrDefault(i => i.Id == id);
+                if (item == null) return;
+            }
+
+            // Deferred enforcement for ALL system items (non-UAC, non-actctr)
+            if (IsSystemItem(item))
+            {
+                item.IsPending = true;
+                item.PendingState = turningOn;
+                item.IsOn = turningOn; // Update visual state immediately
+                _systemPendingStates[item.Id] = turningOn;
+                _hasSystemPending = true;
+                Log($">> {item.Label} queued for {(turningOn ? "ON" : "OFF")}. Press APPLY to commit.");
+                RenderList(); // Refresh to show pending marker
+                return;
+            }
+
+            // Non-system items: apply immediately (existing behavior)
             ApplyToggle(item, turningOn);
 
             if (MasterSwitchIds.ContainsValue(id))
@@ -178,6 +351,16 @@ namespace OneMoreClick.Views
 
         private void ApplyAll_Click(object sender, RoutedEventArgs e)
         {
+            if (!IsRunningAsAdministrator())
+            {
+                MessageBox.Show(
+                    "Please run as Administrator.\n\nThis action requires elevated privileges to modify Windows settings.",
+                    "Administrator Rights Required",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+
             if (_hasUacPending)
             {
                 var uacItem = _allItems.FirstOrDefault(i => IsUacItem(i));
@@ -199,6 +382,48 @@ namespace OneMoreClick.Views
                     _hasActctrPending = false;
                 }
             }
+
+            // Apply pending system items (deferred enforcement)
+            if (_hasSystemPending)
+            {
+                Log(">> Applying pending system changes...");
+                
+                // Apply OFF items first, then ON items
+                var pendingOff = _systemPendingStates
+                    .Where(kv => !kv.Value)
+                    .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
+                    .Where(i => i != null)
+                    .ToList();
+                    
+                var pendingOn = _systemPendingStates
+                    .Where(kv => kv.Value)
+                    .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
+                    .Where(i => i != null)
+                    .ToList();
+
+                foreach (var item in pendingOff)
+                {
+                    Log($"[APPLY] Pending OFF: {item.Label}");
+                    ApplyToggle(item, false);
+                }
+
+                foreach (var item in pendingOn)
+                {
+                    Log($"[APPLY] Pending ON: {item.Label}");
+                    ApplyToggle(item, true);
+                }
+
+                // Clear all pending states
+                _systemPendingStates.Clear();
+                _hasSystemPending = false;
+                foreach (var item in _allItems)
+                {
+                    item.IsPending = false;
+                    item.PendingState = false;
+                }
+                
+                Log(">> Pending system changes applied.");
+            }
             
             var toApply = _allItems
                 .Where(i => i.IsCompatible && i.IsOn && !IsUacItem(i) && !IsActctrItem(i))
@@ -213,6 +438,8 @@ namespace OneMoreClick.Views
             foreach (var item in toApply)
                 ApplyToggle(item, true);
             Log(">> Batch done.");
+
+            RenderList();  // Refresh UI to clear pending markers and reflect updated states
         }
 
         private static object GetValueToApply(CfgItemVm item, bool turnOn)
@@ -254,22 +481,62 @@ namespace OneMoreClick.Views
             return ValueEquals(consentPrompt, 5) && ValueEquals(secureDesktop, 1);
         }
 
-        private static bool ComputeActctrIsOn()
+        private bool ComputeActctrIsOn()
         {
-            foreach (var entry in RegistryCatalog.SecurityMaintenance)
+            try
             {
-                if (entry.Key == "actctr_off") continue;
-                var value = RegistryHelper.ReadValue("HKCU", entry.Value.Key, entry.Value.ValueName);
-                var written = value as byte[];
-                if (written == null) return false;
-                if (!written.SequenceEqual(entry.Value.CheckedBlob)) return false;
+                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView);
+                using var checksKey = baseKey.OpenSubKey(SecurityMaintenanceChecksBase, writable: false);
+                if (checksKey == null)
+                {
+                    Log("[LOAD] actctr_off: Checks key missing → assumed checked (all on)");
+                    return true;
+                }
+
+                var subkeyNames = checksKey.GetSubKeyNames();
+                if (subkeyNames.Length == 0)
+                {
+                    Log("[LOAD] actctr_off: no subkeys under Checks → assumed checked (all on)");
+                    return true;
+                }
+
+                var uncheckedBlob = RegistryCatalog.SecurityMaintenance["actctr_off"].UncheckedBlob;
+                bool anyUnchecked = false;
+
+                foreach (var subkeyName in subkeyNames)
+                {
+                    using var subKey = baseKey.OpenSubKey(SecurityMaintenanceChecksBase + "\\" + subkeyName, writable: false);
+                    if (subKey == null)
+                    {
+                        Log($"[LOAD] actctr_off: {subkeyName} missing → assumed checked");
+                        continue;
+                    }
+
+                    var value = subKey.GetValue("CheckSetting");
+                    if (value == null)
+                    {
+                        Log($"[LOAD] actctr_off: {subkeyName}\\CheckSetting missing → assumed checked");
+                        continue;
+                    }
+
+                    if (value is byte[] bytes && bytes.SequenceEqual(uncheckedBlob))
+                    {
+                        Log($"[LOAD] actctr_off: {subkeyName} is unchecked → notifications off");
+                        anyUnchecked = true;
+                    }
+                }
+
+                return !anyUnchecked;
             }
-            return true;
+            catch (Exception ex)
+            {
+                Log($"[LOAD] actctr_off: ERROR reading registry: {ex.Message}");
+                return true;
+            }
         }
 
         private void LoadActctrState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
         {
-            var entry = RegistryCatalog.SecurityMaintenance["actctr_off"];
             item.IsOn = ComputeActctrIsOn();
             snapshotSeed[item.Id] = item.IsOn ? 1 : 0;
             Log($"[LOAD] {item.Id}: IsOn={item.IsOn}");
@@ -293,6 +560,25 @@ namespace OneMoreClick.Views
 
         private static bool IsActctrItem(CfgItemVm item)
             => item?.Id == "actctr_off";
+
+        private static bool IsMergedRowId(string id)
+            => MergedRowDefs.ContainsKey(id);
+
+        private static bool IsChildOfMergedRow(string id)
+            => MergedRowDefs.Values.Any(v => v.ChildrenIds.Contains(id));
+
+        private static string GetParentMergedRowId(string childId)
+        {
+            foreach (var kv in MergedRowDefs)
+            {
+                if (kv.Value.ChildrenIds.Contains(childId))
+                    return kv.Key;
+            }
+            return null;
+        }
+
+        private static bool IsSystemItem(CfgItemVm item)
+            => item?.Category == "system" && !IsUacItem(item) && !IsActctrItem(item);
 
         private static bool IsDefenderCommand(CfgItemVm item)
         {
@@ -467,79 +753,119 @@ namespace OneMoreClick.Views
 
         private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
         {
-            var targets = RegistryCatalog.SecurityMaintenance
-                .Where(kv => kv.Key != "actctr_off")
-                .Select(kv => kv.Value)
-                .ToList();
-
-            var writeOk = true;
-            foreach (var target in targets)
+            try
             {
-                var blob = turnOn ? target.CheckedBlob : target.UncheckedBlob;
-                var (ok, msg) = RegistryHelper.WriteValue("HKCU", target.Key, target.ValueName, blob, "BINARY");
-                if (!ok)
+                DebugActctrLog("--- ApplyActctrToggle START ---");
+                DebugActctrLog($"Requested state: {(turnOn ? "ON/checked" : "OFF/unchecked")}");
+
+                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView);
+
+                string[] existingSubkeys;
+                using (var checksKey = baseKey.OpenSubKey(SecurityMaintenanceChecksBase, writable: false))
                 {
-                    writeOk = false;
-                    Log($"FAILED: {target.Id}: {msg}");
-                    continue;
+                    existingSubkeys = checksKey?.GetSubKeyNames() ?? Array.Empty<string>();
                 }
-                Log($">> OK: {target.Id} = {(turnOn ? "ON" : "OFF")}");
-            }
 
-            if (writeOk)
-            {
-                var notifyKey = @"SOFTWARE\Policies\Microsoft\Windows\Explorer";
-                var notifyValue = "DisableNotificationCenter";
-                var desiredNotify = turnOn ? 0 : 1;
-
-                if (turnOn)
+                DebugActctrLog($"Found {existingSubkeys.Length} existing subkeys under Checks");
+                if (existingSubkeys.Length > 0)
                 {
-                    var deleteResult = DeleteRegistryValue("HKCU", notifyKey, notifyValue);
-                    if (!deleteResult.Item1)
+                    DebugActctrLog("Existing subkeys: " + string.Join(", ", existingSubkeys));
+                }
+
+                var existingSet = new HashSet<string>(existingSubkeys);
+
+                // Also include known subkeys from catalog (might not exist yet on fresh install)
+                var knownSubkeys = RegistryCatalog.SecurityMaintenance
+                    .Where(kv => kv.Key != "actctr_off")
+                    .Select(kv => System.IO.Path.GetFileName(kv.Value.Key))
+                    .Distinct()
+                    .ToList();
+
+                DebugActctrLog($"Found {knownSubkeys.Count} known subkeys from catalog");
+                if (knownSubkeys.Count > 0)
+                {
+                    DebugActctrLog("Known subkeys: " + string.Join(", ", knownSubkeys));
+                }
+
+                var allSubkeys = new HashSet<string>(existingSubkeys);
+                foreach (var known in knownSubkeys)
+                {
+                    allSubkeys.Add(known);
+                }
+
+                DebugActctrLog($"Total subkeys to apply: {allSubkeys.Count}");
+
+                var checkedBlob = RegistryCatalog.SecurityMaintenance["actctr_off"].CheckedBlob;
+                var uncheckedBlob = RegistryCatalog.SecurityMaintenance["actctr_off"].UncheckedBlob;
+                var blobToWrite = turnOn ? checkedBlob : uncheckedBlob;
+
+                int iterated = allSubkeys.Count;
+                int wrote = 0;
+                int created = 0;
+                var writeOk = true;
+
+                foreach (var subkeyName in allSubkeys)
+                {
+                    var fullKeyPath = SecurityMaintenanceChecksBase + "\\" + subkeyName;
+                    DebugActctrLog($"Processing {subkeyName} ...");
+
+                    // Create the key if missing (CreateSubKey is recursive and creates if missing)
+                    using var createdKey = baseKey.CreateSubKey(fullKeyPath);
+                    bool isNew = !existingSet.Contains(subkeyName);
+                    if (isNew)
                     {
-                        var writeResult = RegistryHelper.WriteValue("HKCU", notifyKey, notifyValue, desiredNotify, "DWORD");
-                        if (writeResult.Item1)
-                            Log($">> OK: DisableNotificationCenter removed");
-                        else
-                            Log($">> WARNING: could not remove DisableNotificationCenter: {writeResult.Item2}");
+                        created++;
+                        DebugActctrLog($"Created key: {subkeyName}");
                     }
-                    else
+
+                    var (ok, msg) = RegistryHelper.WriteValue("HKCU", fullKeyPath, "CheckSetting", blobToWrite, "BINARY");
+                    if (!ok)
                     {
-                        Log($">> OK: DisableNotificationCenter removed");
+                        writeOk = false;
+                        DebugActctrLog($"FAILED: {subkeyName}: {msg}");
+                        Log($"FAILED: {subkeyName}: {msg}");
+                        continue;
                     }
+                    wrote++;
+                    DebugActctrLog($"Wrote CheckSetting for {subkeyName}");
+                }
+
+                if (writeOk)
+                {
+                    UpdateSnapshotValue(item.Id, turnOn ? 1 : 0);
+                    item.IsOn = turnOn;
                 }
                 else
                 {
-                    var (ok, msg) = RegistryHelper.WriteValue("HKCU", notifyKey, notifyValue, desiredNotify, "DWORD");
-                    if (ok)
-                        Log($">> OK: DisableNotificationCenter = {desiredNotify}");
-                    else
-                        Log($">> WARNING: could not set DisableNotificationCenter: {msg}");
+                    item.IsOn = !turnOn;
                 }
 
-                UpdateSnapshotValue(item.Id, turnOn ? 1 : 0);
-                item.IsOn = turnOn;
+                var summary = $"[APPLY] secmaint: iterated {iterated} items, wrote {wrote} values, created {created} new keys";
+                Log(summary);
+                DebugActctrLog(summary);
+                DebugActctrLog("--- ApplyActctrToggle END ---");
             }
-            else
+            catch (Exception ex)
             {
+                Log($"[APPLY] secmaint: EXCEPTION: {ex.GetType().Name}: {ex.Message}");
+                DebugActctrLog($"EXCEPTION: {ex.GetType().Name}: {ex.Message}");
+                DebugActctrLog($"StackTrace: {ex.StackTrace}");
                 item.IsOn = !turnOn;
             }
         }
 
-        private static System.Tuple<bool, string> DeleteRegistryValue(string hive, string key, string valueName)
+        private void DebugActctrLog(string message)
         {
             try
             {
-                using var baseKey = Microsoft.Win32.Registry.CurrentUser;
-                using var subKey = baseKey.OpenSubKey(key, writable: true);
-                if (subKey == null)
-                    return System.Tuple.Create(true, string.Empty);
-                subKey.DeleteValue(valueName, throwOnMissingValue: false);
-                return System.Tuple.Create(true, string.Empty);
+                var exeFolder = AppDomain.CurrentDomain.BaseDirectory;
+                var logPath = System.IO.Path.Combine(exeFolder, "debug_actctr.log");
+                var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}";
+                System.IO.File.AppendAllText(logPath, line + Environment.NewLine);
             }
-            catch (Exception ex)
+            catch
             {
-                return System.Tuple.Create(false, ex.Message);
+                // never throw from debug logging
             }
         }
 
@@ -604,10 +930,30 @@ namespace OneMoreClick.Views
 
         private void SysDef_Click(object sender, RoutedEventArgs e)
         {
+            if (!IsRunningAsAdministrator())
+            {
+                MessageBox.Show(
+                    "Please run as Administrator.\n\nThis action requires elevated privileges to modify Windows settings.",
+                    "Administrator Rights Required",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+
             var snap = SnapshotManager.Restore();
             if (snap == null) { Log(">> No snapshot.json found."); return; }
 
             Log(">> System Default: restoring pre-app snapshot...");
+            
+            // Clear any pending system states since we're applying directly
+            _systemPendingStates.Clear();
+            _hasSystemPending = false;
+            foreach (var item in _allItems)
+            {
+                item.IsPending = false;
+                item.PendingState = false;
+            }
+            
             foreach (var kv in snap)
             {
                 var item = _allItems.FirstOrDefault(i => i.Id == kv.Key);
@@ -622,7 +968,7 @@ namespace OneMoreClick.Views
                 if (IsActctrItem(item))
                 {
                     bool notificationsOff = Convert.ToInt32(kv.Value) == 0;
-                    ApplyActctrToggle(item, notificationsOff);
+                    ApplyActctrToggle(item, !notificationsOff);
                     continue;
                 }
 
@@ -636,7 +982,27 @@ namespace OneMoreClick.Views
 
         private void OriDef_Click(object sender, RoutedEventArgs e)
         {
+            if (!IsRunningAsAdministrator())
+            {
+                MessageBox.Show(
+                    "Please run as Administrator.\n\nThis action requires elevated privileges to modify Windows settings.",
+                    "Administrator Rights Required",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+
             Log(">> Original Default: restoring Microsoft defaults...");
+            
+            // Clear any pending system states since we're applying directly
+            _systemPendingStates.Clear();
+            _hasSystemPending = false;
+            foreach (var item in _allItems)
+            {
+                item.IsPending = false;
+                item.PendingState = false;
+            }
+            
             foreach (var item in _allItems.Where(i => !i.IsCmdType && i.DefaultValue != null))
             {
                 if (IsUacItem(item))
@@ -648,7 +1014,7 @@ namespace OneMoreClick.Views
                 if (IsActctrItem(item))
                 {
                     bool notificationsEnabled = Convert.ToInt32(item.DefaultValue) == 1;
-                    ApplyActctrToggle(item, !notificationsEnabled);
+                    ApplyActctrToggle(item, notificationsEnabled);
                     continue;
                 }
 
