@@ -542,6 +542,37 @@ namespace OneMoreClick.Core
             return RunElevatedPowerShell(script, waitForExit: true);
         }
 
+        /// <summary>
+        /// Run a PowerShell script in-process (inherits the current process token).
+        /// The app itself requires Administrator (app.manifest + runtime check), so this
+        /// invokes system-level cmdlets (Enable-ComputerRestore etc.) WITHOUT spawning a
+        /// second UAC prompt via Verb="runas".
+        /// </summary>
+        public static (bool ok, string msg) RunPowerShell(string script)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo("powershell.exe",
+                    $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{script}\"")
+                {
+                    UseShellExecute        = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError  = true,
+                    CreateNoWindow         = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding  = System.Text.Encoding.UTF8
+                };
+                using var p = Process.Start(psi);
+                string stdout = p.StandardOutput.ReadToEnd();
+                string stderr = p.StandardError.ReadToEnd();
+                p.WaitForExit(30000);
+                string output = (stdout + stderr).Trim();
+                string trimmed = output.Length > 150 ? output.Substring(0, 150) : output;
+                return p.ExitCode == 0 ? (true, $"OK: {trimmed}") : (false, $"ERROR: {trimmed}");
+            }
+            catch (Exception ex) { return (false, $"ERROR: {ex.Message}"); }
+        }
+
         /// <summary>รัน shell command (bcdedit / powershell)</summary>
         public static (bool ok, string msg) RunCommand(string cmd)
         {

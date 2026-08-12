@@ -1,5 +1,32 @@
 # CHANGELOG — 1MoreClick
 
+### [Unreleased] — 2026-08-12 (System Settings Execution Logic — Post-Queue)
+
+- IMPLEMENT real system-level actions for all System Settings toggles, committed ONLY via
+  "APPLY ALL" (Deferred Queue intact — toggle click stays queue-only, nothing runs on click).
+  - Added dedicated apply methods in `BackgroundCfgTab.xaml.cs`, routed through a
+    `SystemSpecialAction` map + `ApplySystemAction()` inside the Apply pipeline instead of
+    the generic `ApplyToggle()`. Merge children (startup_delay / sleep_mode) collapse to a
+    single action so each command runs exactly once per APPLY.
+  - `sys_protect` (System Restore): PowerShell `Enable/Disable-ComputerRestore` on ALL
+    internal **Fixed** drives only (`DriveType == 3`; USB/Removable/Network skipped).
+    Read-state = System Protection ON if the C: drive is protected (Win32_ShadowStorage,
+    with `DisableSR` registry fallback).
+  - `no_remote` (Remote Assistance): `fAllowToGetHelp` DWORD (1=Allowed/ON, 0=Denied/OFF).
+  - `best_appear` (Adjust for Appearance): `VisualFXSetting` DWORD (2=Best Appearance, 0=Custom).
+  - `no_autoreboot` (Reboot on Failure): `CrashControl\AutoReboot` DWORD (1=ON, 0=OFF).
+  - System Startup Delay (merged `no_logevent`+`bcd_timeout`): `bcdedit /timeout 30` (ON) / `0` (OFF).
+  - Sleep Mode (merged `monitor_timeoff`+`sleep_timeoff`): `powercfg -change` — OFF "Never"
+    sets AC+DC monitor & standby to 0; ON restores from snapshot (captured at load via
+    `powercfg /getacvalueindex`) or safe defaults (10 min monitor / 30 min sleep).
+  - `autoplay_off` (AutoPlay): `DisableAutoplay` DWORD (0=ON/Enabled, 1=OFF/Disabled) +
+    optional policy `NoDriveTypeAutoRun=255` on OFF / value deleted on ON.
+  - Added `ProcessHelper.RunPowerShell` (inherits the app's elevated token — no extra UAC prompt).
+  - Clear `[APPLY]` logging for every executed command (`[APPLY] SystemRestore: ...`,
+    `[APPLY] SleepMode: Set to Never`, etc.).
+  - Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `src/1MoreClick.App/Core/ProcessHelper.cs`
+  - Build: debug OK, 0 warning / 0 error; copied to Portable/ and OUTPUT_READY/Portable/.
+
 ### [Unreleased] — 2026-08-12 (Fix: UAC / Security & Maintenance PENDING marker)
 
 - FIX BackgroundCfgTab: `uac_off` (UAC) และ `actctr_off` (Security & Maintenance Notification)

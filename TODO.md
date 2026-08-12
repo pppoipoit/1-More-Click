@@ -8,12 +8,12 @@ TODO — 1MoreClick
   - [x] UAC toggle
   - [x] Security & Maintenance Notification
   - [x] System Restore Protection
-  - [ ] Remote Assistance
+  - [x] Remote Assistance
   - [x] Performance → rename "Adjust for Appearance"
   - [x] Startup/Restart → rename "Reboot on Failure"
   - [x] System Startup Delay (merge 2 menus)
   - [x] Sleep Mode (merge 2 menus)
-  - [ ] AutoPlay (Control Panel + gpedit.msc)
+  - [x] AutoPlay (Control Panel + gpedit.msc)
   - [ ] Scrollbar direction + size +20%
 - [ ] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2)
 - [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม

@@ -64,6 +64,35 @@ namespace OneMoreClick.Views
             ("EnableInstallerDetection", 0, 1),
         };
 
+        // ── System Settings dedicated-action configuration ─────────────────────
+        // These items have real system-level side effects (PowerShell/bcdedit/powercfg
+        // /multi-key registry). They are routed through ApplySystemAction() inside the
+        // Apply pipeline instead of the generic ApplyToggle(). Merge children map to the
+        // same logical action so the action runs exactly once per APPLY.
+        private static readonly Dictionary<string, string> SystemSpecialAction = new()
+        {
+            { "sys_protect",     "sys_protect"   },
+            { "no_remote",       "no_remote"     },
+            { "best_appear",     "best_appear"   },
+            { "no_autoreboot",   "no_autoreboot" },
+            { "no_logevent",     "startup_delay" },   // child of "System Startup Delay"
+            { "bcd_timeout",     "startup_delay" },   // child of "System Startup Delay"
+            { "monitor_timeoff", "sleep_mode"    },   // child of "Sleep Mode"
+            { "sleep_timeoff",   "sleep_mode"    },   // child of "Sleep Mode"
+            { "autoplay_off",    "autoplay_off"  },
+        };
+
+        private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
+        private const string RemoteAssistKey    = @"SYSTEM\CurrentControlSet\Control\Remote Assistance";
+        private const string VisualFxKey        = @"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects";
+        private const string CrashControlKey    = @"SYSTEM\CurrentControlSet\Control\CrashControl";
+        private const string AutoPlayKey        = @"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers";
+        private const string AutoPlayPolicyKey  = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
+        private const string SleepMonitorAlias  = "SCHEME_CURRENT SUB_VIDEO VIDEOIDLE";
+        private const string SleepStandbyAlias  = "SCHEME_CURRENT SUB_SLEEP STANDBYIDLE";
+        private const int    SleepMonitorDefaultMin = 10;   // safe default: monitor 10 min
+        private const int    SleepStandbyDefaultMin = 30;   // safe default: sleep 30 min
+
         public BackgroundCfgTab()
         {
             InitializeComponent();
@@ -106,6 +135,22 @@ namespace OneMoreClick.Views
                 if (IsChildOfMergedRow(item.Id))
                 {
                     item.ParentMergedRowId = GetParentMergedRowId(item.Id);
+                }
+
+                // System Settings items whose state is read via a real system check
+                // (C: System Protection) or a non-generic registry semantic (VisualFXSetting).
+                if (item.Id == "sys_protect" || item.Id == "best_appear")
+                {
+                    LoadSystemSpecialState(item, snapshotSeed);
+                    continue;
+                }
+
+                // Sleep Mode children: capture current powercfg timeouts into the snapshot
+                // so the "Restore" side of ApplySleepMode can bring the user's values back.
+                if (item.Id == "monitor_timeoff" || item.Id == "sleep_timeoff")
+                {
+                    LoadSleepState(item, snapshotSeed);
+                    continue;
                 }
 
                 if (!item.IsCmdType)
@@ -383,33 +428,52 @@ namespace OneMoreClick.Views
             if (_hasSystemPending)
             {
                 Log(">> Applying pending changes...");
-                
-                // Apply OFF items first, then ON items.
+
                 // uac_off / actctr_off are excluded here — they were already applied
                 // by ApplyUacToggle / ApplyActctrToggle above; the generic ApplyToggle
                 // loop must not run them a second time.
-                var pendingOff = _systemPendingStates
-                    .Where(kv => !kv.Value)
-                    .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
-                    .Where(i => i != null && !IsUacItem(i) && !IsActctrItem(i))
-                    .ToList();
-                    
-                var pendingOn = _systemPendingStates
-                    .Where(kv => kv.Value)
-                    .Select(kv => _allItems.FirstOrDefault(i => i.Id == kv.Key))
-                    .Where(i => i != null && !IsUacItem(i) && !IsActctrItem(i))
+                var pending = _systemPendingStates
+                    .Select(kv => (Item: _allItems.FirstOrDefault(i => i.Id == kv.Key), State: kv.Value))
+                    .Where(t => t.Item != null && !IsUacItem(t.Item) && !IsActctrItem(t.Item))
                     .ToList();
 
-                foreach (var item in pendingOff)
+                // Split into generic registry rows vs. dedicated system actions.
+                // Merge children (startup_delay / sleep_mode) collapse to a single action
+                // via SystemSpecialAction so the command runs exactly once.
+                var genericOff = new List<(CfgItemVm Item, bool State)>();
+                var genericOn  = new List<(CfgItemVm Item, bool State)>();
+                var specialActions = new List<(string Action, bool State)>();
+                var appliedSpecial = new HashSet<string>();
+
+                void RoutePending((CfgItemVm Item, bool State) t)
                 {
-                    Log($"[APPLY] Pending OFF: {item.Label}");
-                    ApplyToggle(item, false);
+                    if (TryGetSystemAction(t.Item.Id, out var action))
+                    {
+                        if (appliedSpecial.Add(action))
+                            specialActions.Add((action, t.State));
+                    }
+                    else if (t.State) genericOn.Add(t);
+                    else genericOff.Add(t);
                 }
 
-                foreach (var item in pendingOn)
+                foreach (var t in pending) RoutePending(t);
+
+                // OFF first, then ON (preserved ordering intent of the original loop).
+                foreach (var g in genericOff)
                 {
-                    Log($"[APPLY] Pending ON: {item.Label}");
-                    ApplyToggle(item, true);
+                    Log($"[APPLY] Pending OFF: {g.Item.Label}");
+                    ApplyToggle(g.Item, false);
+                }
+                foreach (var g in genericOn)
+                {
+                    Log($"[APPLY] Pending ON: {g.Item.Label}");
+                    ApplyToggle(g.Item, true);
+                }
+
+                foreach (var s in specialActions)
+                {
+                    Log($"[APPLY] System Action: {s.Action} -> {(s.State ? "ON" : "OFF")}");
+                    ApplySystemAction(s.Action, s.State);
                 }
 
                 // Clear all pending states
@@ -434,11 +498,316 @@ namespace OneMoreClick.Views
                 return;
             }
             Log($">> Re-applying {toApply.Count} ON items across ALL categories...");
+
+            // Dedicated system actions are re-applied via their real mechanisms too,
+            // deduplicated per logical action (merge children collapse to one).
+            var reAppliedSpecial = new HashSet<string>();
             foreach (var item in toApply)
-                ApplyToggle(item, true);
+            {
+                if (TryGetSystemAction(item.Id, out var action))
+                {
+                    if (reAppliedSpecial.Add(action))
+                        ApplySystemAction(action, true);
+                }
+                else
+                {
+                    ApplyToggle(item, true);
+                }
+            }
             Log(">> Batch done.");
 
             RenderList();  // Refresh UI to clear pending markers and reflect updated states
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Dedicated System Settings actions (run ONLY inside the Apply pipeline).
+        // The toggle click handler remains queue-only — these never run on click.
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private static bool TryGetSystemAction(string id, out string action)
+        {
+            if (SystemSpecialAction.TryGetValue(id, out action)) return true;
+            action = null;
+            return false;
+        }
+
+        private void ApplySystemAction(string action, bool isOn)
+        {
+            switch (action)
+            {
+                case "sys_protect":   ApplySystemRestore(isOn);     break;
+                case "no_remote":     ApplyNoRemote(isOn);          break;
+                case "best_appear":   ApplyBestAppearance(isOn);    break;
+                case "no_autoreboot": ApplyNoAutoReboot(isOn);      break;
+                case "startup_delay": ApplySystemStartupDelay(isOn); break;
+                case "sleep_mode":    ApplySleepMode(isOn);         break;
+                case "autoplay_off":  ApplyAutoPlay(isOn);          break;
+            }
+        }
+
+        private void SetItemOnOff(string id, bool isOn)
+        {
+            var item = _allItems.FirstOrDefault(i => i.Id == id);
+            if (item != null) item.IsOn = isOn;
+        }
+
+        /// <summary>Enumeration of internal fixed-drive roots (e.g. "C:\", "D:\").
+        /// DriveType == 3 (Fixed Disk) only — USB/Removable/Network drives are skipped.</summary>
+        private static List<string> GetFixedDriveRoots()
+        {
+            var roots = new List<string>();
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                if (d.DriveType == DriveType.Fixed) // 3 == Fixed Disk (internal HDD/SSD)
+                    roots.Add(d.RootDirectory.FullName);
+            }
+            return roots;
+        }
+
+        /// <summary>Item 1 — System Restore Protection (all internal fixed drives).</summary>
+        private void ApplySystemRestore(bool isOn)
+        {
+            var fixedDrives = GetFixedDriveRoots();
+            if (fixedDrives.Count == 0)
+            {
+                Log("[APPLY] SystemRestore: no internal fixed drives found — nothing to change.");
+                SetItemOnOff("sys_protect", isOn);
+                return;
+            }
+
+            // PowerShell logic — the DriveType filter (== 3) is done in C# via
+            // DriveInfo, then each fixed root is handed to the cmdlet:
+            //   Enable-ComputerRestore -Drive 'C:\','D:\'    (isOn  = protection ON)
+            //   Disable-ComputerRestore -Drive 'C:\','D:\'   (isOn  = protection OFF)
+            var cmdlet = isOn ? "Enable-ComputerRestore" : "Disable-ComputerRestore";
+            var driveArgs = string.Join(",", fixedDrives.Select(d => "'" + d + "'"));
+            var script = cmdlet + " -Drive " + driveArgs + ";";
+
+            Log($"[APPLY] SystemRestore: {(isOn ? "Enable" : "Disable")} protection on fixed drives: {string.Join(", ", fixedDrives)}");
+            var (ok, msg) = ProcessHelper.RunPowerShell(script);
+            Log((ok ? ">> " : ">> FAILED: ") + msg);
+
+            if (ok)
+            {
+                SetItemOnOff("sys_protect", isOn);
+                // Snapshot keeps DisableSR raw semantics (0=enabled, 1=disabled) so
+                // the existing SysDef bulk-restore generic write stays correct.
+                UpdateSnapshotValue("sys_protect", isOn ? 0 : 1);
+            }
+        }
+
+        /// <summary>Item 2 — Remote Assistance: fAllowToGetHelp (1 = Allowed/ON, 0 = Denied/OFF).</summary>
+        private void ApplyNoRemote(bool isOn)
+        {
+            int val = isOn ? 1 : 0;
+            var (ok, msg) = RegistryHelper.WriteValue("HKLM", RemoteAssistKey, "fAllowToGetHelp", val, "DWORD", broadcast: false);
+            Log($"[APPLY] RemoteAssistance: fAllowToGetHelp = {val} ({(isOn ? "Allowed/ON" : "Denied/OFF")})");
+            if (ok)
+            {
+                SetItemOnOff("no_remote", isOn);
+                UpdateSnapshotValue("no_remote", val);
+            }
+            else Log(">> FAILED: " + msg);
+        }
+
+        /// <summary>Item 3 — Visual Effects "Adjust for best appearance" (VisualFXSetting 2 = Best Appearance, 0 = Custom/Best Performance).</summary>
+        private void ApplyBestAppearance(bool isOn)
+        {
+            int val = isOn ? 2 : 0;
+            var (ok, msg) = RegistryHelper.WriteValue("HKCU", VisualFxKey, "VisualFXSetting", val, "DWORD");
+            Log($"[APPLY] VisualEffects: VisualFXSetting = {val} ({(isOn ? "Best Appearance" : "Custom/Best Performance")})");
+            if (ok)
+            {
+                SetItemOnOff("best_appear", isOn);
+                UpdateSnapshotValue("best_appear", val);
+            }
+            else Log(">> FAILED: " + msg);
+        }
+
+        /// <summary>Item 4 — Reboot on Failure: CrashControl\AutoReboot (1 = auto restart ON, 0 = OFF).</summary>
+        private void ApplyNoAutoReboot(bool isOn)
+        {
+            int val = isOn ? 1 : 0;
+            var (ok, msg) = RegistryHelper.WriteValue("HKLM", CrashControlKey, "AutoReboot", val, "DWORD", broadcast: false);
+            Log($"[APPLY] CrashControl: AutoReboot = {val} ({(isOn ? "Automatically restart ON" : "Automatically restart OFF")})");
+            if (ok)
+            {
+                SetItemOnOff("no_autoreboot", isOn);
+                UpdateSnapshotValue("no_autoreboot", val);
+            }
+            else Log(">> FAILED: " + msg);
+        }
+
+        /// <summary>Item 5 — System Startup Delay (merged no_logevent + bcd_timeout): boot menu timeout via bcdedit.</summary>
+        private void ApplySystemStartupDelay(bool isOn)
+        {
+            int timeout = isOn ? 30 : 0; // ON: show boot menu 30s — OFF: hide/skip delay
+            var (ok, msg) = ProcessHelper.RunCommand($"bcdedit /timeout {timeout}");
+            Log($"[APPLY] StartupDelay: bcdedit /timeout {timeout} ({(isOn ? "show boot menu 30s" : "hide boot menu / skip delay")})");
+            Log((ok ? ">> " : ">> FAILED: ") + msg);
+
+            foreach (var childId in new[] { "no_logevent", "bcd_timeout" })
+                SetItemOnOff(childId, isOn);
+            if (ok)
+            {
+                UpdateSnapshotValue("bcd_timeout", timeout);
+                UpdateSnapshotValue("no_logevent", isOn ? 1 : 0);
+            }
+        }
+
+        /// <summary>Item 6 — Sleep Mode (merged monitor_timeoff + sleep_timeoff) via powercfg.</summary>
+        private void ApplySleepMode(bool isOn)
+        {
+            if (!isOn)
+            {
+                // OFF = Never — display & sleep set to 0 minutes on both AC and DC.
+                string[] cmds =
+                {
+                    "powercfg -change -monitor-timeout-ac 0",
+                    "powercfg -change -monitor-timeout-dc 0",
+                    "powercfg -change -standby-timeout-ac 0",
+                    "powercfg -change -standby-timeout-dc 0"
+                };
+                foreach (var c in cmds)
+                {
+                    var (ok, msg) = ProcessHelper.RunCommand(c);
+                    Log("[APPLY] SleepMode: " + c + (ok ? " -> " + msg : " -> FAILED: " + msg));
+                }
+                foreach (var childId in new[] { "monitor_timeoff", "sleep_timeoff" })
+                    SetItemOnOff(childId, false);
+                Log("[APPLY] SleepMode: Set to Never (display & sleep, AC & DC).");
+            }
+            else
+            {
+                // ON = Restore — pull the pre-app values from snapshot.json; if missing
+                // or 0, fall back to safe defaults (10 min monitor / 30 min sleep).
+                var snap = SnapshotManager.Restore() ?? new Dictionary<string, object>();
+                int monitorMin = SafeMinute(SnapshotInt(snap, "monitor_timeoff_ac", SleepMonitorDefaultMin), SleepMonitorDefaultMin);
+                int sleepMin   = SafeMinute(SnapshotInt(snap, "sleep_timeoff_ac", SleepStandbyDefaultMin), SleepStandbyDefaultMin);
+
+                string[] cmds =
+                {
+                    $"powercfg -change -monitor-timeout-ac {monitorMin}",
+                    $"powercfg -change -monitor-timeout-dc {monitorMin}",
+                    $"powercfg -change -standby-timeout-ac {sleepMin}",
+                    $"powercfg -change -standby-timeout-dc {sleepMin}"
+                };
+                foreach (var c in cmds)
+                {
+                    var (ok, msg) = ProcessHelper.RunCommand(c);
+                    Log("[APPLY] SleepMode(restore): " + c + (ok ? " -> " + msg : " -> FAILED: " + msg));
+                }
+                foreach (var childId in new[] { "monitor_timeoff", "sleep_timeoff" })
+                    SetItemOnOff(childId, true);
+                Log($"[APPLY] SleepMode: Restored monitor={monitorMin}min, sleep={sleepMin}min.");
+            }
+        }
+
+        private static int SafeMinute(int value, int fallback) => value > 0 ? value : fallback;
+
+        /// <summary>Item 7 — AutoPlay (DisableAutoplay: 0 = ON/Enabled, 1 = OFF/Disabled) + optional policy.</summary>
+        private void ApplyAutoPlay(bool isOn)
+        {
+            int val = isOn ? 0 : 1; // ON = autoplay enabled, OFF = disabled
+            var (ok1, msg1) = RegistryHelper.WriteValue("HKCU", AutoPlayKey, "DisableAutoplay", val, "DWORD");
+            Log($"[APPLY] AutoPlay: DisableAutoplay = {val} ({(isOn ? "ON/Enabled" : "OFF/Disabled")})");
+            if (ok1)
+            {
+                SetItemOnOff("autoplay_off", isOn);
+                UpdateSnapshotValue("autoplay_off", val);
+            }
+            else Log(">> FAILED: " + msg1);
+
+            // Policy (optional): OFF additionally hardens via NoDriveTypeAutoRun=255;
+            // ON removes the policy value so autoplay returns to normal behaviour.
+            if (!isOn)
+            {
+                var (ok2, msg2) = RegistryHelper.WriteValue("HKLM", AutoPlayPolicyKey, "NoDriveTypeAutoRun", 255, "DWORD", broadcast: false);
+                Log("[APPLY] AutoPlay(policy): NoDriveTypeAutoRun = 255" + (ok2 ? "" : " -> FAILED: " + msg2));
+            }
+            else
+            {
+                var (ok2, msg2) = RegistryHelper.DeleteValue("HKLM", AutoPlayPolicyKey, "NoDriveTypeAutoRun");
+                Log("[APPLY] AutoPlay(policy): NoDriveTypeAutoRun deleted" + (ok2 ? "" : " -> FAILED: " + msg2));
+            }
+        }
+
+        /// <summary>Load-time state for items that need a real system check instead of a generic registry read.</summary>
+        private void LoadSystemSpecialState(CfgItemVm item, Dictionary<string, object> seed)
+        {
+            switch (item.Id)
+            {
+                case "sys_protect":
+                    // Read state per spec: if the system drive (C:) is protected → assume ON.
+                    bool protectedOn = IsSystemDriveProtected();
+                    item.IsOn = protectedOn;
+                    // Keep snapshot in DisableSR raw semantics (0=on, 1=off) so the
+                    // existing SysDef bulk restore generic registry write stays correct.
+                    var disableSR = RegistryHelper.ReadValue("HKLM", SystemRestoreKey, "DisableSR");
+                    seed[item.Id] = disableSR != null ? Convert.ToInt32(disableSR) : (protectedOn ? 0 : 1);
+                    Log($"[LOAD] {item.Id}: C:Protection={(protectedOn ? "ON" : "OFF")}, IsOn={item.IsOn}, DisableSR={seed[item.Id]}");
+                    break;
+
+                case "best_appear":
+                    // Spec: VisualFXSetting 2 = Best Appearance → ON. 0 = Custom/Best Performance → OFF.
+                    var fx = RegistryHelper.ReadValue("HKCU", VisualFxKey, "VisualFXSetting");
+                    item.IsOn = fx != null && Convert.ToInt32(fx) == 2;
+                    seed[item.Id] = fx != null ? Convert.ToInt32(fx) : 0;
+                    Log($"[LOAD] {item.Id}: VisualFXSetting={fx ?? "null"}, IsOn={item.IsOn}");
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Captures the current active power scheme timeouts (AC & DC) into the snapshot
+        /// so ApplySleepMode's "Restore" branch can bring the user's values back.
+        /// </summary>
+        private void LoadSleepState(CfgItemVm item, Dictionary<string, object> seed)
+        {
+            item.IsOn = false; // command-based row; assume not applied at startup
+            seed["monitor_timeoff_ac"] = ReadPowerIdleMin(SleepMonitorAlias, ac: true,  SleepMonitorDefaultMin);
+            seed["monitor_timeoff_dc"] = ReadPowerIdleMin(SleepMonitorAlias, ac: false, SleepMonitorDefaultMin);
+            seed["sleep_timeoff_ac"]   = ReadPowerIdleMin(SleepStandbyAlias, ac: true,  SleepStandbyDefaultMin);
+            seed["sleep_timeoff_dc"]   = ReadPowerIdleMin(SleepStandbyAlias, ac: false, SleepStandbyDefaultMin);
+            seed[item.Id] = 0;
+            Log($"[LOAD] {item.Id}: captured power timeouts (monitorAc={seed["monitor_timeoff_ac"]}, monitorDc={seed["monitor_timeoff_dc"]}, sleepAc={seed["sleep_timeoff_ac"]}, sleepDc={seed["sleep_timeoff_dc"]})");
+        }
+
+        /// <summary>Reads System Protection ON/OFF for the system drive (C:) — Win32_ShadowStorage check with DisableSR fallback.</summary>
+        private static bool IsSystemDriveProtected()
+        {
+            try
+            {
+                var (ok, msg) = ProcessHelper.RunPowerShell(
+                    "$ss = Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue | Where-Object { $_.Volume -like 'C:*' }; " +
+                    "if ($ss) { 'PROTECTION_ON' } else { 'PROTECTION_OFF' }");
+                if (ok)
+                {
+                    if (msg.Contains("PROTECTION_ON")) return true;
+                    if (msg.Contains("PROTECTION_OFF")) return false;
+                }
+                // Fallback: DisableSR == 0 means System Protection is enabled.
+                var disableSR = RegistryHelper.ReadValue("HKLM", SystemRestoreKey, "DisableSR");
+                return disableSR == null || Convert.ToInt32(disableSR) == 0;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Reads a powercfg /get(ac|dc)valueindex value (seconds) and returns whole minutes.</summary>
+        private static int ReadPowerIdleMin(string alias, bool ac, int fallback)
+        {
+            string flag = ac ? "/getacvalueindex" : "/getdcvalueindex";
+            var (ok, msg) = ProcessHelper.RunCommand($"powercfg {flag} {alias}");
+            if (!ok) return fallback;
+            if (long.TryParse(ExtractTrailingNumber(msg), out long seconds))
+                return seconds <= 0 ? 0 : (int)(seconds / 60.0 + 0.5);
+            return fallback;
+        }
+
+        private static string ExtractTrailingNumber(string msg)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(msg ?? "", @"(\d+)\s*$");
+            return m.Success ? m.Groups[1].Value : msg;
         }
 
         private static object GetValueToApply(CfgItemVm item, bool turnOn)
