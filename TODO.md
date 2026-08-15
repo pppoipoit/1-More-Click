@@ -1,6 +1,6 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-10
+> Last Updated: 2026-08-16
 
 ## Priority 1 — Bug Fix (Cline)
 
@@ -25,6 +25,12 @@ TODO — 1MoreClick
   - [x] READ on load: missing value = Windows default → OFF (แก้ ComputeIsOn ที่อ่านกลับด้าน)
   - [x] Explorer refresh หลัง APPLY: WM_SETTINGCHANGE broadcast → fallback restart explorer.exe
   - [x] Deferred queue คงเดิม — ไม่เขียน registry ตอนกด toggle
+- [x] [SET B-1.5] Snapshot Immutability — Remove all post-apply UpdateSnapshotValue calls (10 sites)
+- [x] [SET B-1.5] SysDef_Click — Full coverage (sys_protect, monitor/sleep, bcd_timeout, autoplay_off) + confirm dialog
+- [x] [SET B-1.5] OriDef_Click — Full coverage (sys_protect, monitor/sleep, bcd_timeout, autoplay_off) + confirm dialog
+- [x] [SET B-1.5] Apply All Coverage Audit — Verified all categories/special/cmd items
+- [x] [SET B-1.5] Export — Full coverage (all items) + appVersion + timestamp
+- [x] [SET B-1.5] Import — Full coverage + deferred queue + confirmation + counters
 
 
 ## Priority 2 — Infrastructure (Cline)

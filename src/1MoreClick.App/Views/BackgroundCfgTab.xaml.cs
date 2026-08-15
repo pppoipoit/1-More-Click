@@ -597,9 +597,6 @@ namespace OneMoreClick.Views
             if (ok)
             {
                 SetItemOnOff("sys_protect", isOn);
-                // Snapshot keeps DisableSR raw semantics (0=enabled, 1=disabled) so
-                // the existing SysDef bulk-restore generic write stays correct.
-                UpdateSnapshotValue("sys_protect", isOn ? 0 : 1);
             }
         }
 
@@ -612,7 +609,6 @@ namespace OneMoreClick.Views
             if (ok)
             {
                 SetItemOnOff("no_remote", isOn);
-                UpdateSnapshotValue("no_remote", val);
             }
             else Log(">> FAILED: " + msg);
         }
@@ -626,7 +622,6 @@ namespace OneMoreClick.Views
             if (ok)
             {
                 SetItemOnOff("best_appear", isOn);
-                UpdateSnapshotValue("best_appear", val);
             }
             else Log(">> FAILED: " + msg);
         }
@@ -640,7 +635,6 @@ namespace OneMoreClick.Views
             if (ok)
             {
                 SetItemOnOff("no_autoreboot", isOn);
-                UpdateSnapshotValue("no_autoreboot", val);
             }
             else Log(">> FAILED: " + msg);
         }
@@ -655,11 +649,6 @@ namespace OneMoreClick.Views
 
             foreach (var childId in new[] { "no_logevent", "bcd_timeout" })
                 SetItemOnOff(childId, isOn);
-            if (ok)
-            {
-                UpdateSnapshotValue("bcd_timeout", timeout);
-                UpdateSnapshotValue("no_logevent", isOn ? 1 : 0);
-            }
         }
 
         /// <summary>Item 6 — Sleep Mode (merged monitor_timeoff + sleep_timeoff) via powercfg.</summary>
@@ -721,7 +710,6 @@ namespace OneMoreClick.Views
             if (ok1)
             {
                 SetItemOnOff("autoplay_off", isOn);
-                UpdateSnapshotValue("autoplay_off", val);
             }
             else Log(">> FAILED: " + msg1);
 
@@ -891,7 +879,6 @@ namespace OneMoreClick.Views
             }
 
             item.IsOn = turnOn;
-            UpdateSnapshotValue(item.Id, valueToWrite);
             Log($"[APPLY] explorer {item.Id}: {item.ValueName}={valueToWrite}");
             RefreshExplorer();
         }
@@ -1122,21 +1109,6 @@ namespace OneMoreClick.Views
             }
         }
 
-        private void UpdateSnapshotValue(string id, object value)
-        {
-            try
-            {
-                var snapshot = SnapshotManager.Restore() ?? new Dictionary<string, object>();
-                snapshot[id] = value;
-                SnapshotManager.Save(snapshot);
-                Log($">> Snapshot updated: {id} = {value}");
-            }
-            catch (Exception ex)
-            {
-                Log($">> Warning: Could not update snapshot: {ex.Message}");
-            }
-        }
-
         private void ApplyToggle(CfgItemVm item, bool turnOn)
         {
             // File Explorer rows use a dedicated EXECUTE path (correct DWORD write,
@@ -1209,7 +1181,6 @@ namespace OneMoreClick.Views
                 else
                 {
                     Log($">> {msg}");
-                    UpdateSnapshotValue(item.Id, valueToWrite);
                 }
 
                 item.IsOn = ok ? turnOn : !turnOn;
@@ -1236,7 +1207,6 @@ namespace OneMoreClick.Views
                 if (writtenBytes != null && writtenBytes.SequenceEqual(valueToWrite))
                 {
                     Log($">> OK: {item.Id} = {(turnOn ? "ON" : "OFF")}");
-                    UpdateSnapshotValue(item.Id, turnOn ? 1 : 0);
                     item.IsOn = turnOn;
                 }
                 else
@@ -1334,7 +1304,6 @@ namespace OneMoreClick.Views
 
                 if (writeOk)
                 {
-                    UpdateSnapshotValue(item.Id, turnOn ? 1 : 0);
                     item.IsOn = turnOn;
                 }
                 else
@@ -1442,12 +1411,21 @@ namespace OneMoreClick.Views
                 return;
             }
 
+            // Confirmation before any write.
+            if (MessageBox.Show(
+                    "System Default: คืนค่าทุกเมนูกลับ snapshot แรก ดำเนินการหรือไม่?",
+                    "System Default",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
             var snap = SnapshotManager.Restore();
             if (snap == null) { Log(">> No snapshot.json found."); return; }
 
             Log(">> System Default: restoring pre-app snapshot...");
             
-            // Clear any pending system states since we're applying directly
             _systemPendingStates.Clear();
             _hasSystemPending = false;
             foreach (var item in _allItems)
@@ -1455,27 +1433,113 @@ namespace OneMoreClick.Views
                 item.IsPending = false;
                 item.PendingState = false;
             }
-            
-            foreach (var kv in snap)
-            {
-                var item = _allItems.FirstOrDefault(i => i.Id == kv.Key);
-                if (item == null || item.IsCmdType || kv.Value == null) continue;
 
-                if (IsUacItem(item))
-                {
-                    RestoreUacFromSnapshot(item, snap);
-                    continue;
-                }
+            var snapshotKeys = new HashSet<string>(snap.Keys);
+            bool sleepRestored = false;
+
+            foreach (var item in _allItems)
+            {
+                if (item.IsMergedRow) continue;
+
+                if (IsUacItem(item)) { RestoreUacFromSnapshot(item, snap); continue; }
 
                 if (IsActctrItem(item))
                 {
-                    bool notificationsOff = Convert.ToInt32(kv.Value) == 0;
-                    ApplyActctrToggle(item, !notificationsOff);
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        bool off = Convert.ToInt32(snap[item.Id]) == 0;
+                        ApplyActctrToggle(item, !off);
+                    }
+                    else Log($"[SYSDEF] skip {item.Id}: not in snapshot");
                     continue;
                 }
 
-                RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, kv.Value, item.ValueType);
-                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, kv.Value) : ComputeIsOn(item, kv.Value);
+                if (item.Id == "sys_protect")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        bool protectionOn = Convert.ToInt32(snap[item.Id]) == 0; // DisableSR raw: 0=on, 1=off
+                        Log($"[SYSDEF] sys_protect: {(protectionOn ? "ENABLE" : "DISABLE")} Computer Restore");
+                        ApplySystemRestore(protectionOn);
+                    }
+                    else Log("[SYSDEF] skip sys_protect: not in snapshot");
+                    continue;
+                }
+
+                if (item.Id == "monitor_timeoff" || item.Id == "sleep_timeoff")
+                {
+                    if (!sleepRestored && snapshotKeys.Contains("monitor_timeoff_ac") && snapshotKeys.Contains("sleep_timeoff_ac"))
+                    {
+                        int monitorMin = SafeMinute(SnapshotInt(snap, "monitor_timeoff_ac", SleepMonitorDefaultMin), SleepMonitorDefaultMin);
+                        int sleepMin   = SafeMinute(SnapshotInt(snap, "sleep_timeoff_ac", SleepStandbyDefaultMin), SleepStandbyDefaultMin);
+                        string[] cmds =
+                        {
+                            $"powercfg -change -monitor-timeout-ac {monitorMin}",
+                            $"powercfg -change -monitor-timeout-dc {monitorMin}",
+                            $"powercfg -change -standby-timeout-ac {sleepMin}",
+                            $"powercfg -change -standby-timeout-dc {sleepMin}"
+                        };
+                        foreach (var c in cmds)
+                        {
+                            var (ok, msg) = ProcessHelper.RunCommand(c);
+                            Log((ok ? "[SYSDEF] " : "[SYSDEF] FAILED: ") + c + (ok ? "" : " " + msg));
+                        }
+                        SetItemOnOff("monitor_timeoff", monitorMin > 0);
+                        SetItemOnOff("sleep_timeoff", sleepMin > 0);
+                    }
+                    else if (!snapshotKeys.Contains("monitor_timeoff_ac"))
+                        Log("[SYSDEF] skip monitor_timeoff/sleep_timeoff: not in snapshot");
+                    sleepRestored = true;
+                    continue;
+                }
+
+                if (item.Id == "bcd_timeout")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        int timeout = Convert.ToInt32(snap[item.Id]);
+                        var (ok, msg) = ProcessHelper.RunCommand($"bcdedit /timeout {timeout}");
+                        Log((ok ? "[SYSDEF] " : "[SYSDEF] FAILED: ") + $"bcdedit /timeout {timeout}" + (ok ? "" : " " + msg));
+                        SetItemOnOff("bcd_timeout", timeout > 0);
+                    }
+                    else Log("[SYSDEF] skip bcd_timeout: not in snapshot");
+                    continue;
+                }
+
+                if (item.Id == "autoplay_off")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        bool autoPlayEnabled = Convert.ToInt32(snap[item.Id]) == 0; // DisableAutoplay: 0=ON/enabled
+                        ApplyAutoPlay(autoPlayEnabled);
+                    }
+                    else Log("[SYSDEF] skip autoplay_off: not in snapshot");
+                    continue;
+                }
+
+                if (item.Id == "no_logevent")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        var raw = snap[item.Id];
+                        RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, raw, item.ValueType);
+                        item.IsOn = ComputeIsOn(item, raw);
+                    }
+                    else Log("[SYSDEF] skip no_logevent: not in snapshot");
+                    continue;
+                }
+
+                if (!snapshotKeys.Contains(item.Id))
+                {
+                    Log($"[SYSDEF] skip {item.Id}: not in snapshot");
+                    continue;
+                }
+
+                var value = snap[item.Id];
+                if (value == null) continue;
+
+                RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, value, item.ValueType);
+                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, value) : ComputeIsOn(item, value);
             }
             _hasUacPending = false;
             RenderList();
@@ -1494,6 +1558,16 @@ namespace OneMoreClick.Views
                 return;
             }
 
+            // Confirmation before any write.
+            if (MessageBox.Show(
+                    "Original Default: รีเซ็ตค่า Microsoft original defaults ให้ทุกเมนู ดำเนินการหรือไม่?",
+                    "Original Default",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
             Log(">> Original Default: restoring Microsoft defaults...");
             
             // Clear any pending system states since we're applying directly
@@ -1505,18 +1579,67 @@ namespace OneMoreClick.Views
                 item.PendingState = false;
             }
             
-            foreach (var item in _allItems.Where(i => !i.IsCmdType && i.DefaultValue != null))
+            bool sleepRestored = false;
+
+            var uacItem = _allItems.FirstOrDefault(IsUacItem);
+            if (uacItem != null) ApplyUacToggle(uacItem, true, showRestartMessage: false);
+
+            var actctrItem = _allItems.FirstOrDefault(IsActctrItem);
+            if (actctrItem != null) ApplyActctrToggle(actctrItem, true);
+
+            foreach (var item in _allItems.Where(i => !i.IsMergedRow && i.Id != "uac_off" && i.Id != "actctr_off"))
             {
-                if (IsUacItem(item))
+
+                if (item.Id == "sys_protect")
                 {
-                    ApplyUacToggle(item, true, showRestartMessage: false);
+                    Log(">> [ORIDEF] sys_protect: Enable Computer Restore on fixed drives (MS default = protected)");
+                    ApplySystemRestore(true);
                     continue;
                 }
 
-                if (IsActctrItem(item))
+                if (item.Id == "monitor_timeoff" || item.Id == "sleep_timeoff")
                 {
-                    bool notificationsEnabled = Convert.ToInt32(item.DefaultValue) == 1;
-                    ApplyActctrToggle(item, notificationsEnabled);
+                    if (!sleepRestored)
+                    {
+                        // MS defaults: monitor AC=10 DC=5, standby AC=30 DC=15
+                        string[] cmds =
+                        {
+                            "powercfg -change -monitor-timeout-ac 10",
+                            "powercfg -change -monitor-timeout-dc 5",
+                            "powercfg -change -standby-timeout-ac 30",
+                            "powercfg -change -standby-timeout-dc 15"
+                        };
+                        foreach (var c in cmds)
+                        {
+                            var (ok, msg) = ProcessHelper.RunCommand(c);
+                            Log((ok ? ">> [ORIDEF] " : ">> [ORIDEF] FAILED: ") + c + (ok ? "" : " " + msg));
+                        }
+                        SetItemOnOff("monitor_timeoff", true);
+                        SetItemOnOff("sleep_timeoff", true);
+                        sleepRestored = true;
+                    }
+                    continue;
+                }
+
+                if (item.Id == "bcd_timeout")
+                {
+                    var (ok, msg) = ProcessHelper.RunCommand("bcdedit /timeout 30");
+                    Log((ok ? ">> [ORIDEF] " : ">> [ORIDEF] FAILED: ") + "bcdedit /timeout 30" + (ok ? "" : " " + msg));
+                    SetItemOnOff("bcd_timeout", true);
+                    continue;
+                }
+
+                if (item.Id == "autoplay_off")
+                {
+                    Log(">> [ORIDEF] autoplay_off: DisableAutoplay=0 + delete NoDriveTypeAutoRun policy");
+                    ApplyAutoPlay(true);
+                    continue;
+                }
+
+                if (item.Id == "no_logevent")
+                {
+                    RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
+                    item.IsOn = false;
                     continue;
                 }
 
@@ -1556,22 +1679,31 @@ namespace OneMoreClick.Views
         {
             try
             {
-                var data = _allItems
-                    .Where(i => !i.IsCmdType)
+                // Full coverage: every managed item (registry + special + cmd), all categories,
+                // with current effective state plus app version + timestamp.
+                var items = _allItems
+                    .Where(i => !i.IsMergedRow)
                     .Select(i => new
                     {
                         i.Id,
                         i.Category,
                         IsOn = i.IsOn,
-                        Value = i.IsOn ? i.CfgValue : i.DefaultValue
+                        Value = (i.IsOn ? i.CfgValue : i.DefaultValue) ?? i.DefaultValue
                     })
                     .ToList();
 
-                var json = Newtonsoft.Json.JsonConvert.SerializeObject(data, Newtonsoft.Json.Formatting.Indented);
+                var payload = new
+                {
+                    appVersion = "1.1.0",
+                    timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    items
+                };
+
+                var json = Newtonsoft.Json.JsonConvert.SerializeObject(payload, Newtonsoft.Json.Formatting.Indented);
 
                 var dlg = new Microsoft.Win32.SaveFileDialog
                 {
-                    FileName = "1MoreClick_ToggleConfig.json",
+                    FileName = "1MoreClick_Profile.json",
                     Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
                     Title = "Export Toggle Configuration"
                 };
@@ -1579,7 +1711,7 @@ namespace OneMoreClick.Views
                 if (dlg.ShowDialog() != true) return;
 
                 File.WriteAllText(dlg.FileName, json);
-                Log($">> Exported {data.Count} configurations to:\n    {dlg.FileName}");
+                Log($">> Exported FULL profile ({items.Count} items, version {payload.appVersion}) to:\n    {dlg.FileName}");
             }
             catch (Exception ex)
             {
@@ -1602,32 +1734,57 @@ namespace OneMoreClick.Views
                 var data = Newtonsoft.Json.JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(json);
                 if (data == null) { Log(">> Import failed: invalid file."); return; }
 
-                int count = 0;
-                foreach (var dict in data)
+                // Confirmation before queuing.
+                if (MessageBox.Show(
+                        "Import: นำเข้าการตั้งค่าและจัดคิวรอ Apply All ใช่หรือไม่?",
+                        "Import Configuration",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question) != MessageBoxResult.Yes)
                 {
-                    if (!dict.TryGetValue("Id", out var idObj)) continue;
-                    var id = idObj.ToString();
-                    var item = _allItems.FirstOrDefault(i => i.Id == id);
-                    if (item == null || item.IsCmdType) continue;
-
-                    bool isOn = dict.TryGetValue("IsOn", out var isOnObj) && isOnObj is bool b && b;
-                    if (isOn && dict.TryGetValue("Value", out var valObj))
-                    {
-                        RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, valObj, item.ValueType);
-                        item.IsOn = true;
-                    }
-                    else
-                    {
-                        if (item.DefaultValue != null)
-                            RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
-                        item.IsOn = false;
-                    }
-                    count++;
+                    return;
                 }
 
-                _hasUacPending = false;
+                int queued = 0, skipped = 0;
+                foreach (var dict in data)
+                {
+                    // Old profiles with partial schema load gracefully (skip missing keys).
+                    if (!dict.TryGetValue("Id", out var idObj)) { skipped++; continue; }
+                    var id = idObj.ToString();
+                    var item = _allItems.FirstOrDefault(i => i.Id == id);
+                    if (item == null || item.IsMergedRow) { skipped++; continue; }
+
+                    if (!dict.TryGetValue("IsOn", out var isOnObj))
+                    {
+                        // Some legacy profiles only have "Value" — fall back to CfgValue match.
+                        if (dict.TryGetValue("Value", out var legacyVal))
+                        {
+                            isOnObj = legacyVal != null && item.CfgValue != null &&
+                                      legacyVal.ToString() == item.CfgValue.ToString();
+                        }
+                        else { skipped++; continue; }
+                    }
+                    bool isOn;
+                    if (isOnObj is bool bb) isOn = bb;
+                    else if (bool.TryParse(isOnObj?.ToString(), out var parsed)) isOn = parsed;
+                    else { skipped++; continue; }
+
+                    // Only queue items whose state differs from the current state.
+                    if (item.IsOn == isOn) continue;
+
+                    item.IsPending = true;
+                    item.PendingState = isOn;
+                    item.IsOn = isOn;
+                    _systemPendingStates[item.Id] = isOn;
+                    _hasSystemPending = true;
+
+                    if (IsUacItem(item)) { _uacPendingState = isOn; _hasUacPending = true; }
+                    else if (IsActctrItem(item)) { _actctrPendingState = isOn; _hasActctrPending = true; }
+
+                    queued++;
+                }
+
                 RenderList();
-                Log($">> Imported {count} configurations from:\n    {dlg.FileName}");
+                Log($">> Import: {queued} items queued, {skipped} skipped. Press APPLY ALL to commit.");
             }
             catch (Exception ex)
             {

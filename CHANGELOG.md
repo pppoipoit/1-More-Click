@@ -1,5 +1,37 @@
 # CHANGELOG — 1MoreClick
 
+### [1.2.0] (Build 6) - 2026-08-16 (SET B-1.5 — BULK BUTTONS, SNAPSHOT SEMANTICS, APPLY-ALL COVERAGE, IMPORT/EXPORT FULL COVERAGE)
+
+- **Snapshot Immutability:**
+  - Removed all 10 `UpdateSnapshotValue` post-apply overwrite call sites: `ApplySystemRestore`, `ApplyNoRemote`, `ApplyBestAppearance`, `ApplyNoAutoReboot`, `ApplySystemStartupDelay`, `ApplyAutoPlay`, `ApplyExplorerToggle`, `ApplyToggle`, `ApplySecurityMaintenanceToggle`, `ApplyActctrToggle`.
+  - Removed the `UpdateSnapshotValue` method itself.
+  - snapshot.json is now immutable after first-run capture. "System Default" = "state before app ever touched it".
+- **SysDef_Click full coverage:**
+  - Added: confirmation dialog before any write.
+  - Added `sys_protect`: Enable/Disable-ComputerRestore per snapshot state.
+  - Added `monitor_timeoff`/`sleep_timeoff`: powercfg -change with snapshot minutes.
+  - Added `bcd_timeout`: bcdedit /timeout <snapshot value>.
+  - Added `autoplay_off`: ApplyAutoPlay per snapshot state (registry + policy delete when ON).
+  - Missing snapshot key → skip + log "[SYSDEF] skip {id}: not in snapshot".
+- **OriDef_Click full coverage:**
+  - Added: confirmation dialog before any write.
+  - Added `sys_protect`: Enable-ComputerRestore on fixed drives (MS default = protected).
+  - Added monitor/sleep: powercfg defaults (monitor AC=10 DC=5, standby AC=30 DC=15).
+  - Added `bcd_timeout`: bcdedit /timeout 30.
+  - Added `autoplay_off`: ApplyAutoPlay(true) = DisableAutoplay=0 + delete policy.
+- **Apply All Coverage Audit:** Verified ONE APPLY ALL commits ALL pending items across all categories (explorer/system/wu/defender), including special-action (sys_protect, no_remote, best_appear, no_autoreboot, startup_delay, sleep_mode, autoplay_off) and cmd-type items mapped via SystemSpecialAction deduplication. Coverage table confirmed.
+- **Import full coverage:**
+  - Added: confirmation dialog before any queuing.
+  - Changed to deferred-queue mechanism instead of direct registry writes: sets IsPending/PendingState, adds to _systemPendingStates, sets _hasUacPending/_hasActctrPending for uac/actctr.
+  - Counters: ">> Import: N items queued, M skipped."
+  - Handles ALL items (registry + special + cmd-type), not just non-cmd.
+  - Legacy profiles (missing IsOn key, old schema) load gracefully.
+- **Export full coverage:**
+  - Removed `.Where(i => !i.IsCmdType)` — now exports ALL managed items.
+  - Added appVersion + timestamp to exported JSON payload.
+  - Renamed export file to "1MoreClick_Profile.json".
+- Build: 0 warnings, 0 errors. Deployed to Portable/ and OUTPUT_READY/Portable/.
+
 ### [Unreleased] — 2026-08-12 (SET B-1 — File Explorer Category Execute + Read Logic)
 
 - IMPLEMENT correct EXECUTE + READ logic for every File Explorer item in BackgroundCfgTab
