@@ -1,5 +1,22 @@
 # CHANGELOG — 1MoreClick
 
+### [1.2.0] (Build 7) - 2026-08-16 (SET B-2b — WINDOWS UPDATE RENAME + PATH + COMPUTE LOGIC FIX)
+
+- **RENAME + PATH FIX (3 WU items):**
+  - `wu_latest`: path changed `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate` → `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`, `OnValue=1`, `MissingMeansOn=false`.
+  - `wu_driver_off` → `wu_driver`: path unchanged `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate`, `OnValue=0`, `MissingMeansOn=true` (missing = ON).
+  - `wu_msprod_off` → `wu_msprod`: path changed `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` → `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`, `OnValue=1`, `MissingMeansOn=false`.
+  - Swapped CfgValue/DefaultValue for the 3 items so ApplyToggle (ON→OnValue) and ComputeIsOn (IsOn ⇔ currentValue==OnValue) stay consistent.
+- **COMPUTE LOGIC FIX (`ComputeIsOn`):**
+  - `if (currentValue == null) return item.MissingMeansOn;` + compare against `OnValue` (fallback CfgValue).
+  - `GetValueToApply`: ON → `OnValue` (fallback CfgValue); OFF → `DefaultValue`.
+- **Model additions:** `CfgItemVm` — added `OnValue` / `MissingMeansOn` properties + mapped from `RegistryEntry` in `All()`.
+- **Backward-compat:** all other `RegistryEntry` items got explicit `OnValue`/`MissingMeansOn` (OnValue=CfgValue, MissingMeansOn=false) so generic read stays equivalent.
+- **Snapshot compat:** added `NormalizeWuSnapshotKeys` (old `wu_never`/`wu_store_off`/`wu_driver_off`/`wu_msprod_off` → new keys) for System Default restore of legacy snapshots.
+- **snapshot.json:** updated both `Portable/` and `OUTPUT_READY/Portable/` to new WU keys (`wu_os`, `wu_store`, `wu_latest`, `wu_driver`, `wu_msprod`) with current register values.
+- **Files:** `RegistryCatalog.cs`, `CfgItemVm.cs`, `BackgroundCfgTab.xaml.cs`, `Portable/snapshot.json`, `OUTPUT_READY/Portable/snapshot.json`, `version.json`.
+- Build: 0 warnings, 0 errors (release net48 + Core). Deployed to Portable/ and OUTPUT_READY/Portable/. App launched for smoke test (admin UAC expected).
+
 ### [1.2.0] (Build 6) - 2026-08-16 (SET B-1.5 — BULK BUTTONS, SNAPSHOT SEMANTICS, APPLY-ALL COVERAGE, IMPORT/EXPORT FULL COVERAGE)
 
 - **Snapshot Immutability:**

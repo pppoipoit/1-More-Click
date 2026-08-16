@@ -807,16 +807,20 @@ namespace OneMoreClick.Views
 
         private static object GetValueToApply(CfgItemVm item, bool turnOn)
         {
-            if (item.InvertToggleValue)
-                return turnOn ? item.CfgValue : item.DefaultValue;
-            return turnOn ? item.CfgValue : item.DefaultValue;
+            if (turnOn)
+            {
+                // Use OnValue for the "ON" state if specified, otherwise fall back to CfgValue
+                return item.OnValue ?? item.CfgValue;
+            }
+            // OFF state uses DefaultValue (Windows default)
+            return item.DefaultValue;
         }
 
         private static bool ComputeIsOn(CfgItemVm item, object currentValue)
         {
-            if (currentValue == null) return false;
-            var target = item.InvertToggleValue ? item.CfgValue : item.DefaultValue;
-            return currentValue.ToString() == target?.ToString();
+            if (currentValue == null) return item.MissingMeansOn;
+            var onValue = item.OnValue ?? item.CfgValue;
+            return currentValue.ToString() == onValue?.ToString();
         }
 
         // ── File Explorer category (dedicated READ + EXECUTE) ─────────────────────
@@ -1424,8 +1428,11 @@ namespace OneMoreClick.Views
             var snap = SnapshotManager.Restore();
             if (snap == null) { Log(">> No snapshot.json found."); return; }
 
+            // Backward-compat: map old WU snapshot keys to new keys
+            NormalizeWuSnapshotKeys(snap);
+
             Log(">> System Default: restoring pre-app snapshot...");
-            
+
             _systemPendingStates.Clear();
             _hasSystemPending = false;
             foreach (var item in _allItems)
@@ -1789,6 +1796,37 @@ namespace OneMoreClick.Views
             catch (Exception ex)
             {
                 Log($">> Import failed: {ex.Message}");
+            }
+        }
+
+        private void NormalizeWuSnapshotKeys(Dictionary<string, object> snap)
+        {
+            // Map old WU snapshot keys to new keys for backward compatibility
+            // Old keys (pre-fix): wu_never, wu_store_off, wu_ci_off, wu_driver_off, wu_msprod_off
+            // New keys:           wu_os,       wu_store,     (removed),   wu_driver,     wu_msprod
+            var mapping = new Dictionary<string, string>
+            {
+                { "wu_never", "wu_os" },
+                { "wu_store_off", "wu_store" },
+                { "wu_driver_off", "wu_driver" },
+                { "wu_msprod_off", "wu_msprod" },
+                // wu_ci_off has no direct new key mapping (was removed/replaced)
+            };
+
+            foreach (var kvp in mapping)
+            {
+                string oldKey = kvp.Key;
+                string newKey = kvp.Value;
+
+                if (snap.ContainsKey(oldKey) && snap[oldKey] != null)
+                {
+                    // If new key doesn't exist or is null, copy from old key
+                    if (!snap.ContainsKey(newKey) || snap[newKey] == null)
+                    {
+                        snap[newKey] = snap[oldKey];
+                        Log($"[COMPAT] Mapped snapshot key '{oldKey}' -> '{newKey}' = {snap[oldKey]}");
+                    }
+                }
             }
         }
 

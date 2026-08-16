@@ -15,7 +15,13 @@ TODO — 1MoreClick
   - [x] Sleep Mode (merge 2 menus)
   - [x] AutoPlay (Control Panel + gpedit.msc)
   - [ ] Scrollbar direction + size +20%
-- [ ] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2)
+- [x] Fix BackgroundCfgTab — Windows Update (Claude_Debug_2) — SET B-2b
+  - [x] `wu_latest` — path → `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`, OnValue=1, MissingMeansOn=false
+  - [x] `wu_driver_off` → `wu_driver` — OnValue=0, MissingMeansOn=true
+  - [x] `wu_msprod_off` → `wu_msprod` — path → `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`, OnValue=1, MissingMeansOn=false
+  - [x] ComputeIsOn ใช้ OnValue/MissingMeansOn (missing → MissingMeansOn)
+  - [x] GetValueToApply ON → OnValue / OFF → DefaultValue
+  - [x] Backward-compat NormalizeWuSnapshotKeys (old keys → new keys) + snapshot.json อัปเดต
 - [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม
 - [x] Fix uac_off / actctr_off ไม่แสดง ◉ PENDING marker — ให้ไหลผ่าน deferred path เดียวกับแถวอื่น
 - [x] SET B-1 — File Explorer (explorer): Execute + Read logic ครบ 3 ids

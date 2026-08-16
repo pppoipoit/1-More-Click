@@ -16,6 +16,8 @@ namespace OneMoreClick.Models
         public string   ValueType    { get; set; }
         public object   CfgValue     { get; set; }
         public object   DefaultValue { get; set; }
+        public object   OnValue      { get; set; }
+        public bool     MissingMeansOn { get; set; }
         public string[] SupportedOS  { get; set; }
         public bool     IsCmdType    { get; set; }
         public string   Command      { get; set; }
@@ -68,6 +70,8 @@ namespace OneMoreClick.Models
             ValueType = entry.ValueType,
             CfgValue = entry.CfgValue,
             DefaultValue = entry.DefaultValue,
+            OnValue = entry.OnValue,
+            MissingMeansOn = entry.MissingMeansOn,
             SupportedOS = entry.SupportedOS,
             InvertToggleValue = entry.InvertToggleValue,
             IsCmdType = entry.IsCmdType,
