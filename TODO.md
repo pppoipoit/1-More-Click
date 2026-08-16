@@ -22,6 +22,13 @@ TODO — 1MoreClick
   - [x] ComputeIsOn ใช้ OnValue/MissingMeansOn (missing → MissingMeansOn)
   - [x] GetValueToApply ON → OnValue / OFF → DefaultValue
   - [x] Backward-compat NormalizeWuSnapshotKeys (old keys → new keys) + snapshot.json อัปเดต
+- [ ] SET B-2c — Windows Update SERVICES (wu_service / wu_medic / wu_uso) + ACL bypass — CODE+BUILD OK, runtime verify pending on Win11
+  - [x] 3 service items in RegistryCatalog (ON=3/3/2, OFF=4, MissingMeansOn=true, ValueName=Start)
+  - [x] RegistryHelper.WriteValueWithAclBypass: SeTakeOwnershipPrivilege P/Invoke → take ownership → grant Admins FullControl → retry
+  - [x] Deferred queue: toggle=queue only, write via ApplyAll; SysDef=snapshot, OriDef=factory (3/3/2), Export/Import include 3 new ids
+  - [x] No live start/stop (Start DWORD only) + "[APPLY] Service ... Reboot required" log
+  - [x] Build 0 warnings / 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/; stale snapshot removed
+  - [ ] LIVE Win11 ACL-bypass verify (pending — no elevated session available here)
 - [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม
 - [x] Fix uac_off / actctr_off ไม่แสดง ◉ PENDING marker — ให้ไหลผ่าน deferred path เดียวกับแถวอื่น
 - [x] SET B-1 — File Explorer (explorer): Execute + Read logic ครบ 3 ids

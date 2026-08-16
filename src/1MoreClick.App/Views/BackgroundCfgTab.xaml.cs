@@ -558,6 +558,19 @@ namespace OneMoreClick.Views
             if (item != null) item.IsOn = isOn;
         }
 
+        /// <summary>
+        /// IDs of the Windows Update services (wuauserv / WaaSMedicSvc / UsoSvc).
+        /// Their HKLM\SYSTEM\...\Services keys are ACL-protected on Win10/11, so writes
+        /// must go through the take-ownership + FullControl bypass (WriteValueWithAclBypass).
+        /// </summary>
+        private static readonly HashSet<string> WuServiceIds = new()
+        {
+            "wu_service", "wu_medic", "wu_uso"
+        };
+
+        private static bool IsWuServiceItem(CfgItemVm item)
+            => item != null && WuServiceIds.Contains(item.Id);
+
         /// <summary>Enumeration of internal fixed-drive roots (e.g. "C:\", "D:\").
         /// DriveType == 3 (Fixed Disk) only — USB/Removable/Network drives are skipped.</summary>
         private static List<string> GetFixedDriveRoots()
@@ -1154,8 +1167,22 @@ namespace OneMoreClick.Views
             else
             {
                 var valueToWrite = GetValueToApply(item, turnOn);
-                var (ok, msg) = RegistryHelper.WriteValue(
-                    item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
+
+                bool ok;
+                string msg;
+                if (IsWuServiceItem(item))
+                {
+                    // WU service keys (wu_service / wu_medic / wu_uso) are ACL-locked on
+                    // Win11 — write via take-ownership + FullControl bypass, then retry.
+                    (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
+                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
+                    Log($"[APPLY] Service {item.Label} set to {valueToWrite}. Reboot required for effect.");
+                }
+                else
+                {
+                    (ok, msg) = RegistryHelper.WriteValue(
+                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
+                }
 
                 if (ok)
                 {
@@ -1545,7 +1572,11 @@ namespace OneMoreClick.Views
                 var value = snap[item.Id];
                 if (value == null) continue;
 
-                RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, value, item.ValueType);
+                // WU service keys may be ACL-locked on Win11 → use the bypass path.
+                var (sOk, sMsg) = IsWuServiceItem(item)
+                    ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, value, item.ValueType)
+                    : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, value, item.ValueType);
+                if (!sOk) Log($"[SYSDEF] {item.Id}: {sMsg}");
                 item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, value) : ComputeIsOn(item, value);
             }
             _hasUacPending = false;
@@ -1647,6 +1678,14 @@ namespace OneMoreClick.Views
                 {
                     RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
                     item.IsOn = false;
+                    continue;
+                }
+
+                if (IsWuServiceItem(item))
+                {
+                    Log($">> [ORIDEF] {item.Label}: factory Start = {item.OnValue}");
+                    RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, item.OnValue, item.ValueType);
+                    item.IsOn = true;
                     continue;
                 }
 

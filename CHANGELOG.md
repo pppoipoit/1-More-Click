@@ -1,5 +1,30 @@
 # CHANGELOG — 1MoreClick
 
+### [1.2.0] (SET B-2c — WU SERVICES + ACL BYPASS) - 2026-08-16 (BUILD OK — RUNTIME VERIFY PENDING on Win11)
+
+- **3 Windows Update service toggles added (category "wu"):**
+  - `wu_service` — wuauserv `SYSTEM\CurrentControlSet\Services\wuauserv\Start`, ON=3 (Manual) / OFF=4 (Disabled).
+  - `wu_medic` — WaaSMedicSvc `...\WaaSMedicSvc\Start`, ON=3 / OFF=4.
+  - `wu_uso` — UsoSvc `...\UsoSvc\Start`, ON=2 (Auto) / OFF=4.
+  - `ValueName="Start"`, `ValueType="DWORD"`, **`MissingMeansOn=true`** for all three (factory = ON).
+- **ROBUST ACL BYPASS (`RegistryHelper.WriteValueWithAclBypass`):** on `UnauthorizedAccessException`
+  (WaaSMedicSvc/UsoSvc on Win11) it enables `SeTakeOwnershipPrivilege` via P/Invoke
+  (`OpenProcessToken` → `LookupPrivilegeValue` → `AdjustTokenPrivileges`), takes ownership of the
+  key (owner = current user), grants **Administrators FullControl** ACE, then retries the write.
+  Failure is logged (`[APPLY] ... ACL bypass failed, skipped`) and never crashes the pipeline.
+- **Deferred queue:** service writes flow through the existing global queue — toggle click =
+  queue only, registry write happens only on APPLY ALL.
+- **No live start/stop:** only the `Start` DWORD is written; log
+  `[APPLY] Service <name> set to <value>. Reboot required for effect.`
+- **SysDef / OriDef / Import / Export coverage:** SysDef = snapshot values,
+  OriDef = factory Start (3/3/2, `item.OnValue`), Import/Export include the 3 new ids.
+- **Files:** `RegistryCatalog.cs`, `Core/RegistryHelper.cs`, `Views/BackgroundCfgTab.xaml.cs`,
+  `Portable/1MoreClick.exe`, `OUTPUT_READY/Portable/1MoreClick.exe`.
+- Build: **0 warnings / 0 errors** (release net48 + Core). Deployed to Portable/ + OUTPUT_READY/Portable/.
+  Stale `Portable/snapshot.json` removed for fresh first-run capture.
+- ⚠️ **Runtime VERIFY PENDING:** the ACL-bypass write path must be tested on a live Win11 machine
+  (elevated). version.json build_number is intentionally NOT bumped until that passes (rule 04/05).
+
 ### [1.2.0] (Build 7) - 2026-08-16 (SET B-2b — WINDOWS UPDATE RENAME + PATH + COMPUTE LOGIC FIX)
 
 - **RENAME + PATH FIX (3 WU items):**

@@ -2,6 +2,8 @@ using Microsoft.Win32;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace OneMoreClick.Core
 {
@@ -142,6 +144,192 @@ namespace OneMoreClick.Core
                 bytes[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
             }
             return bytes;
+        }
+
+        // ── ACL bypass: privilege elevation P/Invoke ─────────────────────────────
+        private const int TOKEN_ADJUST_PRIVILEGES = 0x0020;
+        private const int TOKEN_QUERY            = 0x0008;
+        private const int SE_PRIVILEGE_ENABLED   = 0x0002;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LuidStruct
+        {
+            public uint LowPart;
+            public int HighPart;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LuidAndAttributes
+        {
+            public LuidStruct Luid;
+            public uint Attributes;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TokenPrivileges
+        {
+            public int PrivilegeCount;
+            public LuidAndAttributes Privileges;
+        }
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool OpenProcessToken(IntPtr ProcessHandle, int DesiredAccess, out IntPtr TokenHandle);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, out LuidStruct lpLuid);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool AdjustTokenPrivileges(
+            IntPtr hTokenHandle, bool DisableAllPrivileges, ref TokenPrivileges NewState,
+            int BufferLength, IntPtr PreviousState, IntPtr ReturnLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        /// <summary>Enable a Windows privilege (e.g. SeTakeOwnershipPrivilege) for the current process token.</summary>
+        private static bool EnablePrivilege(string privilegeName, out string error)
+        {
+            error = string.Empty;
+            IntPtr hToken;
+            if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out hToken))
+            {
+                error = "OpenProcessToken failed (Win32 error " + Marshal.GetLastWin32Error() + ")";
+                return false;
+            }
+
+            try
+            {
+                LuidStruct luid;
+                if (!LookupPrivilegeValue(null, privilegeName, out luid))
+                {
+                    error = "LookupPrivilegeValue failed (Win32 error " + Marshal.GetLastWin32Error() + ")";
+                    return false;
+                }
+
+                var tp = new TokenPrivileges
+                {
+                    PrivilegeCount = 1,
+                    Privileges = new LuidAndAttributes
+                    {
+                        Luid = luid,
+                        Attributes = SE_PRIVILEGE_ENABLED
+                    }
+                };
+
+                if (!AdjustTokenPrivileges(hToken, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero))
+                {
+                    error = "AdjustTokenPrivileges failed (Win32 error " + Marshal.GetLastWin32Error() + ")";
+                    return false;
+                }
+                return true;
+            }
+            finally
+            {
+                CloseHandle(hToken);
+            }
+        }
+
+        /// <summary>Writes a value onto an already-opened RegistryKey using the type string.</summary>
+        private static void SetValueOnKey(RegistryKey k, string valueName, object data, string valueType)
+        {
+            switch (valueType)
+            {
+                case "DWORD":
+                    k.SetValue(valueName, Convert.ToInt32(data), RegistryValueKind.DWord);
+                    break;
+                case "STRING":
+                    k.SetValue(valueName, data?.ToString() ?? "", RegistryValueKind.String);
+                    break;
+                case "BINARY":
+                    if (data is byte[] bytes)
+                    {
+                        k.SetValue(valueName, bytes, RegistryValueKind.Binary);
+                    }
+                    else if (data is string hex)
+                    {
+                        k.SetValue(valueName, HexStringToByteArray(hex), RegistryValueKind.Binary);
+                    }
+                    else
+                    {
+                        throw new ArgumentException($"Invalid data type for BINARY: {data?.GetType().FullName ?? "null"}");
+                    }
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown type: {valueType}");
+            }
+        }
+
+        /// <summary>
+        /// Writes a registry value. If the key is ACL-protected (WaaSMedicSvc / UsoSvc on
+        /// Win11 throw UnauthorizedAccessException), enables SeTakeOwnershipPrivilege,
+        /// takes ownership of the key, grants Administrators FullControl, then retries.
+        /// Never throws — returns (success, message) so the Apply pipeline can continue.
+        /// </summary>
+        public static (bool ok, string msg) WriteValueWithAclBypass(
+            string hive, string key, string valueName, object data, string valueType, bool broadcast = true)
+        {
+            // 1) Normal write (includes the shell broadcast for explorer settings).
+            var (okFirst, msgFirst) = WriteValue(hive, key, valueName, data, valueType, broadcast);
+            if (okFirst) return (true, msgFirst);
+
+            try
+            {
+                // a) Enable SeTakeOwnershipPrivilege for the current process.
+                if (!EnablePrivilege("SeTakeOwnershipPrivilege", out var privError))
+                {
+                    return (false, "ERROR: ACL bypass failed for " + valueName + ": " + privError);
+                }
+
+                var hiveValue = hive == "HKLM" ? RegistryHive.LocalMachine : RegistryHive.CurrentUser;
+                var baseKey = RegistryKey.OpenBaseKey(hiveValue, GetPreferredView());
+
+                // b) Open with TakeOwnership right (allowed because the privilege is now enabled).
+                using (var takeKey = baseKey.OpenSubKey(key,
+                           RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.TakeOwnership))
+                {
+                    if (takeKey == null)
+                    {
+                        return (false, "ERROR: ACL bypass failed for " + valueName + ": key not found (" + key + ")");
+                    }
+
+                    // c) Get the current security, d) set owner to the current user.
+                    var rs = takeKey.GetAccessControl();
+                    rs.SetOwner(new NTAccount(WindowsIdentity.GetCurrent().Name));
+                    takeKey.SetAccessControl(rs); // e) apply the new owner.
+                }
+
+                // f) Reopen with FullControl, add Administrators FullControl ACE, g) apply ACL.
+                using (var fullKey = baseKey.OpenSubKey(key,
+                           RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.FullControl))
+                {
+                    if (fullKey == null)
+                    {
+                        return (false, "ERROR: ACL bypass failed for " + valueName + ": key not reopenable (" + key + ")");
+                    }
+
+                    var adminsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+                    var rsFull = fullKey.GetAccessControl();
+                    rsFull.AddAccessRule(new RegistryAccessRule(
+                        adminsSid,
+                        RegistryRights.FullControl,
+                        InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                        PropagationFlags.None,
+                        AccessControlType.Allow));
+                    fullKey.SetAccessControl(rsFull); // g) apply the updated DACL.
+
+                    // h) Retry the value write.
+                    SetValueOnKey(fullKey, valueName, data, valueType);
+                }
+
+                return (true, "OK: " + hive + "\\...\\" + valueName + " = " + data + " (ACL bypass applied)");
+            }
+            catch (Exception ex)
+            {
+                return (false, "ERROR: ACL bypass failed for " + valueName + ": " + ex.Message);
+            }
         }
     }
 }
