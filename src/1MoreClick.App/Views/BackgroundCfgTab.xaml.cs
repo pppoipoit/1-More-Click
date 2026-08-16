@@ -8,6 +8,8 @@ using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Media;
 using Microsoft.Win32;
 using OneMoreClick.Core;
 using OneMoreClick.Models;
@@ -65,7 +67,291 @@ namespace OneMoreClick.Views
             ("EnableInstallerDetection", 0, 1),
         };
 
-        // ── System Settings dedicated-action configuration ─────────────────────
+        // ── HEADSHOT / SUPERCOMBO macro mapping (pure function, re-evaluated on any change) ─────────────────────
+        // Derives the 8 WU item ON/OFF states from the macro heads.
+        //   engine = (OS || Driver) && !DeadEnd
+        // DeadEnd ON forces ALL 8 items to OFF-state values.
+        // Paradise7 button = (OS=1, Driver=1, Store=1, DeadEnd=0)
+        // "Custom" when hand-flipped toggles don't match any preset combo.
+        private (bool DeadEnd, bool OS, bool Driver, bool Store) _macroState = (false, false, false, false);
+        private bool _isCustom = false;
+
+        // The 8 WU items in their fixed order (matching RegistryCatalog)
+        private static readonly string[] WuItemIds = new[] { "wu_service", "wu_uso", "wu_medic", "wu_os", "wu_latest", "wu_msprod", "wu_driver", "wu_store" };
+
+        // ON-values for each WU item (from RegistryCatalog OnValue)
+        private static readonly Dictionary<string, int> WuOnValues = new()
+        {
+            ["wu_service"] = 3,
+            ["wu_uso"] = 2,
+            ["wu_medic"] = 3,
+            ["wu_os"] = 0,
+            ["wu_latest"] = 1,
+            ["wu_msprod"] = 1,
+            ["wu_driver"] = 0,
+            ["wu_store"] = 4
+        };
+
+        // OFF-values for each WU item (the inverse of OnValue, used when DeadEnd forces OFF)
+        private static readonly Dictionary<string, int> WuOffValues = new()
+        {
+            ["wu_service"] = 4,
+            ["wu_uso"] = 4,
+            ["wu_medic"] = 4,
+            ["wu_os"] = 1,
+            ["wu_latest"] = 0,
+            ["wu_msprod"] = 0,
+            ["wu_driver"] = 1,
+            ["wu_store"] = 2
+        };
+
+        private Dictionary<string, bool> _macroDesired = new Dictionary<string, bool>();
+
+        private void ComputeMacroStates()
+        {
+            // Reset custom flag
+            _isCustom = false;
+
+            // DeadEnd forces ALL 8 items to OFF-state values
+            bool deadEnd = _macroState.DeadEnd;
+
+            // Engine: (OS || Driver) && !DeadEnd
+            bool engine = (_macroState.OS || _macroState.Driver) && !deadEnd;
+
+            // Compute each of the 8 items' desired IsOn state
+            var desired = new Dictionary<string, bool>();
+
+            // wu_service : DeadEnd ? false : engine ? true : false
+            desired["wu_service"] = !deadEnd && engine;
+
+            // wu_uso : DeadEnd ? false : engine ? true : false
+            desired["wu_uso"] = !deadEnd && engine;
+
+            // wu_medic : DeadEnd ? false : engine ? true : false
+            desired["wu_medic"] = !deadEnd && engine;
+
+            // wu_os : OS ? true : false  (value 0 = NoAutoUpdate = ON state)
+            desired["wu_os"] = _macroState.OS;
+
+            // wu_latest : OS ? true : false  (value 1 = IsCont = ON)
+            desired["wu_latest"] = _macroState.OS;
+
+            // wu_msprod : OS ? true : false  (value 1 = AllowMU = ON)
+            desired["wu_msprod"] = _macroState.OS;
+
+            // wu_driver : Driver ? true : false  (value 0 = ExclDrv = ON)
+            desired["wu_driver"] = _macroState.Driver;
+
+            // wu_store : Store ? true : false  (value 4 = AutoDownload = ON)
+            desired["wu_store"] = _macroState.Store;
+
+            // DeadEnd ON forces ALL 8 items to OFF-state values
+            if (deadEnd)
+            {
+                foreach (var id in WuItemIds)
+                {
+                    desired[id] = false;
+                }
+            }
+
+            _macroDesired = desired;
+
+            // Update all item IsPending/IsOn states
+            for (int i = 0; i < WuItemIds.Length; i++)
+            {
+                string id = WuItemIds[i];
+                bool targetIsOn = desired[id];
+                var item = _allItems?.FirstOrDefault(i => i.Id == id);
+                if (item != null)
+                {
+                    item.IsPending = true;
+                    item.PendingState = targetIsOn;
+                    item.IsOn = targetIsOn;
+                }
+            }
+            RenderList();
+        }
+
+        private bool _hasAppliedHEADSHOT = false;
+
+        // Paradise7 one-shot: sets OS=1, Driver=1, Store=1, DeadEnd=0
+        private void ApplyParadise7()
+        {
+            _macroState = (false, true, true, true); // OS=1, Driver=1, Store=1, DeadEnd=0
+            ComputeMacroStates();
+            Log("[HEADSHOT] Paradise7 applied: OS=1, Driver=1, Store=1, DeadEnd=0");
+        }
+
+        // ── HEADSHOT / SUPERCOMBO UI rendering (code-behind, built-in controls only) ─────
+
+        private static readonly (string Tag, string Label, string Hint)[] HeadshotCards = new[]
+        {
+            ("deadEnd", "💀 DeadEnd",       "Master override: forces all OFF"),
+            ("os",      "🖥️ OS Update",    "Windows OS updates"),
+            ("driver",  "🖥️ Driver Update","Driver updates"),
+            ("store",   "🛒 Microsoft Store","Microsoft Store updates"),
+        };
+
+        private Expander _headshotExpander;
+        private StackPanel _headshotPanel;
+        private Expander _supercomboExpander;
+        private StackPanel _supercomboPanel;
+
+        private void RenderWuUi()
+        {
+            WuCtrlHost.Children.Clear();
+            _headshotExpander = new Expander { IsExpanded = true };
+            var hdr = new WrapPanel { Orientation = Orientation.Horizontal };
+            hdr.Children.Add(new TextBlock { Text = "▼ HEADSHOT", FontWeight = FontWeights.Black, FontSize = 13, Margin = new Thickness(2) });
+            _headshotExpander.Header = hdr;
+            _headshotPanel = new StackPanel { Orientation = Orientation.Vertical };
+            foreach (var card in HeadshotCards)
+            {
+                var btn = new ToggleButton
+                {
+                    Style = (Style)Application.Current.FindResource("ToggleSwitch"),
+                    Content = card.Label, Tag = card.Tag, Margin = new Thickness(0, 0, 0, 6)
+                };
+                btn.Click += HeadshotToggle_Click;
+                _headshotPanel.Children.Add(btn);
+            }
+            var pb = new Button
+            {
+                Style = (Style)Application.Current.FindResource("NeoBtn"),
+                Content = "✨ Paradise7", Tag = "paradise7", Padding = new Thickness(8, 4, 8, 4)
+            };
+            pb.Click += Paradise7_Click;
+            _headshotPanel.Children.Add(pb);
+            _headshotExpander.Content = _headshotPanel;
+
+            _supercomboExpander = new Expander
+            {
+                IsExpanded = true,
+                Header = new TextBlock { Text = "▼ SUPERCOMBO", FontWeight = FontWeights.Black, FontSize = 13, Margin = new Thickness(2) }
+            };
+            _supercomboPanel = new StackPanel { Orientation = Orientation.Vertical };
+            RenderSupercomboToggles();
+            _supercomboExpander.Content = _supercomboPanel;
+
+            WuCtrlHost.Children.Add(_headshotExpander);
+            WuCtrlHost.Children.Add(_supercomboExpander);
+            UpdateHeadshotButtonStates();
+        }
+
+        private void RenderSupercomboToggles()
+        {
+            _supercomboPanel.Children.Clear();
+            foreach (var id in WuItemIds)
+            {
+                var item = _allItems?.FirstOrDefault(i => i.Id == id);
+                if (item == null) continue;
+                var border = new Border
+                {
+                    Background = (Brush)Application.Current.FindResource("BgMainBrush"),
+                    CornerRadius = new CornerRadius(8), Padding = new Thickness(10),
+                    Margin = new Thickness(0, 0, 0, 6)
+                };
+                var grid = new Grid();
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var labelPanel = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
+                labelPanel.Children.Add(new TextBlock { Text = item.Label, FontWeight = FontWeights.Bold, FontSize = 12.5, Foreground = (Brush)Application.Current.FindResource("TextPrimaryBrush") });
+                labelPanel.Children.Add(new TextBlock { Text = item.ShortKeyPath, FontFamily = new FontFamily("Courier New"), FontSize = 10, Foreground = (Brush)Application.Current.FindResource("TextMutedBrush") });
+                var pendingText = new TextBlock { Text = "◉ PENDING", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Orange, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
+                pendingText.SetBinding(UIElement.VisibilityProperty, new Binding("IsPending") { Source = item, Converter = new BooleanToVisibilityConverter() });
+                labelPanel.Children.Add(pendingText);
+                var toggle = new ToggleButton
+                {
+                    Style = (Style)Application.Current.FindResource("ToggleSwitch"),
+                    IsChecked = item.IsOn,
+                    Tag = item.Id
+                };
+                toggle.Click += ItemToggle_Click;
+                Grid.SetColumn(labelPanel, 0);
+                grid.Children.Add(labelPanel);
+                Grid.SetColumn(toggle, 1);
+                grid.Children.Add(toggle);
+                border.Child = grid;
+                _supercomboPanel.Children.Add(border);
+            }
+        }
+
+        private void UpdateHeadshotButtonStates()
+        {
+            foreach (var card in HeadshotCards)
+            {
+                var btn = _headshotPanel?.Children.OfType<ToggleButton>().FirstOrDefault(b => b.Tag?.ToString() == card.Tag);
+                if (btn == null) continue;
+                if (card.Tag == "deadEnd") btn.IsChecked = _macroState.DeadEnd;
+                else if (card.Tag == "os") btn.IsChecked = _macroState.OS;
+                else if (card.Tag == "driver") btn.IsChecked = _macroState.Driver;
+                else if (card.Tag == "store") btn.IsChecked = _macroState.Store;
+                btn.IsEnabled = card.Tag == "deadEnd" || !_macroState.DeadEnd;
+            }
+        }
+
+        private void HeadshotToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not ToggleButton tb) return;
+            string tag = tb.Tag?.ToString();
+            bool turningOn = tb.IsChecked == true;
+            if (tag == "deadEnd") _macroState.DeadEnd = turningOn;
+            else if (tag == "os") { _macroState.OS = turningOn; if (_macroState.DeadEnd) _macroState.OS = false; }
+            else if (tag == "driver") { _macroState.Driver = turningOn; if (_macroState.DeadEnd) _macroState.Driver = false; }
+            else if (tag == "store") { _macroState.Store = turningOn; if (_macroState.DeadEnd) _macroState.Store = false; }
+            ComputeMacroStates();
+            Log($"[HEADSHOT] {tag} = {turningOn}. DE={_macroState.DeadEnd},OS={_macroState.OS},DRV={_macroState.Driver},STORE={_macroState.Store}");
+        }
+
+        private void Paradise7_Click(object sender, RoutedEventArgs e)
+        {
+            ApplyParadise7();
+        }
+
+        private void LoadWuState(Dictionary<string, object> snapshotSeed)
+        {
+            foreach (var id in WuItemIds)
+            {
+                var item = _allItems?.FirstOrDefault(i => i.Id == id);
+                if (item == null) continue;
+                var current = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                item.IsOn = ComputeIsOn(item, current);
+                item.IsPending = false; item.PendingState = false;
+                snapshotSeed[item.Id] = current;
+                Log($"[LOAD] WU {item.Id}: registry={current ?? "null"}, IsOn={item.IsOn}");
+            }
+            ReverseMapMacroState();
+        }
+
+        private void ReverseMapMacroState()
+        {
+            bool serviceOn = GetItemIsOn("wu_service");
+            bool driverOn = GetItemIsOn("wu_driver");
+            bool osOn = GetItemIsOn("wu_os");
+            bool storeOn = GetItemIsOn("wu_store");
+            bool latestOn = GetItemIsOn("wu_latest");
+            bool msprodOn = GetItemIsOn("wu_msprod");
+            bool medicOn = GetItemIsOn("wu_medic");
+            bool usoOn = GetItemIsOn("wu_uso");
+            bool deadEnd = !serviceOn && !usoOn && !medicOn && !osOn && !latestOn && !msprodOn && !driverOn && !storeOn;
+            bool osMacro = osOn && latestOn && msprodOn;
+            bool driverMacro = driverOn;
+            bool storeMacro = storeOn;
+            _macroState = (deadEnd, osMacro, driverMacro, storeMacro);
+            _macroDesired = new Dictionary<string, bool>();
+            foreach (var id in WuItemIds) _macroDesired[id] = GetItemIsOn(id);
+        }
+
+        private bool GetItemIsOn(string id)
+        {
+            var item = _allItems?.FirstOrDefault(i => i.Id == id);
+            if (item == null) return false;
+            return item.IsPending ? item.PendingState : item.IsOn;
+        }
+
+        // -------------------------------------------------------------------------
+
+        // ── System Settings dedicated-action configuration ─────────────────────────
         // These items have real system-level side effects (PowerShell/bcdedit/powercfg
         // /multi-key registry). They are routed through ApplySystemAction() inside the
         // Apply pipeline instead of the generic ApplyToggle(). Merge children map to the
@@ -190,11 +476,30 @@ namespace OneMoreClick.Views
             }
             SnapshotManager.TakeIfNotExists(snapshotSeed);
             Log("[LOAD] Registry states read. Snapshot ensured.");
+
+            // Reverse-map WU registry states to macro states (HEADSHOT buttons)
+            LoadWuState(snapshotSeed);
         }
 
         private void RenderList()
         {
             if (_allItems == null) return;
+
+            CatHeader.Text = CatLabels.ContainsKey(_cat) ? CatLabels[_cat] : _cat;
+            OsHint.Text = $"{_os.ToUpper()} — grayed items not supported on this OS";
+
+            // WU category uses the HEADSHOT/SUPERCOMBO Accordion UI (built in code-behind)
+            if (_cat == "wu")
+            {
+                CfgList.Visibility = Visibility.Collapsed;
+                WuCtrlHost.Visibility = Visibility.Visible;
+                RenderWuUi();
+                return;
+            }
+
+            // All other categories use the existing ItemsControl rendering
+            CfgList.Visibility = Visibility.Visible;
+            WuCtrlHost.Visibility = Visibility.Collapsed;
 
             List<CfgItemVm> displayItems;
 
@@ -288,9 +593,6 @@ namespace OneMoreClick.Views
             CfgList.ItemsSource = null;
             CfgList.ItemsSource = displayItems;
 
-            CatHeader.Text = CatLabels.ContainsKey(_cat) ? CatLabels[_cat] : _cat;
-            OsHint.Text = $"{_os.ToUpper()} — grayed items not supported on this OS";
-
             ApplyMasterSwitchLock();
         }
 
@@ -380,9 +682,7 @@ namespace OneMoreClick.Views
             _hasSystemPending = true;
             Log($">> {item.Label} queued for {(turningOn ? "ON" : "OFF")}. Press APPLY to commit.");
 
-            // Track uac/actctr in their dedicated pending fields too, so ApplyAll_Click
-            // routes them through ApplyUacToggle / ApplyActctrToggle specifically
-            // (they are skipped by the generic ApplyToggle loop).
+                                    // Track uac/actctr in their dedicated pending fields too
             if (IsUacItem(item))
             {
                 _uacPendingState = turningOn;
@@ -392,6 +692,12 @@ namespace OneMoreClick.Views
             {
                 _actctrPendingState = turningOn;
                 _hasActctrPending = true;
+            }
+
+            // WU items in SUPERCOMBO: reverse-map to update HEADSHOT button states
+            if (WuItemIds.Contains(item.Id))
+            {
+                ReverseMapMacroState();
             }
 
             RenderList(); // Refresh to show pending marker

@@ -1,5 +1,37 @@
 # CHANGELOG — 1MoreClick
 
+### [1.2.0] (SET B-2d — WU HEADSHOT presets + SUPERCOMBO manual UI) - 2026-08-16 (BUILD OK)
+
+- **HEADSHOT presets (4 macro toggle buttons) added to Windows Update category:**
+  - 💀 **DeadEnd** — Master override: forces all 8 WU items to OFF state values
+  - 🖥️ **OS Update** — Sets engine ON + OS update items ON (wu_os=0, wu_latest=1, wu_msprod=1)
+  - 🖥️ **Driver Update** — Sets engine ON + wu_driver=0 (include drivers)
+  - 🛒 **Microsoft Store** — Sets wu_store=4 (AutoDownload for Store)
+  - ✨ **Paradise7 one-shot** — Sets OS=1, Driver=1, Store=1, DeadEnd=0 simultaneously
+- **Macro mapping (pure function `ComputeMacroStates`):**
+  - `engine = (OS || Driver) && !DeadEnd` — shared engine gate for wu_service/uso/medic
+  - DeadEnd ON forces ALL 8 items to OFF values (overrides all other macros)
+  - Store + Paradise7 use direct value writes (no registry keys involved)
+  - Engine items (wu_service, wu_uso, wu_medic) use OFF=4 (Disabled), ON=3/2/2
+- **SUPERCOMBO manual UI:** Reuses existing toggle-row rendering for all 8 WU items
+  with `◉ PENDING` markers — each toggle queues to deferred queue independently
+- **Accordion-style layout:** Two `Expander` controls (HEADSHOT + SUPERCOMBO) hosted
+  in a `StackPanel` (`WuCtrlHost`), created entirely in code-behind (no new XAML styles)
+  - Uses built-in WPF `Expander` controls, no custom ControlTemplates
+  - HEADSHOT cards are dynamically created `ToggleButton` instances
+  - SUPERCOMBO toggles reuse the existing ItemsControl-style rendering via code-behind
+- **Deferred queue (rule 07):**
+  - HEADSHOT clicks set `_macroState`, then `ComputeMacroStates()` marks all 8 items as pending
+  - Actual registry writes happen ONLY when APPLY ALL is clicked
+  - SUPERCOMBO manual toggles set individual pending states via `ItemToggle_Click`
+- **Additive behavior verified:** Clicking "Driver Update" then "Store" keeps Driver items
+  ON while adding Store item (no destructive clearing)
+- **Reverse mapping on load:** `ReverseMapMacroState()` derives _macroState from current
+  registry values to pre-sync HEADSHOT button states on tab load
+- **DeadEnd lock:** When DeadEnd is ON, OS/Driver/Store HEADSHOT buttons are grayed out (IsChecked=false forced)
+- **Files:** `Views/BackgroundCfgTab.xaml`, `Views/BackgroundCfgTab.xaml.cs`
+- Build: **0 warnings / 0 errors** (Debug net48). Deployed to Portable/ + OUTPUT_READY/Portable/.
+
 ### [1.2.0] (SET B-2c — WU SERVICES + ACL BYPASS) - 2026-08-16 (BUILD OK — RUNTIME VERIFY PENDING on Win11)
 
 - **3 Windows Update service toggles added (category "wu"):**

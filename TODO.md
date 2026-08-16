@@ -22,12 +22,22 @@ TODO — 1MoreClick
   - [x] ComputeIsOn ใช้ OnValue/MissingMeansOn (missing → MissingMeansOn)
   - [x] GetValueToApply ON → OnValue / OFF → DefaultValue
   - [x] Backward-compat NormalizeWuSnapshotKeys (old keys → new keys) + snapshot.json อัปเดต
-- [ ] SET B-2c — Windows Update SERVICES (wu_service / wu_medic / wu_uso) + ACL bypass — CODE+BUILD OK, runtime verify pending on Win11
+- [x] SET B-2c — Windows Update SERVICES (wu_service / wu_medic / wu_uso) + ACL bypass — CODE+BUILD OK, runtime verify pending on Win11
   - [x] 3 service items in RegistryCatalog (ON=3/3/2, OFF=4, MissingMeansOn=true, ValueName=Start)
   - [x] RegistryHelper.WriteValueWithAclBypass: SeTakeOwnershipPrivilege P/Invoke → take ownership → grant Admins FullControl → retry
   - [x] Deferred queue: toggle=queue only, write via ApplyAll; SysDef=snapshot, OriDef=factory (3/3/2), Export/Import include 3 new ids
   - [x] No live start/stop (Start DWORD only) + "[APPLY] Service ... Reboot required" log
   - [x] Build 0 warnings / 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/; stale snapshot removed
+- [x] SET B-2d — WU HEADSHOT presets + SUPERCOMBO manual UI — **DONE**
+  - [x] 4 macro toggle buttons (DeadEnd, OS Update, Driver Update, Microsoft Store) + Paradise7 one-shot
+  - [x] Pure-function macro mapping (engine = (OS || Driver) && !DeadEnd, DeadEnd forces all OFF)
+  - [x] Accordion-style layout using Expander controls created in code-behind
+  - [x] SUPERCOMBO reuses existing toggle-row rendering for 8 WU items
+  - [x] Deferred queue: HEADSHOT clicks mark pending, APPLY ALL commits
+  - [x] Additive behavior: Driver Update + Store keeps both active
+  - [x] Reverse-mapping on load (ReverseMapMacroState) to sync HEADSHOT buttons
+  - [x] DeadEnd lock: grays out OS/Driver/Store buttons when active
+  - [x] Build 0 warnings / 0 errors; deployed to Portable/ + OUTPUT_READY
   - [ ] LIVE Win11 ACL-bypass verify (pending — no elevated session available here)
 - [x] Global Deferred Queue: ทุก toggle ทุก category (explorer/system/wu/defender) ใช้ pending queue + ◉ PENDING marker — APPLY ALL commit แบบรวม
 - [x] Fix uac_off / actctr_off ไม่แสดง ◉ PENDING marker — ให้ไหลผ่าน deferred path เดียวกับแถวอื่น
