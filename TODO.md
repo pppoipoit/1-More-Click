@@ -2,6 +2,16 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-16
 
+- [x] SET B-2e Phase 2 — LAZARUS PIT Rescue (BackgroundCfgTab)
+  - [x] Implement missing `LazarusPitRescueAction` handler + confirm dialog
+  - [x] WMI Repair (salvage → reset fallback)
+  - [x] ACL Reset (icacls on SoftwareDistribution + catroot2)
+  - [x] Cache Purge (stop services → rename to .bak → restart gated by toggles)
+  - [x] Store Re-register (PowerShell Add-AppxPackage)
+  - [x] Remove duplicate CatDefender RadioButton in XAML (CS0102)
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/
+
+
 ## Priority 1 — Bug Fix (Cline)
 
 - [x] Fix BackgroundCfgTab — System Settings (Claude_Debug_1)

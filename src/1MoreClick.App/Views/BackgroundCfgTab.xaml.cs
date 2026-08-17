@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Threading.Tasks;
+
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -2173,6 +2175,209 @@ namespace OneMoreClick.Views
                     }
                 }
             }
+        }
+        // ── LAZARUS PIT RESCUE (B-2e Phase 2) ──────────────────────────────────────────
+        // One-shot deep rescue for a broken Windows Update / Store environment.
+        // Runs 4 independent steps, never aborting on a partial failure.
+        private async void LazarusPitRescueAction(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show(
+                "LAZARUS PIT: Deep WU & Store Rescue\n\n" +
+                "1. WMI Repair\n2. ACL Reset\n3. Cache Purge\n4. Store Re-register\n\n" +
+                "Reboot recommended after.\n\nContinue?",
+                "LAZARUS PIT",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (result != MessageBoxResult.Yes) return;
+
+            // Run all 4 steps INDEPENDENTLY — never abort on failure.
+            var results = new List<(string name, bool ok, string error)>();
+
+            var (wmiOk, wmiErr) = await RunWmiRepairAsync();
+            results.Add(("WMI Repair", wmiOk, wmiErr));
+
+            var (aclOk, aclErr) = await AttemptAclResetAsync();
+            results.Add(("ACL Reset", aclOk, aclErr));
+
+            var (cacheOk, cacheErr) = await AttemptCachePurgeAsync();
+            results.Add(("Cache Purge", cacheOk, cacheErr));
+
+            var (storeOk, storeErr) = await AttemptStoreResetAsync();
+            results.Add(("Store Reset", storeOk, storeErr));
+
+            // Log each step.
+            foreach (var r in results)
+            {
+                if (r.ok)
+                    Log($"[LAZARUS] {r.name}: PASS");
+                else
+                    Log($"[LAZARUS] {r.name}: FAIL - {r.error}");
+            }
+
+            // Final summary.
+            var allPassed = results.All(x => x.ok);
+            Log(allPassed ? "LAZARUS PIT: All steps completed. Reboot recommended."
+                          : "LAZARUS PIT: Some steps failed. Check log above.");
+        }
+
+        /// <summary>Helper — current ON/OFF state of a managed toggle by id.</summary>
+        private bool IsToggleOn(string id)
+            => _allItems?.FirstOrDefault(i => i.Id == id)?.IsOn == true;
+
+        /// <summary>
+        /// Step 1 — WMI repair. Try to salvage the repository first; if that exits
+        /// non-zero, fall back to a full reset. Returns (success, error).
+        /// </summary>
+        private Task<(bool ok, string error)> RunWmiRepairAsync()
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    var (ok, msg) = ProcessHelper.RunCommand("winmgmt /salvagerepository");
+                    if (ok) return (true, msg);
+
+                    Log($"[LAZARUS] WMI salvage failed ({msg}) → trying /resetrepository...");
+                    var (ok2, msg2) = ProcessHelper.RunCommand("winmgmt /resetrepository");
+                    if (ok2) return (true, msg2);
+                    return (false, $"{msg2} (salvage: {msg})");
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Step 2 — ACL reset on the WU cache roots (icacls /reset /t /c /q).
+        /// Returns failure only if ANY path fails; never throws.
+        /// </summary>
+        private Task<(bool ok, string error)> AttemptAclResetAsync()
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    var paths = new[]
+                    {
+                        @"C:\Windows\SoftwareDistribution",
+                        @"C:\Windows\System32\catroot2"
+                    };
+                    var errors = new List<string>();
+                    foreach (var path in paths)
+                    {
+                        var (ok, msg) = ProcessHelper.RunCommand($"icacls \"{path}\" /reset /t /c /q");
+                        if (!ok) errors.Add($"{path}: {msg}");
+                    }
+                    return errors.Count == 0
+                        ? (true, "")
+                        : (false, string.Join(" | ", errors));
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
+            });
+        }
+
+
+
+        /// <summary>
+        /// Step 3 — Cache purge: stop WU services, rename the cache folders, then
+        /// restart services only where the app's wu_service / wu_uso toggles are ON.
+        /// </summary>
+        private Task<(bool ok, string error)> AttemptCachePurgeAsync()
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    var errors = new List<string>();
+
+                    // 1. Stop WU-related services (non-fatal if already stopped).
+                    foreach (var svc in new[] { "wuauserv", "UsoSvc", "cryptSvc" })
+                    {
+                        var (ok, msg) = ProcessHelper.RunCommand($"net stop {svc} /y");
+                        if (ok)
+                            Log($"[LAZARUS] CachePurge: {svc} stopped.");
+                        else
+                            Log($"[LAZARUS] CachePurge: {svc} not stopped ({msg}).");
+                    }
+
+                    // 2. Rename the cache folders to .bak (drop old bak first).
+                    var folders = new[]
+                    {
+                        (src: @"C:\Windows\SoftwareDistribution", bak: @"C:\Windows\SoftwareDistribution.bak"),
+                        (src: @"C:\Windows\System32\catroot2",     bak: @"C:\Windows\System32\catroot2.bak")
+                    };
+                    foreach (var f in folders)
+                    {
+                        try
+                        {
+                            if (Directory.Exists(f.bak)) Directory.Delete(f.bak, recursive: true);
+                            if (Directory.Exists(f.src)) Directory.Move(f.src, f.bak);
+                            Log($"[LAZARUS] CachePurge: renamed {f.src} → {f.bak}");
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add($"rename {f.src}: {ex.Message}");
+                        }
+                    }
+
+                    // 3. Restart services only where the matching toggles are ON.
+                    if (IsToggleOn("wu_service"))
+                    {
+                        var (ok, msg) = ProcessHelper.RunCommand("net start wuauserv");
+                        Log($"[LAZARUS] CachePurge: wuauserv restart {(ok ? "OK" : "FAIL")} - {msg}");
+                        if (!ok) errors.Add($"restart wuauserv: {msg}");
+                    }
+                    else
+                    {
+                        Log("[LAZARUS] CachePurge: wu_service toggle OFF → skipping wuauserv restart.");
+                    }
+
+                    if (IsToggleOn("wu_uso"))
+                    {
+                        var (ok, msg) = ProcessHelper.RunCommand("net start UsoSvc");
+                        Log($"[LAZARUS] CachePurge: UsoSvc restart {(ok ? "OK" : "FAIL")} - {msg}");
+                        if (!ok) errors.Add($"restart UsoSvc: {msg}");
+                    }
+                    else
+                    {
+                        Log("[LAZARUS] CachePurge: wu_uso toggle OFF → skipping UsoSvc restart.");
+                    }
+
+                    return errors.Count == 0
+                        ? (true, "")
+                        : (false, string.Join(" | ", errors));
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Step 4 — Store re-register via PowerShell (re-install the Store app packages
+        /// for all users from their on-disk manifests).
+        /// </summary>
+        private Task<(bool ok, string error)> AttemptStoreResetAsync()
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    const string script =
+                        "Get-AppxPackage -AllUsers *WindowsStore* | ForEach { Add-AppxPackage -DisableDevelopmentMode -Register \"$($_.InstallLocation)\\AppXManifest.xml\" }";
+                    return ProcessHelper.RunPowerShell(script);
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
+            });
         }
 
         private void Log(string text)

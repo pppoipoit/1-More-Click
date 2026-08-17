@@ -1,4 +1,20 @@
 # CHANGELOG — 1MoreClick
+### [1.2.1] (SET B-2e Phase 2 — LAZARUS PIT Rescue) - 2026-08-17 (BUILD OK)
+
+- **LAZARUS PIT Rescue button** (✨ LAZARUS PIT Rescue category, BackgroundCfgTab):
+  - Adds missing `LazarusPitRescueAction` handler — Warning dialog confirm before running.
+  - Runs 4 independent deep-rescue steps (never aborts on partial failure):
+    1. **WMI Repair** — `winmgmt /salvagerepository`, falls back to `/resetrepository` on non-zero exit.
+    2. **ACL Reset** — `icacls /reset /t /c /q` on `C:\Windows\SoftwareDistribution` + `C:\Windows\System32\catroot2`.
+    3. **Cache Purge** — stops `wuauserv`/`UsoSvc`/`cryptSvc`, renames SoftwareDistribution + catroot2 to `.bak`, then restarts services only where the `wu_service` / `wu_uso` toggles are ON.
+    4. **Store Re-register** — PowerShell `Get-AppxPackage -AllUsers *WindowsStore*` → `Add-AppxPackage -DisableDevelopmentMode -Register ...AppXManifest.xml`.
+  - All helpers async (`Task.Run` wrapping sync `ProcessHelper`), catch exceptions, return `(ok, error)` — never throw.
+  - Each step logged via existing `Log()` with `[LAZARUS]` tags + final PASS/FAIL summary.
+  - ✓ Fixed pre-existing XAML bug: duplicate `CatDefender` RadioButton (removed — caused CS0102).
+  - Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `src/1MoreClick.App/Views/BackgroundCfgTab.xaml`
+  - Build: debug OK — 0 error (4 pre-existing CS0414 warnings). Copied to Portable/ + OUTPUT_READY/Portable/.
+
+
 
 ### [1.2.0] (SET B-2d — WU HEADSHOT presets + SUPERCOMBO manual UI) - 2026-08-16 (BUILD OK)
 
