@@ -52,6 +52,11 @@
                               Style="{StaticResource PillBtn}" GroupName="Cat"
                               HorizontalAlignment="Stretch" Margin="0,2"
                               Tag="rescue" Click="LazarusPitRescueAction"/>
+                 <RadioButton x:Name="CatSecurity" Content="🔐 Security"
+                              Style="{StaticResource PillBtn}" GroupName="Cat"
+                              HorizontalAlignment="Stretch" Margin="0,2"
+                              Tag="security" Checked="Cat_Checked"/>
+
             </StackPanel>
         </Border>
 

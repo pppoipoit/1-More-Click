@@ -18,6 +18,7 @@ namespace OneMoreClick.Models
         public object   DefaultValue { get; set; }
         public object   OnValue      { get; set; }
         public bool     MissingMeansOn { get; set; }
+        public bool     RequiresAclBypass { get; set; }
         public string[] SupportedOS  { get; set; }
         public bool     IsCmdType    { get; set; }
         public string   Command      { get; set; }
@@ -72,6 +73,7 @@ namespace OneMoreClick.Models
             DefaultValue = entry.DefaultValue,
             OnValue = entry.OnValue,
             MissingMeansOn = entry.MissingMeansOn,
+            RequiresAclBypass = entry.RequiresAclBypass,
             SupportedOS = entry.SupportedOS,
             InvertToggleValue = entry.InvertToggleValue,
             IsCmdType = entry.IsCmdType,

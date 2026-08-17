@@ -17,6 +17,7 @@ namespace OneMoreClick.Models
         public object DefaultValue { get; set; }
         public object OnValue { get; set; }       // NEW: the "ON" value for IsOn comparison
         public bool MissingMeansOn { get; set; }  // NEW: if true, missing registry = ON
+        public bool RequiresAclBypass { get; set; } // NEW: write via WriteValueWithAclBypass (take-ownership bypass)
         public string[] SupportedOS { get; set; }
         public bool InvertToggleValue { get; set; }
         public bool IsCmdType { get; set; } = false;
@@ -294,6 +295,25 @@ namespace OneMoreClick.Models
                 Label="Disable Device Encryption",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\BitLocker",
                 ValueName="PreventDeviceEncryption", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                SupportedOS=new[]{"win10","win11"} },
+            // ── SECURITY category (SET B-3 Phase 1) ──────────────────────────────
+            // ON = feature ENABLED (OnValue), OFF = feature DISABLED (DefaultValue).
+            // MissingMeansOn=true for all three (factory/missing registry = enabled).
+            new RegistryEntry { Id="sec_defender", Category="security",
+                Label="Windows Defender",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender",
+                ValueName="DisableAntiSpyware", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_tamper", Category="security",
+                Label="Tamper Protection",
+                Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows Defender\Features",
+                ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true,
+                RequiresAclBypass=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_smartscreen", Category="security",
+                Label="SmartScreen",
+                Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer",
+                ValueName="SmartScreenEnabled", ValueType="STRING", CfgValue="Warn", DefaultValue="Off", OnValue="Warn", MissingMeansOn=true,
                 SupportedOS=new[]{"win10","win11"} }
         };
     }

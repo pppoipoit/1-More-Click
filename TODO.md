@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-16
+> Last Updated: 2026-08-17
+
+- [x] SET B-3 Phase 1 — Windows Security category (Defender / Tamper / SmartScreen) — CODE+BUILD OK, runtime verify pending on Win11
+  - [x] 3 catalog entries in new "security" category (OnValue/MissingMeansOn per B-2b; SmartScreen = STRING)
+  - [x] RequiresAclBypass flag (RegistryEntry + CfgItemVm) → ApplyToggle routes sec_tamper via WriteValueWithAclBypass
+  - [x] New "🔐 Security" category RadioButton in BackgroundCfgTab after LAZARUS PIT Rescue (+ CatLabels)
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/; smoke launch OK
 
 - [x] SET B-2e Phase 2 — LAZARUS PIT Rescue (BackgroundCfgTab)
   - [x] Implement missing `LazarusPitRescueAction` handler + confirm dialog

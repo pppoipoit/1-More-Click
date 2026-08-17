@@ -34,6 +34,7 @@ namespace OneMoreClick.Views
             { "system",   "System Settings" },
             { "wu",       "Windows Update" },
             { "defender", "Windows Security" },
+            { "security", "Security" },
         };
 
         private static readonly Dictionary<string, string> MasterSwitchIds = new()
@@ -1485,6 +1486,15 @@ namespace OneMoreClick.Views
                     (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
                         item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
                     Log($"[APPLY] Service {item.Label} set to {valueToWrite}. Reboot required for effect.");
+                }
+                else if (item.RequiresAclBypass)
+                {
+                    // ACL-locked keys flagged in the catalog (e.g. sec_tamper —
+                    // SOFTWARE\Microsoft\Windows Defender\Features is LOCKED by Windows).
+                    // Write via take-ownership + FullControl bypass, then retry.
+                    (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
+                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
+                    Log($"[APPLY] {item.Label} set to {valueToWrite} (ACL bypass).");
                 }
                 else
                 {

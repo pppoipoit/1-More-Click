@@ -1,5 +1,25 @@
 # CHANGELOG — 1MoreClick
-### [1.2.1] (SET B-2e Phase 2 — LAZARUS PIT Rescue) - 2026-08-17 (BUILD OK)
+### [1.2.2] (SET B-3 Phase 1 — Windows Security category) - 2026-08-17 (BUILD OK)
+
+- **NEW `security` category in BackgroundCfgTab** (placed after ✈️ LAZARUS PIT Rescue):
+  - 3 new `RegistryCatalog` entries (all HKLM, read via the B-2b OnValue/MissingMeansOn pattern):
+    - `sec_defender` — Windows Defender `...\Windows Defender\DisableAntiSpyware`, DWORD, OnValue=0 (enabled) / DefaultValue=1 (disabled), MissingMeansOn=true
+    - `sec_tamper` — Tamper Protection `...\Windows Defender\Features\TamperProtection`, DWORD, OnValue=5 (enabled) / DefaultValue=0 (disabled), MissingMeansOn=true, **RequiresAclBypass=true**
+    - `sec_smartscreen` — SmartScreen `...\CurrentVersion\Explorer\SmartScreenEnabled`, **STRING**, OnValue="Warn" / DefaultValue="Off", MissingMeansOn=true
+  - All three flow through the existing **deferred queue** (toggle = queue only, commit on APPLY ALL) — no registry write on click.
+  - Missing registry = feature ON (enabled) via MissingMeansOn=true.
+- **`RequiresAclBypass` flag** added to `RegistryEntry` + `CfgItemVm` (mapped in `All()`):
+  - `ApplyToggle` now routes flagged items through `RegistryHelper.WriteValueWithAclBypass`
+    (enable SeTakeOwnershipPrivilege → take ownership → grant Admins FullControl → retry) for the
+    Windows-locked `sec_tamper` key.
+  - Existing branches preserved (WU-services bypass + generic `WriteValue`), so prior behavior unchanged.
+- **UI:** new `🔐 Security` category RadioButton added after `✈️ LAZARUS PIT Rescue` in
+  `BackgroundCfgTab.xaml` + `CatLabels` entry ("Security").
+- **No dependency code** between sec_defender / sec_tamper (user responsibility to toggle Tamper OFF first).
+- Files: `Models/RegistryCatalog.cs`, `Models/CfgItemVm.cs`, `Views/BackgroundCfgTab.xaml.cs`, `Views/BackgroundCfgTab.xaml`
+  - Build: 0 errors (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/. Smoke launch OK.
+
+
 
 - **LAZARUS PIT Rescue button** (✨ LAZARUS PIT Rescue category, BackgroundCfgTab):
   - Adds missing `LazarusPitRescueAction` handler — Warning dialog confirm before running.
