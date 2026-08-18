@@ -901,21 +901,26 @@ namespace OneMoreClick.Views
                 foreach (var t in pending) RoutePending(t);
 
                 // OFF first, then ON (preserved ordering intent of the original loop).
+                var okList = new List<string>();
+                var blockedList = new List<string>();
                 foreach (var g in genericOff)
                 {
                     Log($"[APPLY] Pending OFF: {g.Item.Label}");
-                    ApplyToggle(g.Item, false);
+                    var (ok, msg) = ApplyToggle(g.Item, false);
+                    if (ok) okList.Add(g.Item.Label); else blockedList.Add($"{g.Item.Label}: {msg}");
                 }
                 foreach (var g in genericOn)
                 {
                     Log($"[APPLY] Pending ON: {g.Item.Label}");
-                    ApplyToggle(g.Item, true);
+                    var (ok, msg) = ApplyToggle(g.Item, true);
+                    if (ok) okList.Add(g.Item.Label); else blockedList.Add($"{g.Item.Label}: {msg}");
                 }
 
                 foreach (var s in specialActions)
                 {
                     Log($"[APPLY] System Action: {s.Action} -> {(s.State ? "ON" : "OFF")}");
-                    ApplySystemAction(s.Action, s.State);
+                    try { ApplySystemAction(s.Action, s.State); okList.Add(s.Action); }
+                    catch (Exception ex) { blockedList.Add($"{s.Action}: {ex.Message}"); }
                 }
 
                 // Clear all pending states
@@ -928,6 +933,11 @@ namespace OneMoreClick.Views
                 }
                 
                 Log(">> Pending changes applied.");
+
+                // ── B-3 hotfix: APPLY ALL summary (queue never aborts on a single failure) ──
+                Log($"Apply summary — OK ({okList.Count}): {string.Join(", ", okList)}");
+                if (blockedList.Count > 0)
+                    Log($"Apply summary — BLOCKED ({blockedList.Count}): {string.Join(" | ", blockedList)}");
             }
             
             var toApply = _allItems
@@ -944,19 +954,30 @@ namespace OneMoreClick.Views
             // Dedicated system actions are re-applied via their real mechanisms too,
             // deduplicated per logical action (merge children collapse to one).
             var reAppliedSpecial = new HashSet<string>();
+            var reOkList = new List<string>();
+            var reBlockedList = new List<string>();
             foreach (var item in toApply)
             {
                 if (TryGetSystemAction(item.Id, out var action))
                 {
                     if (reAppliedSpecial.Add(action))
-                        ApplySystemAction(action, true);
+                    {
+                        try { ApplySystemAction(action, true); reOkList.Add(action); }
+                        catch (Exception ex) { reBlockedList.Add($"{action}: {ex.Message}"); }
+                    }
                 }
                 else
                 {
-                    ApplyToggle(item, true);
+                    var (ok, msg) = ApplyToggle(item, true);
+                    if (ok) reOkList.Add(item.Label); else reBlockedList.Add($"{item.Label}: {msg}");
                 }
             }
             Log(">> Batch done.");
+
+            // ── B-3 hotfix: re-apply summary (single failure never aborts the batch) ──
+            Log($"Re-apply summary — OK ({reOkList.Count}): {string.Join(", ", reOkList)}");
+            if (reBlockedList.Count > 0)
+                Log($"Re-apply summary — BLOCKED ({reBlockedList.Count}): {string.Join(" | ", reBlockedList)}");
 
             RenderList();  // Refresh UI to clear pending markers and reflect updated states
         }
@@ -1561,105 +1582,126 @@ namespace OneMoreClick.Views
             }
         }
 
-        private void ApplyToggle(CfgItemVm item, bool turnOn)
+        private (bool ok, string msg) ApplyToggle(CfgItemVm item, bool turnOn)
         {
-            // File Explorer rows use a dedicated EXECUTE path (correct DWORD write,
-            // per-item [APPLY] log, and WM_SETTINGCHANGE refresh after commit).
-            if (IsExplorerItem(item))
+            try
             {
-                ApplyExplorerToggle(item, turnOn);
-                return;
-            }
-
-            Log($"{(turnOn ? "[ON] " : "[OFF]")} {item.Label}");
-
-            if (item.IsCmdType)
-            {
-                var cmd = turnOn ? item.Command : item.ReverseCmd;
-                if (string.IsNullOrEmpty(cmd))
+                // File Explorer rows use a dedicated EXECUTE path (correct DWORD write,
+                // per-item [APPLY] log, and WM_SETTINGCHANGE refresh after commit).
+                if (IsExplorerItem(item))
                 {
-                    Log("  (no reverse command defined — skipped)");
-                    item.IsOn = !turnOn;
-                    return;
-                }
-                var (ok, msg) = ProcessHelper.RunCommand(cmd);
-                Log((ok ? ">> " : ">> ") + msg);
-
-                if (!ok && IsDefenderCommand(item))
-                {
-                    ShowTamperProtectionDialog(item.Label);
-                    item.IsOn = !turnOn;
-                    return;
+                    ApplyExplorerToggle(item, turnOn);
+                    return (true, $"{item.Label}: applied");
                 }
 
-                item.IsOn = ok ? turnOn : !turnOn;
-            }
-            else if (item.ValueType == "BINARY" && item.Key != null && item.Key.Contains("Security and Maintenance"))
-            {
-                ApplySecurityMaintenanceToggle(item, turnOn);
-                return;
-            }
-            else
-            {
-                var valueToWrite = GetValueToApply(item, turnOn);
+                Log($"{(turnOn ? "[ON] " : "[OFF]")} {item.Label}");
 
-                bool ok;
-                string msg;
-                if (IsWuServiceItem(item))
+                if (item.IsCmdType)
                 {
-                    // WU service keys (wu_service / wu_medic / wu_uso) are ACL-locked on
-                    // Win11 — write via take-ownership + FullControl bypass, then retry.
-                    (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
-                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
-                    Log($"[APPLY] Service {item.Label} set to {valueToWrite}. Reboot required for effect.");
+                    var cmd = turnOn ? item.Command : item.ReverseCmd;
+                    if (string.IsNullOrEmpty(cmd))
+                    {
+                        Log("  (no reverse command defined — skipped)");
+                        item.IsOn = !turnOn;
+                        return (false, $"{item.Label}: no reverse command");
+                    }
+                    var (ok, msg) = ProcessHelper.RunCommand(cmd);
+                    Log((ok ? ">> " : ">> ") + msg);
+
+                    if (!ok && IsDefenderCommand(item))
+                    {
+                        ShowTamperProtectionDialog(item.Label);
+                        item.IsOn = !turnOn;
+                        return (false, ClassifyWriteFailure(item, msg));
+                    }
+
+                    item.IsOn = ok ? turnOn : !turnOn;
+                    return ok ? (true, $"{item.Label}: {msg}")
+                              : (false, ClassifyWriteFailure(item, msg));
                 }
-                else if (item.RequiresAclBypass)
+                else if (item.ValueType == "BINARY" && item.Key != null && item.Key.Contains("Security and Maintenance"))
                 {
-                    // ACL-locked keys flagged in the catalog (e.g. sec_tamper —
-                    // SOFTWARE\Microsoft\Windows Defender\Features is LOCKED by Windows).
-                    // Write via take-ownership + FullControl bypass, then retry.
-                    (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
-                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
-                    Log($"[APPLY] {item.Label} set to {valueToWrite} (ACL bypass).");
+                    ApplySecurityMaintenanceToggle(item, turnOn);
+                    return (true, $"{item.Label}: applied");
                 }
                 else
                 {
-                    (ok, msg) = RegistryHelper.WriteValue(
-                        item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
-                }
+                    var valueToWrite = GetValueToApply(item, turnOn);
 
-                if (ok)
-                {
-                    var verify = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
-                    if (verify?.ToString() != valueToWrite?.ToString())
+                    bool ok;
+                    string msg;
+                    if (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
                     {
-                        ok = false;
-                        msg = $"WARNING: Write reported success but registry still shows '{verify}' instead of '{valueToWrite}'.";
+                        // WU service keys (wu_service / wu_medic / wu_uso) + ALL
+                        // Security-category keys (sec_defender/sec_tamper/sec_smartscreen)
+                        // are ACL-locked on Win11 — write via take-ownership + FullControl
+                        // bypass, then retry. Never a plain WriteValue for Defender keys.
+                        (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
+                            item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
+                        Log($"[APPLY] {item.Label} set to {valueToWrite} (ACL bypass).");
                     }
-                }
-
-                if (!ok)
-                {
-                    Log($"FAILED: {msg}");
-
-                    if (msg.Contains("Access denied") || msg.Contains("UnauthorizedAccess"))
+                    else
                     {
-                        MessageBox.Show(
-                            $"Cannot modify registry key:\n{item.Key}\n\n" +
-                            "This setting requires Administrator privileges.\n\n" +
-                            "Please close this app and restart it by right-clicking -> 'Run as Administrator'.",
-                            "Access Denied - Administrator Rights Required",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Error);
+                        (ok, msg) = RegistryHelper.WriteValue(
+                            item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
                     }
-                }
-                else
-                {
+
+                    if (ok)
+                    {
+                        var verify = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                        if (verify?.ToString() != valueToWrite?.ToString())
+                        {
+                            ok = false;
+                            msg = $"WARNING: Write reported success but registry still shows '{verify}' instead of '{valueToWrite}'.";
+                        }
+                    }
+
+                    item.IsOn = ok ? turnOn : !turnOn;
+
+                    if (!ok)
+                    {
+                        var classified = ClassifyWriteFailure(item, msg);
+                        Log($"BLOCKED: {item.Label}: {classified}");
+                        return (false, classified);
+                    }
+
                     Log($">> {msg}");
+                    return (true, $"{item.Label}: {msg}");
                 }
-
-                item.IsOn = ok ? turnOn : !turnOn;
             }
+            catch (Exception ex)
+            {
+                var classified = ClassifyWriteFailure(item, ex.Message);
+                Log($"BLOCKED: {item.Label}: {classified}");
+                return (false, classified);
+            }
+        }
+
+        // ── B-3 hotfix: truthful failure classification ─────────────────────────────
+        // The old code showed "run as administrator" whenever an access-denied/unauthorized
+        // write occurred. That is a FALSE diagnosis when the process is already elevated:
+        // the real cause is Defender Tamper Protection / TrustedInstaller ACL on the key.
+        private string ClassifyWriteFailure(CfgItemVm item, string rawMsg)
+        {
+            // 1) Not elevated at runtime → the honest reason is missing admin rights.
+            if (!IsRunningAsAdministrator())
+                return "Requires Administrator";
+
+            // 2) Elevated + Security key + Tamper Protection currently active → the cause
+            //    is Defender self-defense, which denies even admin writes.
+            if (item?.Category == "security" && IsTamperProtectionActive())
+                return "BLOCKED: Tamper Protection self-defense ACTIVE. Windows denies this write even for admin. Disable TP once via Windows Security UI (Virus & threat protection -> Manage settings) or Safe Mode, then re-apply.";
+
+            // 3) Anything else → surface the raw error truthfully.
+            return "BLOCKED: " + rawMsg;
+        }
+
+        private static bool IsTamperProtectionActive()
+        {
+            var raw = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Microsoft\Windows Defender\Features", "TamperProtection");
+            // Per catalog: sec_tamper OnValue=5 (enabled) / DefaultValue=0 (disabled), MissingMeansOn=true.
+            if (raw == null) return true;  // missing → enabled (MissingMeansOn)
+            return raw.ToString() == "5";  // 5 = Tamper Protection enabled
         }
 
         private void ApplySecurityMaintenanceToggle(CfgItemVm item, bool turnOn)
@@ -2016,8 +2058,10 @@ namespace OneMoreClick.Views
                 var value = snap[item.Id];
                 if (value == null) continue;
 
-                // WU service keys may be ACL-locked on Win11 → use the bypass path.
-                var (sOk, sMsg) = IsWuServiceItem(item)
+                // WU service keys + ALL Security/RequiresAclBypass keys are ACL-locked
+                // on Win11 → use the take-ownership bypass path (never a plain write
+                // for Defender keys, even in SysDef).
+                var (sOk, sMsg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
                     ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, value, item.ValueType)
                     : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, value, item.ValueType);
                 if (!sOk) Log($"[SYSDEF] {item.Id}: {sMsg}");
@@ -2133,7 +2177,15 @@ namespace OneMoreClick.Views
                     continue;
                 }
 
-                RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
+                if (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
+                {
+                    Log($">> [ORIDEF] {item.Label}: factory reset via ACL bypass");
+                    RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
+                }
+                else
+                {
+                    RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
+                }
                 item.IsOn = false;
             }
             _hasUacPending = false;

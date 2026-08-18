@@ -1,4 +1,31 @@
 # CHANGELOG — 1MoreClick
+### [1.2.4] (B-3 hotfix — TP-aware write path + truthful error reporting) - 2026-08-18 (BUILD OK)
+
+- **B-3 hotfix: Security-category writes always go through the ACL-bypass path:**
+  - `ApplyToggle` now routes `item.Category == "security"` (sec_defender / sec_tamper /
+    sec_smartscreen) through `WriteValueWithAclBypass` — no plain `WriteValue` for any
+    Defender key. Same coverage added in `SysDef_Click` and `OriDef_Click` restore loops.
+  - App manifest already declares `requireAdministrator` (`app.manifest`, wired in csproj);
+    portable layout unchanged.
+- **Per-item failure handling + truthful classification:**
+  - `ApplyToggle` returns `(ok, msg)`; per-item `try/catch` inside the apply loop, so a
+    single failure CONTINUES the queue (pending + re-apply batches).
+  - Old code showed the generic "Please run as Administrator" dialog on any access-denied /
+    unauthorized error — a FALSE diagnosis when the process is already elevated. Replaced
+    with `ClassifyWriteFailure`:
+    - Not elevated (runtime check) → "Requires Administrator"
+    - Elevated + Security key + Tamper Protection currently active
+      (`Features\TamperProtection` == 5 or missing per `MissingMeansOn`) →
+      "BLOCKED: Tamper Protection self-defense ACTIVE... disable TP via Windows Security UI
+      or Safe Mode, then re-apply."
+    - Otherwise → "BLOCKED: <raw error>"
+- **APPLY ALL summary:** after the pending batch and the re-apply batch, logs an
+  `Apply summary — OK (n): ...` and `BLOCKED (n): ...` line. Queue never aborts on a single
+  failed item.
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  - Build: 0 errors (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/.
+  - Smoke launch: headless session — UAC auto-denied, interactive verification not available here.
+
 ### [1.2.3] (B-2d v2 hotfix — extreme lock survives rendering) - 2026-08-18 (BUILD OK)
 
 - **B-2d v2 hotfix: Paradise7 / DeadEnd lock no longer wiped by re-render:**

@@ -2,6 +2,14 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-18
 
+- [x] SET B-3 hotfix — TP-aware write path + truthful error reporting
+  - [x] All Security-category writes routed through WriteValueWithAclBypass (ApplyToggle + SysDef + OriDef)
+  - [x] manifest requireAdministrator confirmed (app.manifest + csproj), portable layout unchanged
+  - [x] ApplyToggle returns (ok, msg); per-item try/catch → single failure CONTINUES queue
+  - [x] Removed FALSE "run as administrator" dialog → ClassifyWriteFailure (Requires Administrator / TP self-defense ACTIVE / BLOCKED raw)
+  - [x] APPLY ALL summary logs OK list + BLOCKED list per batch
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/
+
 - [x] SET B-2d v2 hotfix — extreme lock survives rendering (Paradise7 / DeadEnd)
   - [x] Lock baked into render path: RenderWuUi() headshot loop + RenderSupercomboToggles() (IsEnabled=false + Opacity=0.3)
   - [x] Extreme toggles (DeadEnd/Paradise7) ALWAYS enabled + full opacity
