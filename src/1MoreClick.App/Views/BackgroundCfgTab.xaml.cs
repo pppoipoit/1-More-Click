@@ -76,7 +76,7 @@ namespace OneMoreClick.Views
         // DeadEnd ON forces ALL 8 items to OFF-state values.
         // Paradise7 button = (OS=1, Driver=1, Store=1, DeadEnd=0)
         // "Custom" when hand-flipped toggles don't match any preset combo.
-        private (bool DeadEnd, bool OS, bool Driver, bool Store) _macroState = (false, false, false, false);
+        private (bool DeadEnd, bool OS, bool Driver, bool Store, bool Paradise7) _macroState = (false, false, false, false, false);
         private bool _isCustom = false;
 
         // The 8 WU items in their fixed order (matching RegistryCatalog)
@@ -115,55 +115,58 @@ namespace OneMoreClick.Views
             // Reset custom flag
             _isCustom = false;
 
-            // DeadEnd forces ALL 8 items to OFF-state values
-            bool deadEnd = _macroState.DeadEnd;
-
-            // Engine: (OS || Driver) && !DeadEnd
-            bool engine = (_macroState.OS || _macroState.Driver) && !deadEnd;
-
-            // Compute each of the 8 items' desired IsOn state
-            var desired = new Dictionary<string, bool>();
-
-            // wu_service : DeadEnd ? false : engine ? true : false
-            desired["wu_service"] = !deadEnd && engine;
-
-            // wu_uso : DeadEnd ? false : engine ? true : false
-            desired["wu_uso"] = !deadEnd && engine;
-
-            // wu_medic : DeadEnd ? false : engine ? true : false
-            desired["wu_medic"] = !deadEnd && engine;
-
-            // wu_os : OS ? true : false  (value 0 = NoAutoUpdate = ON state)
-            desired["wu_os"] = _macroState.OS;
-
-            // wu_latest : OS ? true : false  (value 1 = IsCont = ON)
-            desired["wu_latest"] = _macroState.OS;
-
-            // wu_msprod : OS ? true : false  (value 1 = AllowMU = ON)
-            desired["wu_msprod"] = _macroState.OS;
-
-            // wu_driver : Driver ? true : false  (value 0 = ExclDrv = ON)
-            desired["wu_driver"] = _macroState.Driver;
-
-            // wu_store : Store ? true : false  (value 4 = AutoDownload = ON)
-            desired["wu_store"] = _macroState.Store;
-
-            // DeadEnd ON forces ALL 8 items to OFF-state values
-            if (deadEnd)
+            // Extreme modes take precedence
+            if (_paradise7Extreme)
             {
+                // Paradise7 extreme: all 8 ON
                 foreach (var id in WuItemIds)
                 {
-                    desired[id] = false;
+                    _macroDesired[id] = true;
                 }
             }
+            else if (_deadEndExtreme)
+            {
+                // DeadEnd extreme: all 8 OFF
+                foreach (var id in WuItemIds)
+                {
+                    _macroDesired[id] = false;
+                }
+            }
+            else
+            {
+                // Normal macro mapping
+                bool deadEnd = _macroState.DeadEnd;
 
-            _macroDesired = desired;
+                // Engine: (OS || Driver) && !DeadEnd
+                bool engine = (_macroState.OS || _macroState.Driver) && !deadEnd;
+
+                var desired = new Dictionary<string, bool>();
+
+                desired["wu_service"] = !deadEnd && engine;
+                desired["wu_uso"] = !deadEnd && engine;
+                desired["wu_medic"] = !deadEnd && engine;
+                desired["wu_os"] = _macroState.OS;
+                desired["wu_latest"] = _macroState.OS;
+                desired["wu_msprod"] = _macroState.OS;
+                desired["wu_driver"] = _macroState.Driver;
+                desired["wu_store"] = _macroState.Store;
+
+                if (deadEnd)
+                {
+                    foreach (var id in WuItemIds)
+                    {
+                        desired[id] = false;
+                    }
+                }
+
+                _macroDesired = desired;
+            }
 
             // Update all item IsPending/IsOn states
             for (int i = 0; i < WuItemIds.Length; i++)
             {
                 string id = WuItemIds[i];
-                bool targetIsOn = desired[id];
+                bool targetIsOn = _macroDesired[id];
                 var item = _allItems?.FirstOrDefault(i => i.Id == id);
                 if (item != null)
                 {
@@ -176,13 +179,17 @@ namespace OneMoreClick.Views
         }
 
         private bool _hasAppliedHEADSHOT = false;
+        private bool _deadEndExtreme = false;   // true when DeadEnd extreme is active (all OFF + locked)
+        private bool _paradise7Extreme = false; // true when Paradise7 extreme is active (all ON + locked)
 
-        // Paradise7 one-shot: sets OS=1, Driver=1, Store=1, DeadEnd=0
+        // Paradise7 toggle: sets OS=Driver=Store=ON, DeadEnd=OFF; queues all 8 ON; locks other HEADSHOT+SUPERCOMBO toggles
         private void ApplyParadise7()
         {
-            _macroState = (false, true, true, true); // OS=1, Driver=1, Store=1, DeadEnd=0
-            ComputeMacroStates();
-            Log("[HEADSHOT] Paradise7 applied: OS=1, Driver=1, Store=1, DeadEnd=0");
+            _macroState = (false, true, true, true, true); // OS=1, Driver=1, Store=1, DeadEnd=0, Paradise7=1
+            _paradise7Extreme = true;  // Lock other toggles (must be set BEFORE ComputeMacroStates so the extreme branch runs)
+            _deadEndExtreme = false;
+            ComputeMacroStates();      // sets all 8 ON + re-renders (lock baked in via render path)
+            Log("[HEADSHOT] Paradise7 applied: OS=1, Driver=1, Store=1, DeadEnd=0, Paradise7=1");
         }
 
         // ── HEADSHOT / SUPERCOMBO UI rendering (code-behind, built-in controls only) ─────
@@ -193,6 +200,7 @@ namespace OneMoreClick.Views
             ("os",      "🖥️ OS Update",    "Windows OS updates"),
             ("driver",  "🖥️ Driver Update","Driver updates"),
             ("store",   "🛒 Microsoft Store","Microsoft Store updates"),
+            ("paradise7", "✨ Paradise7",   "Extreme: all 8 ON + lock board"),
         };
 
         private Expander _headshotExpander;
@@ -208,23 +216,59 @@ namespace OneMoreClick.Views
             hdr.Children.Add(new TextBlock { Text = "▼ HEADSHOT", FontWeight = FontWeights.Black, FontSize = 13, Margin = new Thickness(2) });
             _headshotExpander.Header = hdr;
             _headshotPanel = new StackPanel { Orientation = Orientation.Vertical };
+            bool anyExtremeActive = _deadEndExtreme || _paradise7Extreme;
             foreach (var card in HeadshotCards)
             {
+                // Extreme toggles (DeadEnd / Paradise7) are ALWAYS enabled + full opacity.
+                // The non-extreme macro heads (os/driver/store) lock when ANY extreme is active.
+                bool isExtremeToggle = card.Tag == "deadEnd" || card.Tag == "paradise7";
+                bool rowLocked = !isExtremeToggle && anyExtremeActive;
+
+                // Row layout mirrors SUPERCOMBO toggle rows: label left, toggle right.
+                var border = new Border
+                {
+                    Background = (Brush)Application.Current.FindResource("BgMainBrush"),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(10),
+                    Margin = new Thickness(0, 0, 0, 6)
+                };
+                var grid = new Grid();
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var labelPanel = new StackPanel { Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+                if (rowLocked) labelPanel.Opacity = 0.3;
+                labelPanel.Children.Add(new TextBlock
+                {
+                    Text = card.Label,
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 12.5,
+                    Foreground = (Brush)Application.Current.FindResource("TextPrimaryBrush"),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                labelPanel.Children.Add(new TextBlock
+                {
+                    Text = card.Hint,
+                    FontFamily = new FontFamily("Courier New"),
+                    FontSize = 10,
+                    Foreground = (Brush)Application.Current.FindResource("TextMutedBrush")
+                });
                 var btn = new ToggleButton
                 {
                     Style = (Style)Application.Current.FindResource("ToggleSwitch"),
-                    Content = card.Label, Tag = card.Tag, Margin = new Thickness(0, 0, 0, 6)
+                    Tag = card.Tag,
+                    IsEnabled = !rowLocked,
+                    VerticalAlignment = VerticalAlignment.Center
                 };
+                if (rowLocked) btn.Opacity = 0.3;
                 btn.Click += HeadshotToggle_Click;
-                _headshotPanel.Children.Add(btn);
+                Grid.SetColumn(labelPanel, 0);
+                grid.Children.Add(labelPanel);
+                Grid.SetColumn(btn, 1);
+                grid.Children.Add(btn);
+                border.Child = grid;
+                _headshotPanel.Children.Add(border);
             }
-            var pb = new Button
-            {
-                Style = (Style)Application.Current.FindResource("NeoBtn"),
-                Content = "✨ Paradise7", Tag = "paradise7", Padding = new Thickness(8, 4, 8, 4)
-            };
-            pb.Click += Paradise7_Click;
-            _headshotPanel.Children.Add(pb);
+            // Old Paradise7 button REMOVED — now a toggle in HeadshotCards
             _headshotExpander.Content = _headshotPanel;
 
             _supercomboExpander = new Expander
@@ -244,6 +288,7 @@ namespace OneMoreClick.Views
         private void RenderSupercomboToggles()
         {
             _supercomboPanel.Children.Clear();
+            bool extremeLocked = _deadEndExtreme || _paradise7Extreme;
             foreach (var id in WuItemIds)
             {
                 var item = _allItems?.FirstOrDefault(i => i.Id == id);
@@ -258,6 +303,7 @@ namespace OneMoreClick.Views
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var labelPanel = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
+                if (extremeLocked) labelPanel.Opacity = 0.3;
                 labelPanel.Children.Add(new TextBlock { Text = item.Label, FontWeight = FontWeights.Bold, FontSize = 12.5, Foreground = (Brush)Application.Current.FindResource("TextPrimaryBrush") });
                 labelPanel.Children.Add(new TextBlock { Text = item.ShortKeyPath, FontFamily = new FontFamily("Courier New"), FontSize = 10, Foreground = (Brush)Application.Current.FindResource("TextMutedBrush") });
                 var pendingText = new TextBlock { Text = "◉ PENDING", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Orange, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
@@ -267,8 +313,10 @@ namespace OneMoreClick.Views
                 {
                     Style = (Style)Application.Current.FindResource("ToggleSwitch"),
                     IsChecked = item.IsOn,
-                    Tag = item.Id
+                    Tag = item.Id,
+                    IsEnabled = !extremeLocked
                 };
+                if (extremeLocked) toggle.Opacity = 0.3;
                 toggle.Click += ItemToggle_Click;
                 Grid.SetColumn(labelPanel, 0);
                 grid.Children.Add(labelPanel);
@@ -281,15 +329,36 @@ namespace OneMoreClick.Views
 
         private void UpdateHeadshotButtonStates()
         {
+            if (_headshotPanel == null) return;
             foreach (var card in HeadshotCards)
             {
-                var btn = _headshotPanel?.Children.OfType<ToggleButton>().FirstOrDefault(b => b.Tag?.ToString() == card.Tag);
+                // Toggles are now nested inside per-card Border>Grid rows, so search the logical tree.
+                var btn = FindLogicalChildren<ToggleButton>(_headshotPanel).FirstOrDefault(b => b.Tag?.ToString() == card.Tag);
                 if (btn == null) continue;
                 if (card.Tag == "deadEnd") btn.IsChecked = _macroState.DeadEnd;
                 else if (card.Tag == "os") btn.IsChecked = _macroState.OS;
                 else if (card.Tag == "driver") btn.IsChecked = _macroState.Driver;
                 else if (card.Tag == "store") btn.IsChecked = _macroState.Store;
-                btn.IsEnabled = card.Tag == "deadEnd" || !_macroState.DeadEnd;
+                else if (card.Tag == "paradise7") btn.IsChecked = _macroState.Paradise7;
+
+                // NOTE: IsEnabled / Opacity are baked in the render path (RenderWuUi /
+                // RenderSupercomboToggles) so the lock survives re-renders. Do NOT override
+                // them here — that would wipe the extreme lock on every render pass.
+            }
+        }
+
+        /// <summary>Recursively walks the logical tree of <paramref name="parent"/> yielding every
+        /// descendant of type <typeparamref name="T"/>. Logical tree (not visual) is used because the
+        /// HEADSHOT toggles are populated immediately when the rows are built, before layout runs.</summary>
+        private static IEnumerable<T> FindLogicalChildren<T>(DependencyObject parent) where T : DependencyObject
+        {
+            foreach (var childObj in LogicalTreeHelper.GetChildren(parent))
+            {
+                var child = childObj as DependencyObject;
+                if (child is T match) yield return match;
+                if (child != null)
+                    foreach (var sub in FindLogicalChildren<T>(child))
+                        yield return sub;
             }
         }
 
@@ -298,12 +367,62 @@ namespace OneMoreClick.Views
             if (sender is not ToggleButton tb) return;
             string tag = tb.Tag?.ToString();
             bool turningOn = tb.IsChecked == true;
-            if (tag == "deadEnd") _macroState.DeadEnd = turningOn;
-            else if (tag == "os") { _macroState.OS = turningOn; if (_macroState.DeadEnd) _macroState.OS = false; }
-            else if (tag == "driver") { _macroState.Driver = turningOn; if (_macroState.DeadEnd) _macroState.Driver = false; }
-            else if (tag == "store") { _macroState.Store = turningOn; if (_macroState.DeadEnd) _macroState.Store = false; }
+
+            if (tag == "deadEnd")
+            {
+                _macroState.DeadEnd = turningOn;
+                if (turningOn)
+                {
+                    // DeadEnd ON: all OFF, lock everything
+                    _deadEndExtreme = true;
+                    _paradise7Extreme = false;
+                    _macroState.OS = false;
+                    _macroState.Driver = false;
+                    _macroState.Store = false;
+                    _macroState.Paradise7 = false;
+                }
+                else
+                {
+                    _deadEndExtreme = false;
+                }
+            }
+            else if (tag == "paradise7")
+            {
+                _macroState.Paradise7 = turningOn;
+                if (turningOn)
+                {
+                    // Paradise7 ON: all ON, lock everything
+                    _paradise7Extreme = true;
+                    _deadEndExtreme = false;
+                    _macroState.DeadEnd = false;
+                    _macroState.OS = true;
+                    _macroState.Driver = true;
+                    _macroState.Store = true;
+                }
+                else
+                {
+                    _paradise7Extreme = false;
+                    // Keep the ON states when Paradise7 turned OFF
+                }
+            }
+            else if (tag == "os")
+            {
+                _macroState.OS = turningOn;
+                if (_macroState.DeadEnd) _macroState.OS = false;
+            }
+            else if (tag == "driver")
+            {
+                _macroState.Driver = turningOn;
+                if (_macroState.DeadEnd) _macroState.Driver = false;
+            }
+            else if (tag == "store")
+            {
+                _macroState.Store = turningOn;
+                if (_macroState.DeadEnd) _macroState.Store = false;
+            }
+
             ComputeMacroStates();
-            Log($"[HEADSHOT] {tag} = {turningOn}. DE={_macroState.DeadEnd},OS={_macroState.OS},DRV={_macroState.Driver},STORE={_macroState.Store}");
+            Log($"[HEADSHOT] {tag} = {turningOn}. DE={_macroState.DeadEnd},OS={_macroState.OS},DRV={_macroState.Driver},STORE={_macroState.Store},P7={_macroState.Paradise7},DEext={_deadEndExtreme},P7ext={_paradise7Extreme}");
         }
 
         private void Paradise7_Click(object sender, RoutedEventArgs e)
@@ -336,11 +455,18 @@ namespace OneMoreClick.Views
             bool msprodOn = GetItemIsOn("wu_msprod");
             bool medicOn = GetItemIsOn("wu_medic");
             bool usoOn = GetItemIsOn("wu_uso");
-            bool deadEnd = !serviceOn && !usoOn && !medicOn && !osOn && !latestOn && !msprodOn && !driverOn && !storeOn;
+            bool allOff = !serviceOn && !usoOn && !medicOn && !osOn && !latestOn && !msprodOn && !driverOn && !storeOn;
+            bool allOn  =  serviceOn &&  usoOn &&  medicOn &&  osOn &&  latestOn &&  msprodOn &&  driverOn &&  storeOn;
+
+            // Extreme flags must be set BEFORE the first render so the lock is baked in
+            // from the very first RenderWuUi() pass (deadEnd = all OFF, paradise7 = all ON).
+            _deadEndExtreme = allOff;
+            _paradise7Extreme = allOn;
+
             bool osMacro = osOn && latestOn && msprodOn;
             bool driverMacro = driverOn;
             bool storeMacro = storeOn;
-            _macroState = (deadEnd, osMacro, driverMacro, storeMacro);
+            _macroState = (allOff, osMacro, driverMacro, storeMacro, allOn);
             _macroDesired = new Dictionary<string, bool>();
             foreach (var id in WuItemIds) _macroDesired[id] = GetItemIsOn(id);
         }

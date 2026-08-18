@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-17
+> Last Updated: 2026-08-18
+
+- [x] SET B-2d v2 hotfix — extreme lock survives rendering (Paradise7 / DeadEnd)
+  - [x] Lock baked into render path: RenderWuUi() headshot loop + RenderSupercomboToggles() (IsEnabled=false + Opacity=0.3)
+  - [x] Extreme toggles (DeadEnd/Paradise7) ALWAYS enabled + full opacity
+  - [x] UpdateHeadshotButtonStates() sets IsChecked only (no longer wipes lock)
+  - [x] ReverseMapMacroState() sets extreme flags before first render
+  - [x] ApplyParadise7() sets extreme flag before ComputeMacroStates()
+  - [x] Paradise7 label → "Extreme: all 8 ON + lock board"
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/
 
 - [x] SET B-3 Phase 1 — Windows Security category (Defender / Tamper / SmartScreen) — CODE+BUILD OK, runtime verify pending on Win11
   - [x] 3 catalog entries in new "security" category (OnValue/MissingMeansOn per B-2b; SmartScreen = STRING)

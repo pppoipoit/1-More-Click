@@ -1,5 +1,25 @@
 # CHANGELOG — 1MoreClick
-### [1.2.2] (SET B-3 Phase 1 — Windows Security category) - 2026-08-17 (BUILD OK)
+### [1.2.3] (B-2d v2 hotfix — extreme lock survives rendering) - 2026-08-18 (BUILD OK)
+
+- **B-2d v2 hotfix: Paradise7 / DeadEnd lock no longer wiped by re-render:**
+  - Lock (IsEnabled=false + Opacity=0.3) is now baked into the render path itself:
+    `RenderWuUi()` headshot loop + `RenderSupercomboToggles()` — every render pass
+    re-applies the extreme lock, so `RefreshPanels()`/`Render*` can no longer strip it.
+  - Extreme toggles (DeadEnd / Paradise7) are ALWAYS enabled + full opacity; the
+    non-extreme macro heads (os/driver/store) and all 8 SUPERCOMBO item toggles lock
+    when ANY extreme is active.
+  - `UpdateHeadshotButtonStates()` now only sets `IsChecked` — it no longer overrides
+    `IsEnabled`/`Opacity`, keeping the render-path lock authoritative.
+  - `ReverseMapMacroState()` sets `_deadEndExtreme`/`_paradise7Extreme` BEFORE the first
+    render (all 8 OFF → DeadEnd lock, all 8 ON → Paradise7 lock) so on-load state renders
+    locked from the very first pass.
+  - `ApplyParadise7()` sets the extreme flag before `ComputeMacroStates()` so the extreme
+    branch actually runs + re-renders through the lock-aware path.
+  - Paradise7 label updated: "One-shot: OS+Driver+Store ON, DeadEnd OFF" →
+    "Extreme: all 8 ON + lock board".
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  - Build: 0 errors (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/.
+  - Smoke launch: headless session — UAC auto-denied, process not verified interactive.
 
 - **NEW `security` category in BackgroundCfgTab** (placed after ✈️ LAZARUS PIT Rescue):
   - 3 new `RegistryCatalog` entries (all HKLM, read via the B-2b OnValue/MissingMeansOn pattern):
