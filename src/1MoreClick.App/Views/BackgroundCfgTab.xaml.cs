@@ -447,25 +447,41 @@ namespace OneMoreClick.Views
 
         private void ReverseMapMacroState()
         {
-            bool serviceOn = GetItemIsOn("wu_service");
-            bool driverOn = GetItemIsOn("wu_driver");
-            bool osOn = GetItemIsOn("wu_os");
-            bool storeOn = GetItemIsOn("wu_store");
-            bool latestOn = GetItemIsOn("wu_latest");
-            bool msprodOn = GetItemIsOn("wu_msprod");
-            bool medicOn = GetItemIsOn("wu_medic");
-            bool usoOn = GetItemIsOn("wu_uso");
-            bool allOff = !serviceOn && !usoOn && !medicOn && !osOn && !latestOn && !msprodOn && !driverOn && !storeOn;
-            bool allOn  =  serviceOn &&  usoOn &&  medicOn &&  osOn &&  latestOn &&  msprodOn &&  driverOn &&  storeOn;
+            // ── ON-LOAD DEBUG: capture what the app actually sees for all 8 WU items
+            // BEFORE any extreme-mode decision is made. null = not loaded / uninitialized.
+            var states = WuItemIds.Select(id =>
+            {
+                var item = _allItems?.FirstOrDefault(i => i.Id == id);
+                if (item == null) return (Id: id, State: (bool?)null);
+                return (Id: id, State: item.IsPending ? item.PendingState : item.IsOn);
+            }).ToArray();
+
+            Log("On-load WU states: " +
+                string.Join(", ", states.Select(s => $"{s.Id}={(s.State == null ? "null" : s.State.Value ? "true" : "false")}")));
+
+            // ── STRICT EXTREME EVALUATION ──
+            // Only when ALL 8 items are fully loaded AND all strictly equal the same
+            // polarity may an extreme mode be enabled. Any null/uninitialized/mixed
+            // state means BOTH extremes stay OFF and the board stays unlocked.
+            bool allLoaded = states.All(s => s.State.HasValue);
+            bool allOff    = allLoaded && states.All(s => s.State == false);
+            bool allOn     = allLoaded && states.All(s => s.State == true);
 
             // Extreme flags must be set BEFORE the first render so the lock is baked in
             // from the very first RenderWuUi() pass (deadEnd = all OFF, paradise7 = all ON).
             _deadEndExtreme = allOff;
             _paradise7Extreme = allOn;
 
-            bool osMacro = osOn && latestOn && msprodOn;
-            bool driverMacro = driverOn;
-            bool storeMacro = storeOn;
+            // Derive macro heads strictly from the same loaded states (null = OFF for macro purposes).
+            bool? osState     = states.FirstOrDefault(s => s.Id == "wu_os").State;
+            bool? latestState = states.FirstOrDefault(s => s.Id == "wu_latest").State;
+            bool? msprodState = states.FirstOrDefault(s => s.Id == "wu_msprod").State;
+            bool? driverState = states.FirstOrDefault(s => s.Id == "wu_driver").State;
+            bool? storeState  = states.FirstOrDefault(s => s.Id == "wu_store").State;
+
+            bool osMacro = osState == true && latestState == true && msprodState == true;
+            bool driverMacro = driverState == true;
+            bool storeMacro = storeState == true;
             _macroState = (allOff, osMacro, driverMacro, storeMacro, allOn);
             _macroDesired = new Dictionary<string, bool>();
             foreach (var id in WuItemIds) _macroDesired[id] = GetItemIsOn(id);

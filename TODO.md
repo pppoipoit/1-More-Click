@@ -1,6 +1,14 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-18
+> Last Updated: 2026-08-19
+
+- [x] BUG FIX — on-load WU reverse mapping (All-OFF no longer misread as All-ON = Paradise7) — v1.2.5
+  - [x] Add debug log "On-load WU states: ..." inside ReverseMapMacroState BEFORE decision (true/false/null per item)
+  - [x] Null-state evaluation: allLoaded && all==false → DeadEnd; allLoaded && all==true → Paradise7; null/mixed → both OFF
+  - [x] Evaluation confirmed to run after LoadWuState (all 8 registry values in memory)
+  - [x] Macro heads (os/driver/store) derived from same loaded states; _macroDesired seed unchanged
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/ (identical hashes)
+  - [ ] Interactive round-trip verify (toggle off → apply → relaunch) on elevated Win11 session
 
 - [x] SET B-3 hotfix — TP-aware write path + truthful error reporting
   - [x] All Security-category writes routed through WriteValueWithAclBypass (ApplyToggle + SysDef + OriDef)

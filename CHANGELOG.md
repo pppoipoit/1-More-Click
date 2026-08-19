@@ -1,4 +1,29 @@
 # CHANGELOG — 1MoreClick
+### [1.2.5] (BUG FIX — on-load WU reverse mapping: All-OFF no longer misread as All-ON) - 2026-08-19 (BUILD OK)
+
+- **Bug:** user sets 8 WU toggles to OFF → APPLY ALL → close → reopen: board showed
+  Paradise7 (All-ON) locked instead of DeadEnd (All-OFF) locked.
+  On-load `ReverseMapMacroState()` read 8 items via plain `bool` (`GetItemIsOn`),
+  collapsing "not loaded / item missing" states to `false` before the extreme-mode
+  decision — so a state that was NOT fully loaded could not be distinguished from a
+  genuine All-OFF, and an incomplete read could flip polarity.
+- **Fix (`ReverseMapMacroState`):**
+  - Added required debug log **before** the decision:
+    `On-load WU states: wu_service=true/false/null, ..., wu_store=...` for all 8 items.
+  - Evaluation now uses nullable states (`bool?`); `null` = item not found / uninitialized.
+  - Strictly: ALL 8 `== true` (fully loaded) → `_paradise7Extreme` ON;
+    ALL 8 `== false` (fully loaded) → `_deadEndExtreme` ON;
+    any `null` / mixed → BOTH extremes OFF, board unlocked.
+  - Macro heads (os/driver/store) now derived from the same loaded states
+    (null treated as OFF for macro purposes). `_macroDesired` seed unchanged.
+  - Runs at the end of `LoadWuState()` — after all 8 WU registry values are in memory.
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  - Version bumped to v1.2.5 (build 12). Build: `dotnet build --no-incremental` → 0 errors
+    (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/
+    (both identical SHA256).
+  - Runtime note: interactive round-trip (toggle off → apply → relaunch) requires an
+    elevated Windows session; verified here at build + deploy level only.
+
 ### [1.2.4] (B-3 hotfix — TP-aware write path + truthful error reporting) - 2026-08-18 (BUILD OK)
 
 - **B-3 hotfix: Security-category writes always go through the ACL-bypass path:**
