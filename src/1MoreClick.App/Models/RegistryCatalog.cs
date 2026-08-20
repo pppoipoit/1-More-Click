@@ -244,7 +244,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="wu_store", Category="wu",
                 Label="Microsoft \"Store Update\" (WindowsStore)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\WindowsStore",
-                ValueName="AutoDownload", ValueType="DWORD", CfgValue=2, DefaultValue=4, OnValue=4, MissingMeansOn=false,
+                ValueName="AutoDownload", ValueType="DWORD", CfgValue=2, DefaultValue=2, OnValue=4, MissingMeansOn=false,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="wu_latest", Category="wu",
                 Label="\"Get the Latest\" Updates (IsContinuousInnovationOptedIn)",

@@ -1,4 +1,37 @@
 # CHANGELOG — 1MoreClick
+
+### [1.2.7] (BUG FIX — wu_store OFF mapping consistency + truthful TP blocked message) - 2026-08-20 (BUILD OK)
+
+- **Bug 1 — wu_store OFF writes a value that verifies as ON:**
+  - Symptoms (owner log): DeadEnd OFF wrote `AutoDownload=4`, then verification read `4`
+    as ON → `WU changes BLOCKED (1): wu_store: verification mismatch (actual=ON, desired=OFF)`;
+    on next boot `[LOAD] WU wu_store: registry=4, IsOn=True`.
+  - Root cause: `RegistryCatalog.wu_store` had `DefaultValue=4` while `OnValue=4`. The OFF
+    write target (`GetValueToApply`→`DefaultValue`) was numerically the same as the ON sentinel,
+    so an OFF write was permanently indistinguishable from ON.
+  - Fix: `DefaultValue 4 → 2` (matches `WuOffValues["wu_store"]=2` and the OFF macro column).
+    OFF now writes `2` → `ComputeIsOn(2)=false` (matches desired=false); ON keeps `OnValue=4` →
+    `ComputeIsOn(4)=true`. On-load uses the same catalog so states agree after restart.
+  - Added explicit per-item verify log after each WU write:
+    `[VERIFY] <id>: desired=<true/false>, registry=<value>, actual=<true/false>`.
+- **Bug 2 — Tamper Protection blocked message still said "run as Administrator":**
+  - Owner log: `BLOCKED: Disable Tamper Protection: BLOCKED: ERROR: Access denied — run as Administrator.`
+  - Root cause: `ClassifyWriteFailure` only matched `item.Category == "security"`; the legacy
+    Defender row `tamper_off` (category `defender`) fell through to the raw error string.
+  - Fix: new `IsDefenderSelfDefenseItem()` covers `security` category + `tamper_off` +
+    `ValueName=="TamperProtection"` + `defender` category. Elevated + TP active + such a key
+    now logs exactly:
+    `BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.`
+  - Elevation detection stays `WindowsIdentity.GetCurrent()` + `WindowsPrincipal.IsInRole(Administrator)`;
+    not-elevated case still reports "Requires Administrator". Queue stays resilient (per-item
+    failure continues batch; summary lists OK + BLOCKED).
+- **Guardrails:** WU apply-loop phase untouched; render/lock logic untouched; writes still only
+  on APPLY ALL; snapshot.json semantics unchanged.
+- **Files:** `Models/RegistryCatalog.cs`, `Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  (1.2.7 / build 14). Build: 0 errors (4 pre-existing CS0414 warnings). Deployed to Portable/
+  and OUTPUT_READY/Portable/ (identical bytes). Interactive round-trip retest (DeadEnd/Paradise7
+  restart gate) is the owner's next step per checkpoint.
+
 ### [OR][observability] UX — selectable PIPELINE LOG + visible build marker - 2026-08-20 (BUILD + PROOF OK)
 
 - **UI — selectable log:** replaced the non-selectable `TextBlock` in the PIPELINE LOG

@@ -995,6 +995,7 @@ namespace OneMoreClick.Views
                 // so the user can retry after unlocking (turn the extreme off).
                 var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
                 bool actualOn = ComputeIsOn(item, actual);
+                Log($"[VERIFY] {item.Id}: desired={desiredOn}, registry={actual ?? "null"}, actual={actualOn}");
                 if (ok && actualOn == desiredOn)
                 {
                     item.IsPending = false;
@@ -1769,13 +1770,27 @@ namespace OneMoreClick.Views
             if (!IsRunningAsAdministrator())
                 return "Requires Administrator";
 
-            // 2) Elevated + Security key + Tamper Protection currently active → the cause
-            //    is Defender self-defense, which denies even admin writes.
-            if (item?.Category == "security" && IsTamperProtectionActive())
-                return "BLOCKED: Tamper Protection self-defense ACTIVE. Windows denies this write even for admin. Disable TP once via Windows Security UI (Virus & threat protection -> Manage settings) or Safe Mode, then re-apply.";
+            // 2) Elevated + Security/Tamper/Defender key + Tamper Protection active →
+            //    the cause is Defender self-defense, which denies even admin writes.
+            if (IsDefenderSelfDefenseItem(item) && IsTamperProtectionActive())
+                return "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
 
             // 3) Anything else → surface the raw error truthfully.
             return "BLOCKED: " + rawMsg;
+        }
+
+        // True for any item that writes a Defender / Tamper Protection self-defended key.
+        // Covers the `security` category (sec_defender/sec_tamper/sec_smartscreen) AND the
+        // older `defender` category (tamper_off writes HKLM\...\Windows Defender\Features
+        // \TamperProtection, which is denied by Tamper Protection even when elevated).
+        private static bool IsDefenderSelfDefenseItem(CfgItemVm item)
+        {
+            if (item == null) return false;
+            if (item.Category == "security") return true;
+            if (item.Id == "tamper_off") return true;
+            if (item.ValueName == "TamperProtection") return true;
+            if (item.Category == "defender") return true;
+            return false;
         }
 
         private static bool IsTamperProtectionActive()

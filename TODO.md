@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-19
+> Last Updated: 2026-08-20
+
+- [x] BUG FIX — wu_store OFF/ON mapping consistency + truthful TP blocked message — v1.2.7
+  - [x] RegistryCatalog wu_store DefaultValue 4→2 (OFF write was emitting the ON sentinel `4`, so verify/load read it as ON)
+  - [x] [VERIFY] <id>: desired=/registry=/actual= log added after every WU apply verification
+  - [x] ClassifyWriteFailure covers defender-category TamperProtection writes → exact "TP self-defense ACTIVE" message (elevated), not "run as Administrator"
+  - [x] Elevation check unchanged: WindowsIdentity + WindowsPrincipal.IsInRole(Administrator)
+  - [x] WU apply-loop phase + render/lock logic untouched; writes still only on APPLY ALL; snapshot.json semantics unchanged
+  - [x] Build 0 errors (4 pre-existing CS0414); deployed to Portable/ + OUTPUT_READY/Portable/ (identical bytes, v1.2.7 b14)
+  - [ ] Owner round-trip retest: DeadEnd ON→APPLY (8 WU apply lines, wu_store desired=false actual=false, no PENDING) → restart all 8 false + DeadEnd ON + board locked; Paradise7 ON→APPLY → restart all 8 true + board locked; TP blocked message shows self-defense ACTIVE while elevated
 
 - [x] UX/observability — selectable PIPELINE LOG + visible build marker - 2026-08-20
   - [x] PIPELINE LOG: non-selectable TextBlock → read-only TextBox (IsReadOnly=True, dark bg, green Consolas, wrap, borderless); drag-select + Ctrl+C works
