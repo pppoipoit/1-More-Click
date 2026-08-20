@@ -890,9 +890,13 @@ namespace OneMoreClick.Views
                 // uac_off / actctr_off are excluded here — they were already applied
                 // by ApplyUacToggle / ApplyActctrToggle above; the generic ApplyToggle
                 // loop must not run them a second time.
+                // WU items are ALSO excluded — they live in their own deferred queue
+                // (item.IsPending + _macroDesired, populated by ComputeMacroStates /
+                // ReverseMapMacroState). They are consumed by the dedicated WU block
+                // below so they are never double-written here.
                 var pending = _systemPendingStates
                     .Select(kv => (Item: _allItems.FirstOrDefault(i => i.Id == kv.Key), State: kv.Value))
-                    .Where(t => t.Item != null && !IsUacItem(t.Item) && !IsActctrItem(t.Item))
+                    .Where(t => t.Item != null && !IsUacItem(t.Item) && !IsActctrItem(t.Item) && !WuItemIds.Contains(t.Item.Id))
                     .ToList();
 
                 // Split into generic registry rows vs. dedicated system actions.
@@ -939,11 +943,13 @@ namespace OneMoreClick.Views
                     catch (Exception ex) { blockedList.Add($"{s.Action}: {ex.Message}"); }
                 }
 
-                // Clear all pending states
+                // Clear all pending states (WU items are excluded — their queue is
+                // consumed by the dedicated WU block below, after this system block).
                 _systemPendingStates.Clear();
                 _hasSystemPending = false;
                 foreach (var item in _allItems)
                 {
+                    if (WuItemIds.Contains(item.Id)) continue;
                     item.IsPending = false;
                     item.PendingState = false;
                 }
@@ -955,14 +961,72 @@ namespace OneMoreClick.Views
                 if (blockedList.Count > 0)
                     Log($"Apply summary — BLOCKED ({blockedList.Count}): {string.Join(" | ", blockedList)}");
             }
-            
-            var toApply = _allItems
-                .Where(i => i.IsCompatible && i.IsOn && !IsUacItem(i) && !IsActctrItem(i))
+
+            // ── WU deferred queue (HEADSHOT / SUPERCOMBO) ──────────────────────────────
+            // WU items are queued via ComputeMacroStates() — which sets item.IsPending and
+            // seeds _macroDesired — NOT via _systemPendingStates. In an extreme mode the
+            // board is locked (SUPERCOMBO toggles IsEnabled=false), so the UI-based loops
+            // never write them (and in DeadEnd all 8 are OFF, so the re-apply filter would
+            // skip them anyway). Iterate the pending WU queue directly so locked items
+            // write exactly like normal ones.
+            var wuPending = WuItemIds
+                .Select(id => _allItems?.FirstOrDefault(i => i.Id == id))
+                .Where(i => i != null && i.IsPending)
                 .ToList();
-                
+
+            var wuOk = new List<string>();
+            var wuBlocked = new List<string>();
+            if (wuPending.Count > 0)
+            {
+                Log($">> Applying {wuPending.Count} pending Windows Update changes...");
+            }
+
+            foreach (var item in wuPending)
+            {
+                bool desiredOn = _macroDesired.TryGetValue(item.Id, out var d) ? d : item.PendingState;
+                Log($"[APPLY] WU {item.Id} -> {(desiredOn ? "ON" : "OFF")}");
+
+                var (ok, msg) = ApplyToggle(item, desiredOn);
+
+                // Refresh actual state; clear the PENDING chip only when the write truly
+                // landed (desired == actual). A blocked/wrong write leaves the PENDING chip
+                // so the user can retry after unlocking (turn the extreme off).
+                var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                bool actualOn = ComputeIsOn(item, actual);
+                if (ok && actualOn == desiredOn)
+                {
+                    item.IsPending = false;
+                    item.PendingState = false;
+                    item.IsOn = desiredOn;
+                    wuOk.Add(item.Id);
+                }
+                else
+                {
+                    if (ok)
+                        wuBlocked.Add($"{item.Id}: verification mismatch (actual={(actualOn ? "ON" : "OFF")}, desired={(desiredOn ? "ON" : "OFF")})");
+                    else
+                        wuBlocked.Add($"{item.Id}: {msg}");
+                }
+            }
+
+            if (wuPending.Count > 0)
+            {
+                Log($">> WU changes — OK ({wuOk.Count}): {string.Join(", ", wuOk)}");
+                if (wuBlocked.Count > 0)
+                    Log($">> WU changes BLOCKED ({wuBlocked.Count}): {string.Join(" | ", wuBlocked)}");
+            }
+
+            // Re-apply pass covers currently-ON items. WU items are excluded: their writes
+            // are driven solely by the WU deferred queue above (avoids double-writing in
+            // Paradise7 where all 8 come back as ON).
+            var toApply = _allItems
+                .Where(i => i.IsCompatible && i.IsOn && !IsUacItem(i) && !IsActctrItem(i) && !WuItemIds.Contains(i.Id))
+                .ToList();
+
             if (toApply.Count == 0)
             {
                 Log(">> Nothing is toggled ON. Nothing to re-apply.");
+                RenderList();  // reflect WU queue consumption (clear PENDING chips) before returning
                 return;
             }
             Log($">> Re-applying {toApply.Count} ON items across ALL categories...");

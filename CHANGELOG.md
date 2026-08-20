@@ -1,4 +1,32 @@
 # CHANGELOG — 1MoreClick
+### [1.2.6] (BUG FIX — APPLY ALL consumes extreme WU queue while locked) - 2026-08-19 (BUILD OK)
+
+- **Bug:** with DeadEnd ON (board locked), APPLY ALL wrote only Explorer + Security —
+  zero Windows Update lines, and the WU `◉ PENDING` chips stayed after apply.
+- **Root cause:** WU items are queued by `ComputeMacroStates()` via `item.IsPending` +
+  `_macroDesired`, NOT via `_systemPendingStates`; the apply pipeline only consumed
+  `_systemPendingStates` and the re-apply filter (`IsOn && IsCompatible`), so locked
+  (IsEnabled=false) WU items — and every OFF item in DeadEnd — were never written.
+- **Fix (`ApplyAll_Click`):**
+  - Added a dedicated WU deferred-queue phase that iterates the 8 pending WU items
+    directly (from `item.IsPending` + `_macroDesired`), writing each one exactly like
+    normal items regardless of the board lock. Logs one line per WU item:
+    `[APPLY] WU <id> -> ON|OFF`, plus `>> WU changes — OK/BLOCKED` summary.
+  - After each write the actual registry value is re-read (`RegistryHelper.ReadValue` +
+    `ComputeIsOn`); the PENDING chip is cleared only where `desired == actual`. A blocked
+    or verification-mismatch write keeps the PENDING chip so the user can retry after
+    unlocking (extreme toggles stay ON after apply — user turns them OFF to unlock).
+  - WU ids excluded from the `_systemPendingStates` filter and the re-apply pass so the
+    WU queue is consumed exactly once (no double-write in Paradise7 all-ON).
+  - `RenderList()` runs even when the re-apply pass is empty so consumed PENDING chips
+    are cleared on screen.
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  - Version bumped to v1.2.6 (build 13). Build: `dotnet build --no-incremental` → 0 errors
+    (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/
+    (identical bytes — `fc /b` no differences).
+  - Runtime note: interactive DeadEnd/Paradise7 APPLY ALL round-trip requires an elevated
+    Windows session; verified here at build + deploy level only.
+
 ### [1.2.5] (BUG FIX — on-load WU reverse mapping: All-OFF no longer misread as All-ON) - 2026-08-19 (BUILD OK)
 
 - **Bug:** user sets 8 WU toggles to OFF → APPLY ALL → close → reopen: board showed

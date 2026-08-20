@@ -2,6 +2,14 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-19
 
+- [x] BUG FIX — APPLY ALL consumes extreme WU queue while locked (DeadEnd/Paradise7) — v1.2.6
+  - [x] WU deferred-queue phase in ApplyAll_Click: iterate 8 pending WU items directly (item.IsPending + _macroDesired), write locked items like normal ones
+  - [x] Per-item log line: [APPLY] WU <id> -> ON|OFF + WU changes OK/BLOCKED summary
+  - [x] Post-write actual-state refresh; PENDING cleared only when desired == actual
+  - [x] Extreme flags stay ON after apply (user turns extreme OFF to unlock)
+  - [x] WU ids excluded from system-pending + re-apply pass (consumed exactly once, no double-write)
+  - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/ (identical bytes)
+
 - [x] BUG FIX — on-load WU reverse mapping (All-OFF no longer misread as All-ON = Paradise7) — v1.2.5
   - [x] Add debug log "On-load WU states: ..." inside ReverseMapMacroState BEFORE decision (true/false/null per item)
   - [x] Null-state evaluation: allLoaded && all==false → DeadEnd; allLoaded && all==true → Paradise7; null/mixed → both OFF
