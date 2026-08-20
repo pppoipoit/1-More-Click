@@ -30,6 +30,17 @@
           SkipUnchangedFiles="false"
           Condition="Exists('$(BuiltExe)')" />
 
+    <Copy SourceFiles="$(ProjectDir)..\..\version.json"
+          DestinationFolder="$(PortableDir)"
+          SkipUnchangedFiles="false" />
+
+    <Copy SourceFiles="$(ProjectDir)..\..\version.json"
+          DestinationFolder="$(OutputReadyDir)"
+          SkipUnchangedFiles="false" />
+
+    <Message Importance="high" Text="Copied version.json to Portable: $(PortableDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
+    <Message Importance="high" Text="Copied version.json to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
+
     <Message Importance="high" Text="Copied to Portable: $(PortableDir)" Condition="Exists('$(BuiltExe)')" />
     <Message Importance="high" Text="Copied to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(BuiltExe)')" />
     <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />

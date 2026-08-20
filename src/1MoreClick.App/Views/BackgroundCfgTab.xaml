@@ -210,8 +210,20 @@
 
                 <ScrollViewer Grid.Row="4" x:Name="LogScroll"
                               Style="{StaticResource TerminalBox}" Margin="0,4,0,0">
-                    <TextBlock x:Name="LogText" Foreground="{DynamicResource TerminalFgBrush}"
-                               FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBox x:Name="LogText"
+                             IsReadOnly="True"
+                             Foreground="{DynamicResource TerminalFgBrush}"
+                             Background="{DynamicResource TerminalBgBrush}"
+                             FontFamily="Consolas" FontSize="11"
+                             BorderThickness="0"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Hidden"
+                             HorizontalScrollBarVisibility="Hidden"
+                             CaretBrush="Transparent"
+                             SelectionBrush="{DynamicResource AccentBrush}"
+                             SelectionTextBrush="White"
+                             Padding="4"
+                             Focusable="True"/>
                 </ScrollViewer>
             </Grid>
         </Border>

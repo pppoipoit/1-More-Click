@@ -1,4 +1,31 @@
 # CHANGELOG — 1MoreClick
+### [OR][observability] UX — selectable PIPELINE LOG + visible build marker - 2026-08-20 (BUILD + PROOF OK)
+
+- **UI — selectable log:** replaced the non-selectable `TextBlock` in the PIPELINE LOG
+  panel with a read-only `TextBox` (`IsReadOnly=True`, TerminalBg dark bg, green
+  TerminalFg, Consolas, `TextWrapping=Wrap`, borderless). Dragging now selects text and
+  Ctrl+C copies. Kept the existing `Log()` wiring (`LogText.Text +=` + `LogScroll.ScrollToBottom()`).
+- **Build marker (window title):** `MainWindow` now reads `build_number` from
+  `version.json` at startup → title shows `1 More Click v5.7 (b13)`.
+- **Build marker (log):** `BackgroundCfgTab` constructor logs `[BOOT] build <n> @ <build timestamp>`
+  as the first pipeline line; helpers `ReadBuildNumber()` / `ReadBuildStamp()` resolve
+  `version.json` next to the exe (BaseDirectory, with executed-assembly fallback).
+- **Deploy fix:** `1MoreClick.App.csproj` → `PostBuildCopyPortable` now ALSO copies
+  `version.json` to Portable/ + OUTPUT_READY/Portable/ (was exe-only before, so the
+  marker had nothing to read at runtime — a deploy gap).
+- **Files:** `MainWindow.xaml`, `MainWindow.xaml.cs`,
+  `Views/BackgroundCfgTab.xaml`, `Views/BackgroundCfgTab.xaml.cs`,
+  `1MoreClick.App.csproj`, `CHANGELOG.md`, `TODO.md`.
+  - Build: `dotnet build --no-incremental src/1MoreClick.App/1MoreClick.App.csproj`
+    → 0 errors (4 pre-existing CS0414 warnings). Raw output shows both
+    "Copied to Portable" + "Copied to OUTPUT_READY" (plus two version.json copy lines).
+  - Proof: Portable/, OUTPUT_READY/Portable/, and src\...\net48\net48 exes all
+    `08/20/2026 06:23 PM 233,984` — identical to this build.
+  - Runtime verify: static `ReadBuildNumber()=13`, `ReadBuildStamp()=2026-08-20 18:23:03`,
+    `[BOOT] build 13 @ ...`. Compiled code-behind (`BackgroundCfgTab.g.cs`) confirmed
+    `LogText` bound as `System.Windows.Controls.TextBox`. No version bump (accessory UX,
+    no behavior change).
+
 ### [1.2.6] (BUG FIX — APPLY ALL consumes extreme WU queue while locked) - 2026-08-19 (BUILD OK)
 
 - **Bug:** with DeadEnd ON (board locked), APPLY ALL wrote only Explorer + Security —

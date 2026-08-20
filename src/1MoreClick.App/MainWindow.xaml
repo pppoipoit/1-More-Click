@@ -1,6 +1,7 @@
 <Window x:Class="OneMoreClick.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="MainWindowRoot"
         Title="1 More Click v5.7" Height="720" Width="1280"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"

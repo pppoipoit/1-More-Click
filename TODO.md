@@ -2,6 +2,13 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-19
 
+- [x] UX/observability — selectable PIPELINE LOG + visible build marker - 2026-08-20
+  - [x] PIPELINE LOG: non-selectable TextBlock → read-only TextBox (IsReadOnly=True, dark bg, green Consolas, wrap, borderless); drag-select + Ctrl+C works
+  - [x] Window title shows build marker "1 More Click v5.7 (b<num>)" from version.json
+  - [x] First pipeline line logs "[BOOT] build <n> @ <build timestamp>" (ReadBuildNumber/ReadBuildStamp helpers)
+  - [x] csproj PostBuildCopyPortable now copies version.json to Portable/ + OUTPUT_READY/Portable (was exe-only gap)
+  - [x] Build 0 errors; proof: all 3 exe copies 08/20/2026 06:23 PM / 233,984 identical; ReadBuildNumber()=13, BOOT line forms correctly
+- [ ] Interactive round-trip verify on elevated Win11 (selectable log + title marker) — deferred to real UI session (headless harness can't pump WPF message loop)
 - [x] BUG FIX — APPLY ALL consumes extreme WU queue while locked (DeadEnd/Paradise7) — v1.2.6
   - [x] WU deferred-queue phase in ApplyAll_Click: iterate 8 pending WU items directly (item.IsPending + _macroDesired), write locked items like normal ones
   - [x] Per-item log line: [APPLY] WU <id> -> ON|OFF + WU changes OK/BLOCKED summary

@@ -530,6 +530,8 @@ namespace OneMoreClick.Views
             InitializeComponent();
             _allItems = CfgItemVm.All();
 
+            Log($"[BOOT] build {ReadBuildNumber()} @ {ReadBuildStamp()}");
+
             if (!IsRunningAsAdministrator())
             {
                 MessageBox.Show(
@@ -2646,6 +2648,47 @@ namespace OneMoreClick.Views
                     return (false, ex.Message);
                 }
             });
+        }
+
+        // ── Build marker helpers (read version.json deployed next to the exe) ─────
+        private static string ReadBuildNumber()
+        {
+            try
+            {
+                var versionPath = FindVersionFilePath();
+                if (versionPath == null) return "?";
+                var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.Dictionary<string, object>>(
+                    File.ReadAllText(versionPath));
+                return dict != null && dict.TryGetValue("build_number", out var bn) ? bn?.ToString() : "?";
+            }
+            catch { return "?"; }
+        }
+
+        private static string FindVersionFilePath()
+        {
+            var candidate = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "version.json");
+            if (File.Exists(candidate)) return candidate;
+
+            var asmPath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            if (string.IsNullOrEmpty(asmPath)) return null;
+            candidate = Path.Combine(Path.GetDirectoryName(asmPath), "version.json");
+            return File.Exists(candidate) ? candidate : null;
+        }
+
+        private static string ReadBuildStamp()
+        {
+            try
+            {
+                var exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "1MoreClick.exe");
+                if (!File.Exists(exePath))
+                {
+                    var asmPath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    if (!string.IsNullOrEmpty(asmPath) && File.Exists(asmPath)) exePath = asmPath;
+                }
+                if (File.Exists(exePath)) return File.GetLastWriteTime(exePath).ToString("yyyy-MM-dd HH:mm:ss");
+            }
+            catch { }
+            return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         }
 
         private void Log(string text)

@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using Newtonsoft.Json;
 using OneMoreClick.Core;
 using OneMoreClick.Views;
 
@@ -20,7 +23,39 @@ namespace OneMoreClick
         public MainWindow()
         {
             InitializeComponent();
+            
+            // Load build info and update window title
+            LoadBuildInfo();
+            
             ShowTab(0);   // เริ่มที่ Startup
+        }
+
+        private void LoadBuildInfo()
+        {
+            try
+            {
+                var versionPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "version.json");
+                if (!File.Exists(versionPath))
+                {
+                    // Fallback: resolve next to the executed assembly (matches deployed exe folder)
+                    var asmPath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    if (!string.IsNullOrEmpty(asmPath))
+                        versionPath = Path.Combine(Path.GetDirectoryName(asmPath), "version.json");
+                }
+                if (File.Exists(versionPath))
+                {
+                    var dict = JsonConvert.DeserializeObject<Dictionary<string, object>>(
+                        File.ReadAllText(versionPath));
+                    if (dict != null && dict.TryGetValue("build_number", out var bn))
+                    {
+                        Title = $"1 More Click v5.7 (b{bn})";
+                        return;
+                    }
+                }
+            }
+            catch { }
+            // fallback to default marker
+            Title = "1 More Click v5.7 (b?)";
         }
 
         // ── Tab switching ───────────────────────────────────────────────
