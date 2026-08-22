@@ -368,6 +368,11 @@ namespace OneMoreClick.Views
             string tag = tb.Tag?.ToString();
             bool turningOn = tb.IsChecked == true;
 
+            // DEBUG: capture the extreme state BEFORE this handler mutates it.
+            // If [DEBUG-REVMAP] Result set DEext/P7ext correctly on load but they are
+            // already false here, something wiped them between load and this click.
+            Log($"[DEBUG-REVMAP-IN] HeadshotToggle_Click tag={tag} turningOn={turningOn} BEFORE: DE={_macroState.DeadEnd},P7={_macroState.Paradise7},DEext={_deadEndExtreme},P7ext={_paradise7Extreme}");
+
             if (tag == "deadEnd")
             {
                 _macroState.DeadEnd = turningOn;
@@ -467,6 +472,8 @@ namespace OneMoreClick.Views
             bool allOff    = allLoaded && states.All(s => s.State == false);
             bool allOn     = allLoaded && states.All(s => s.State == true);
 
+            Log($"[DEBUG-REVMAP] All 8 WU = false? Checking... allLoaded={allLoaded}, allOff={allOff}, allOn={allOn}");
+
             // Extreme flags must be set BEFORE the first render so the lock is baked in
             // from the very first RenderWuUi() pass (deadEnd = all OFF, paradise7 = all ON).
             _deadEndExtreme = allOff;
@@ -485,6 +492,8 @@ namespace OneMoreClick.Views
             _macroState = (allOff, osMacro, driverMacro, storeMacro, allOn);
             _macroDesired = new Dictionary<string, bool>();
             foreach (var id in WuItemIds) _macroDesired[id] = GetItemIsOn(id);
+
+            Log($"[DEBUG-REVMAP] Result: Paradise7={_macroState.Paradise7}, DeadEnd={_macroState.DeadEnd}, P7ext={_paradise7Extreme}, DEext={_deadEndExtreme}");
         }
 
         private bool GetItemIsOn(string id)
@@ -1766,17 +1775,32 @@ namespace OneMoreClick.Views
         // the real cause is Defender Tamper Protection / TrustedInstaller ACL on the key.
         private string ClassifyWriteFailure(CfgItemVm item, string rawMsg)
         {
-            // 1) Not elevated at runtime → the honest reason is missing admin rights.
-            if (!IsRunningAsAdministrator())
-                return "Requires Administrator";
+            bool elevated = IsRunningAsAdministrator();
+            bool selfDefenseItem = IsDefenderSelfDefenseItem(item);
 
-            // 2) Elevated + Security/Tamper/Defender key + Tamper Protection active →
-            //    the cause is Defender self-defense, which denies even admin writes.
-            if (IsDefenderSelfDefenseItem(item) && IsTamperProtectionActive())
-                return "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
+            // 1) Not elevated at runtime → the honest reason is missing admin rights.
+            if (!elevated)
+            {
+                var needsAdmin = "Requires Administrator";
+                Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Result={needsAdmin}");
+                return needsAdmin;
+            }
+
+            // 2) Elevated + Security/Tamper/Defender key → the cause is Defender
+            //    self-defense, which denies even admin writes. Per spec flow this does
+            //    NOT depend on reading the TamperProtection registry value — that read
+            //    itself can fail/misreport while TP is still enforcing.
+            if (selfDefenseItem)
+            {
+                var tpBlocked = "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
+                Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, TPactive={IsTamperProtectionActive()}, Raw=\"{rawMsg}\", Result=TP self-defense ACTIVE");
+                return tpBlocked;
+            }
 
             // 3) Anything else → surface the raw error truthfully.
-            return "BLOCKED: " + rawMsg;
+            var fallback = "BLOCKED: " + rawMsg;
+            Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Result={fallback}");
+            return fallback;
         }
 
         // True for any item that writes a Defender / Tamper Protection self-defended key.

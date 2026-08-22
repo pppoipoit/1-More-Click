@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-20
+> Last Updated: 2026-08-22
+
+- [x] BUG FIX — reverse-mapping debug proof + TP message classification — v1.2.8
+  - [x] [DEBUG-REVMAP] before/after logs in ReverseMapMacroState (allLoaded/allOff/allOn → Result Paradise7/DeadEnd/P7ext/DEext)
+  - [x] [DEBUG-REVMAP-IN] entry log in HeadshotToggle_Click (captures extreme flags BEFORE mutation — pinpoints what wipes DEext)
+  - [x] ClassifyWriteFailure: elevated + IsDefenderSelfDefenseItem → "TP self-defense ACTIVE" unconditionally (no IsTamperProtectionActive gate)
+  - [x] [DEBUG-TP] Elevated/Item/Category/TPactive/Result log on every classified failure
+  - [x] Reverse-map evaluation logic verified correct (all false → DeadEnd ON + lock; all true → Paradise7 ON + lock; null/mixed → both OFF + unlock)
+  - [x] Apply loop + render/lock untouched; build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/ (identical bytes, v1.2.8 b15)
+  - [ ] Owner retest: restart all-8-false → DEBUG-REVMAP Result DeadEnd=True + board locked; restart all-8-true → Paradise7=True; TP fail while elevated → self-defense ACTIVE message
 
 - [x] BUG FIX — wu_store OFF/ON mapping consistency + truthful TP blocked message — v1.2.7
   - [x] RegistryCatalog wu_store DefaultValue 4→2 (OFF write was emitting the ON sentinel `4`, so verify/load read it as ON)

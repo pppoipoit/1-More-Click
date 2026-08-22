@@ -1,5 +1,40 @@
 # CHANGELOG — 1MoreClick
 
+### [1.2.8] (BUG FIX — reverse-mapping debug proof + TP message classification per spec) - 2026-08-22 (BUILD OK)
+
+- **Bug 1 — reverse mapping: owner log shows all 8 WU false but DeadEnd=False:**
+  - Owner proof: `[LOAD] On-load WU states: ... (all false)` followed by
+    `[HEADSHOT] deadEnd = False. ... DEext=False, P7ext=False`.
+  - Audit: `ReverseMapMacroState()` evaluation itself is correct (allLoaded && all==false →
+    `_deadEndExtreme=true` + `_macroState.DeadEnd=true`; all true → Paradise7; null/mixed →
+    both OFF + unlock). The `[HEADSHOT]` line can ONLY originate from `HeadshotToggle_Click`
+    (no other caller, no programmatic `PerformClick`), whose `deadEnd`/`turningOn=false`
+    branch is what clears `_deadEndExtreme`.
+  - Fix (observability, per guardrails — no logic/render/apply changes):
+    - `[DEBUG-REVMAP] All 8 WU = false? Checking... allLoaded=<bool>, allOff=<bool>, allOn=<bool>`
+      logged BEFORE the extreme decision.
+    - `[DEBUG-REVMAP] Result: Paradise7=<bool>, DeadEnd=<bool>, P7ext=<bool>, DEext=<bool>`
+      logged AFTER the decision.
+    - `[DEBUG-REVMAP-IN] HeadshotToggle_Click tag=<tag> turningOn=<bool> BEFORE: DE=...,P7=...,DEext=...,P7ext=...`
+      logged at handler entry, so the next owner run proves whether the extreme flags were
+      already wiped before a click (spurious wipe) or set correctly and cleared by a real click.
+- **Bug 2 — TP blocked message said "run as Administrator" while elevated:**
+  - Owner proof: `BLOCKED: Disable Tamper Protection: BLOCKED: ERROR: Access denied — run as Administrator.`
+  - Root cause: `ClassifyWriteFailure` gated the self-defense message on `IsTamperProtectionActive()`;
+    when that registry read misreports (value ≠ 5 while TP still enforcing), elevated Defender/Tamper
+    failures fell through to `BLOCKED: <raw error>` — which itself contains "run as Administrator".
+  - Fix per spec flow: NOT elevated → `Requires Administrator`; elevated + `IsDefenderSelfDefenseItem(item)`
+    (covers `security` category, `tamper_off`, `ValueName=="TamperProtection"`, `defender` category) →
+    `BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.`
+    — no longer dependent on reading the TamperProtection value; else → `BLOCKED: <raw>`.
+  - Added `[DEBUG-TP] Elevated=<bool>, Item=<id>, Category=<cat>, ...` log on every classified failure
+    (includes `TPactive=<bool>` and raw error for the self-defense branch).
+- **Guardrails:** WU apply loop, render/lock logic, deferred queue untouched; writes still only on APPLY ALL.
+- **Files:** `Views/BackgroundCfgTab.xaml.cs`, `version.json` (1.2.8 / build 15). Build:
+  `dotnet build --no-incremental` → 0 errors (4 pre-existing CS0414 warnings). Deployed to
+  Portable/ + OUTPUT_READY/Portable/ (identical bytes, `fc /b` clean). Owner retest with the new
+  DEBUG logs is the acceptance gate.
+
 ### [1.2.7] (BUG FIX — wu_store OFF mapping consistency + truthful TP blocked message) - 2026-08-20 (BUILD OK)
 
 - **Bug 1 — wu_store OFF writes a value that verifies as ON:**
