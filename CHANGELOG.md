@@ -1,5 +1,35 @@
 # CHANGELOG — 1MoreClick
 
+### [1.3.0] (B-3 Phase 2 — Security bulk coverage + OriDef Delete semantics) - 2026-08-23 (BUILD OK)
+
+- **Security bulk coverage (SysDef / Original Default / Export / Import):**
+  - Every `security`-category item (`sec_defender` / `sec_tamper` / `sec_smartscreen`) now
+    participates in `SysDef_Click`, `OriDef_Click`, `ExportCfg_Click`, `ImportCfg_Click`.
+  - All security / WU-service / `RequiresAclBypass` restores route through
+    `WriteValueWithAclBypass`; per-item results classified via `ClassifyWriteFailure`.
+  - Per-item `[VERIFY] <id>: desired=…, actual=…` log + `OK(n)/BLOCKED(n)` batch summary
+    added to SysDef and OriDef restore loops (`[SysDef] restore summary — …`,
+    `[OriDef] restore summary — …`).
+- **OriDef DELETE semantics (uniform across ALL categories):**
+  - When the immutable snapshot recorded a value **ABSENT** at first run, OriDef (and SysDef)
+    now **DELETE** the registry value (restoring that absence) instead of writing a synthetic
+    default → logs `[RESTORE] <id>: absent in snapshot -> DELETE registry value.`
+  - When the snapshot recorded the value PRESENT, SysDef writes the snapshot value verbatim and
+    OriDef writes the factory Microsoft default (existing behavior). A single blocked / deleted
+    item never aborts the batch.
+- **Status chip upgrade (PENDING → BLOCKED):**
+  - Added `CfgItemVm.IsBlocked` (+ computed `IsPendingVisible` / `IsBlockedVisible`).
+  - New distinct **`◉ BLOCKED`** chip (red) in the generic row template (XAML) and the WU
+    SUPERCOMBO rows; the amber PENDING chip hides while an item is BLOCKED so exactly one shows.
+  - Transitions: queued-not-applied → PENDING; last apply blocked → BLOCKED (PENDING cleared);
+    actual == desired → both cleared. Chips refresh live via `RenderList()` after each APPLY ALL.
+- **Post-apply resilience (inherited):** every restore write is try/catch; failures logged via
+  `ClassifyWriteFailure`; a single failure/blocked item never aborts the batch.
+- **Files:** `Models/CfgItemVm.cs`, `Views/BackgroundCfgTab.xaml`, `Views/BackgroundCfgTab.xaml.cs`,
+  `docs/headshot_reference.md`.
+- Build: **0 errors** (clean `dotnet build --no-incremental`). Deployed to Portable/ +
+  OUTPUT_READY/Portable/ (identical bytes). Runtime verify of chips/delete pending on a live machine.
+
 ### [1.3.0] (UX — close guard for pending changes) - 2026-08-23 (BUILD OK)
 
 - **Feature (UX-1):** closing the window with unapplied deferred-queue items now asks

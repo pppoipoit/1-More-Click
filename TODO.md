@@ -2,6 +2,17 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-23
 
+- [x] B-3 Phase 2 — Security bulk coverage + OriDef Delete semantics — v1.3.0 (BUILD OK, runtime verify pending)
+  - [x] Security items (sec_defender/sec_tamper/sec_smartscreen) participate in SysDef / OriDef / Export / Import
+  - [x] All security + WU-service + RequiresAclBypass restores route through WriteValueWithAclBypass; per-item ClassifyWriteFailure
+  - [x] OriDef (and SysDef) DELETE values whose snapshot recorded ABSENT → [RESTORE] log; PRESENT keeps existing behavior
+  - [x] Per-item [VERIFY] <id>: desired/actual log + OK(n)/BLOCKED(n) batch summary for SysDef & OriDef
+  - [x] BLOCKED status chip (distinct red) on generic row + WU SUPERCOMBO; PENDING hides when BLOCKED; transitions PENDING→BLOCKED→clear
+  - [x] Post-apply resilience: try/catch + ClassifyWriteFailure per item; single failure never aborts batch
+  - [x] docs/headshot_reference.md: ACL-bypass column on SUPERCOMBO table + dedicated Security items table (ACL + TP) — cells corrected (fixed)
+  - [x] Build 0 errors (clean --no-incremental); deployed to Portable/ + OUTPUT_READY/Portable/ (identical bytes, v1.3.0 b16 — not bumped, runtime verify pending)
+  - [ ] Owner retest: OriDef on a value that appeared after first snapshot → DELETE + [RESTORE] log; BLOCKED chip shows red after blocked APPLY and clears when actual==desired; SysDef/OriDef summary OK/BLOCKED visible
+
 - [x] UX-1 — close guard for pending changes — v1.3.0
   - [x] Dirty state derived live from deferred queue (item.IsPending) — covers toggle/merged-row/WU-macro/import entry points without touching them
   - [x] MainWindow.Closing guard: not dirty → silent close; dirty → 3-choice modal "You have N pending changes not applied."

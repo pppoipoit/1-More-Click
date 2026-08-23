@@ -35,6 +35,26 @@ namespace OneMoreClick.Models
         public bool     PendingState { get; set; } = false;
         public string   ParentMergedRowId { get; set; } = null;
 
+        // ── B-3 Phase 2: BLOCKED chip state ────────────────────────────────
+        // After an APPLY batch a queued item either lands (IsPending=false /
+        // IsBlocked=false), stays PENDING (queued but not yet attempted), or is
+        // BLOCKED (attempted but Write/verify failed). The PENDING chip hides once
+        // the item is BLOCKED so exactly one chip shows at a time.
+        private bool _blocked = false;
+        public bool IsBlocked
+        {
+            get => _blocked;
+            set
+            {
+                _blocked = value;
+                OnPropertyChanged(nameof(IsBlocked));
+                OnPropertyChanged(nameof(IsBlockedVisible));
+                OnPropertyChanged(nameof(IsPendingVisible));
+            }
+        }
+        public bool IsPendingVisible => IsPending && !_blocked;
+        public bool IsBlockedVisible => _blocked;
+
         private bool _isOn;
         public bool IsOn
         {

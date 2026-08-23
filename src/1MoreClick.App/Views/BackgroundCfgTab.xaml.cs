@@ -173,6 +173,7 @@ namespace OneMoreClick.Views
                     item.IsPending = true;
                     item.PendingState = targetIsOn;
                     item.IsOn = targetIsOn;
+                    item.IsBlocked = false; // B-3 Phase 2: a fresh queue clears any prior BLOCKED chip
                 }
             }
             RenderList();
@@ -307,8 +308,11 @@ namespace OneMoreClick.Views
                 labelPanel.Children.Add(new TextBlock { Text = item.Label, FontWeight = FontWeights.Bold, FontSize = 12.5, Foreground = (Brush)Application.Current.FindResource("TextPrimaryBrush") });
                 labelPanel.Children.Add(new TextBlock { Text = item.ShortKeyPath, FontFamily = new FontFamily("Courier New"), FontSize = 10, Foreground = (Brush)Application.Current.FindResource("TextMutedBrush") });
                 var pendingText = new TextBlock { Text = "◉ PENDING", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Orange, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
-                pendingText.SetBinding(UIElement.VisibilityProperty, new Binding("IsPending") { Source = item, Converter = new BooleanToVisibilityConverter() });
+                pendingText.SetBinding(UIElement.VisibilityProperty, new Binding("IsPendingVisible") { Source = item, Converter = new BooleanToVisibilityConverter() });
                 labelPanel.Children.Add(pendingText);
+                var blockedText = new TextBlock { Text = "◉ BLOCKED", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Red, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
+                blockedText.SetBinding(UIElement.VisibilityProperty, new Binding("IsBlockedVisible") { Source = item, Converter = new BooleanToVisibilityConverter() });
+                labelPanel.Children.Add(blockedText);
                 var toggle = new ToggleButton
                 {
                     Style = (Style)Application.Current.FindResource("ToggleSwitch"),
@@ -851,6 +855,7 @@ namespace OneMoreClick.Views
                             child.IsPending = true;
                             child.PendingState = turningOn;
                             child.IsOn = turningOn; // Update visual state immediately (fans out)
+                            child.IsBlocked = false; // B-3 Phase 2: fresh queue clears BLOCKED chip
                             _systemPendingStates[childId] = turningOn;
                         }
                     }
@@ -875,6 +880,7 @@ namespace OneMoreClick.Views
             item.IsPending = true;
             item.PendingState = turningOn;
             item.IsOn = turningOn; // Update visual state immediately
+            item.IsBlocked = false; // B-3 Phase 2: fresh queue clears any prior BLOCKED chip
             _systemPendingStates[item.Id] = turningOn;
             _hasSystemPending = true;
             Log($">> {item.Label} queued for {(turningOn ? "ON" : "OFF")}. Press APPLY to commit.");
@@ -979,12 +985,15 @@ namespace OneMoreClick.Views
                 {
                     Log($"[APPLY] Pending OFF: {g.Item.Label}");
                     var (ok, msg) = ApplyToggle(g.Item, false);
+                    // B-3 Phase 2: reflect per-item result so the BLOCKED chip clears/lands.
+                    g.Item.IsBlocked = !ok;
                     if (ok) okList.Add(g.Item.Label); else blockedList.Add($"{g.Item.Label}: {msg}");
                 }
                 foreach (var g in genericOn)
                 {
                     Log($"[APPLY] Pending ON: {g.Item.Label}");
                     var (ok, msg) = ApplyToggle(g.Item, true);
+                    g.Item.IsBlocked = !ok;
                     if (ok) okList.Add(g.Item.Label); else blockedList.Add($"{g.Item.Label}: {msg}");
                 }
 
@@ -1051,10 +1060,16 @@ namespace OneMoreClick.Views
                     item.IsPending = false;
                     item.PendingState = false;
                     item.IsOn = desiredOn;
+                    item.IsBlocked = false; // B-3 Phase 2: landed clean → no chip
                     wuOk.Add(item.Id);
                 }
                 else
                 {
+                    // B-3 Phase 2: a blocked WU write shows the BLOCKED chip; PENDING is cleared
+                    // so the chips do not double-report. Retry = re-toggle (fresh queue).
+                    item.IsBlocked = true;
+                    item.IsPending = false;
+                    item.PendingState = false;
                     if (ok)
                         wuBlocked.Add($"{item.Id}: verification mismatch (actual={(actualOn ? "ON" : "OFF")}, desired={(desiredOn ? "ON" : "OFF")})");
                     else
@@ -1102,6 +1117,7 @@ namespace OneMoreClick.Views
                 else
                 {
                     var (ok, msg) = ApplyToggle(item, true);
+                    item.IsBlocked = !ok; // B-3 Phase 2
                     if (ok) reOkList.Add(item.Label); else reBlockedList.Add($"{item.Label}: {msg}");
                 }
             }
@@ -2078,6 +2094,70 @@ namespace OneMoreClick.Views
             }
         }
 
+        // ── B-3 Phase 2: unified per-item registry restore (SysDef + OriDef) ──────────
+        // `wantDelete` = the snapshot recorded this value as ABSENT at first run, so the
+        // only true "restore" of the pre-app/original state is DELETE (not a synthetic
+        // default write). Every write/delete is try/catch + Classified + [VERIFY]; a single
+        // item never aborts the batch. Returns "OK" or "BLOCKED".
+        private string RestoreRegistryValue(CfgItemVm item, object desiredValue, bool wantDelete)
+        {
+            if (wantDelete)
+            {
+                try
+                {
+                    Log($"[RESTORE] {item.Id}: absent in snapshot -> DELETE registry value.");
+                    var (dOk, dMsg) = RegistryHelper.DeleteValue(item.Hive, item.Key, item.ValueName);
+                    if (dOk)
+                    {
+                        var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                        Log($"[VERIFY] {item.Id}: delete OK (actual={actual ?? "null"})");
+                        item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, null) : ComputeIsOn(item, null);
+                        item.IsBlocked = false; item.IsPending = false;
+                        return "OK";
+                    }
+                    var classified = ClassifyWriteFailure(item, dMsg);
+                    Log($"BLOCKED: {item.Label}: {classified}");
+                    item.IsBlocked = true; item.IsPending = false;
+                    return "BLOCKED";
+                }
+                catch (Exception ex)
+                {
+                    var classified = ClassifyWriteFailure(item, ex.Message);
+                    Log($"BLOCKED: {item.Label}: {classified}");
+                    item.IsBlocked = true; item.IsPending = false;
+                    return "BLOCKED";
+                }
+            }
+            try
+            {
+                // ACL-locked WU services + ALL Security/RequiresAclBypass keys must use the
+                // take-ownership bypass path — never a plain write for Defender keys.
+                var (ok, msg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
+                    ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType)
+                    : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType);
+                var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                Log($"[VERIFY] {item.Id}: desired={desiredValue ?? "null"}, actual={actual ?? "null"}");
+                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, desiredValue) : ComputeIsOn(item, desiredValue);
+                if (ok && actual?.ToString() == desiredValue?.ToString())
+                {
+                    item.IsBlocked = false; item.IsPending = false;
+                    return "OK";
+                }
+                var reason = ok ? "verify mismatch" : msg;
+                var classified = ClassifyWriteFailure(item, reason);
+                Log($"BLOCKED: {item.Label}: {classified}");
+                item.IsBlocked = true; item.IsPending = false;
+                return "BLOCKED";
+            }
+            catch (Exception ex)
+            {
+                var classified = ClassifyWriteFailure(item, ex.Message);
+                Log($"BLOCKED: {item.Label}: {classified}");
+                item.IsBlocked = true; item.IsPending = false;
+                return "BLOCKED";
+            }
+        }
+
         private void SysDef_Click(object sender, RoutedEventArgs e)
         {
             if (!IsRunningAsAdministrator())
@@ -2118,6 +2198,8 @@ namespace OneMoreClick.Views
 
             var snapshotKeys = new HashSet<string>(snap.Keys);
             bool sleepRestored = false;
+            var sysRestoreOk = new List<string>();
+            var sysRestoreBlocked = new List<string>();
 
             foreach (var item in _allItems)
             {
@@ -2218,19 +2300,18 @@ namespace OneMoreClick.Views
                 }
 
                 var value = snap[item.Id];
-                if (value == null) continue;
-
-                // WU service keys + ALL Security/RequiresAclBypass keys are ACL-locked
-                // on Win11 → use the take-ownership bypass path (never a plain write
-                // for Defender keys, even in SysDef).
-                var (sOk, sMsg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
-                    ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, value, item.ValueType)
-                    : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, value, item.ValueType);
-                if (!sOk) Log($"[SYSDEF] {item.Id}: {sMsg}");
-                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, value) : ComputeIsOn(item, value);
+                // B-3 Phase 2: value ABSENT at first-run snapshot → restore ABSENT (DELETE);
+                // value PRESENT → write it verbatim (ACL-aware). A failure never aborts.
+                if (RestoreRegistryValue(item, value, wantDelete: value == null) == "OK")
+                    sysRestoreOk.Add(item.Id);
+                else
+                    sysRestoreBlocked.Add(item.Id);
             }
             _hasUacPending = false;
             RenderList();
+            Log($"[SysDef] restore summary — OK ({sysRestoreOk.Count}): {string.Join(", ", sysRestoreOk)}");
+            if (sysRestoreBlocked.Count > 0)
+                Log($"[SysDef] restore summary — BLOCKED ({sysRestoreBlocked.Count}): {string.Join(" | ", sysRestoreBlocked)}");
             Log(">> System Default applied OK.");
         }
 
@@ -2268,6 +2349,12 @@ namespace OneMoreClick.Views
             }
             
             bool sleepRestored = false;
+
+            // B-3 Phase 2: OriDef consults the immutible snapshot to decide delete-vs-write.
+            var snapshotOri = SnapshotManager.Restore() ?? new Dictionary<string, object>();
+            var oriSnapshotKeys = new HashSet<string>(snapshotOri.Keys);
+            var oriRestoreOk = new List<string>();
+            var oriRestoreBlocked = new List<string>();
 
             var uacItem = _allItems.FirstOrDefault(IsUacItem);
             if (uacItem != null) ApplyUacToggle(uacItem, true, showRestartMessage: false);
@@ -2336,22 +2423,25 @@ namespace OneMoreClick.Views
                     Log($">> [ORIDEF] {item.Label}: factory Start = {item.OnValue}");
                     RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, item.OnValue, item.ValueType);
                     item.IsOn = true;
+                    oriRestoreOk.Add(item.Id);
                     continue;
                 }
 
-                if (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
-                {
-                    Log($">> [ORIDEF] {item.Label}: factory reset via ACL bypass");
-                    RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
-                }
+                // B-3 Phase 2: if the snapshot recorded this value ABSENT at first run, the
+                // "original" state is that ABSENCE → DELETE the value the app may have
+                // created (never write a synthetic default). Otherwise write the factory
+                // Microsoft default (existing behavior). ACL-aware + never aborts the batch.
+                bool oriWantDelete = oriSnapshotKeys.Contains(item.Id) && snapshotOri[item.Id] == null;
+                if (RestoreRegistryValue(item, item.DefaultValue, wantDelete: oriWantDelete) == "OK")
+                    oriRestoreOk.Add(item.Id);
                 else
-                {
-                    RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
-                }
-                item.IsOn = false;
+                    oriRestoreBlocked.Add(item.Id);
             }
             _hasUacPending = false;
             RenderList();
+            Log($"[OriDef] restore summary — OK ({oriRestoreOk.Count}): {string.Join(", ", oriRestoreOk)}");
+            if (oriRestoreBlocked.Count > 0)
+                Log($"[OriDef] restore summary — BLOCKED ({oriRestoreBlocked.Count}): {string.Join(" | ", oriRestoreBlocked)}");
             Log(">> Original Default done. All settings reset to Microsoft defaults.");
         }
 
@@ -2478,6 +2568,7 @@ namespace OneMoreClick.Views
                     item.IsPending = true;
                     item.PendingState = isOn;
                     item.IsOn = isOn;
+                    item.IsBlocked = false; // B-3 Phase 2: fresh import queue clears BLOCKED chip
                     _systemPendingStates[item.Id] = isOn;
                     _hasSystemPending = true;
 
