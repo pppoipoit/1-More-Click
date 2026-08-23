@@ -558,6 +558,47 @@ namespace OneMoreClick.Views
             CatExplorer.IsChecked = true;
         }
 
+        // ── UX-1: close guard for pending changes ───────────────────────────
+        // Dirty state is derived live from the deferred queue itself (item.IsPending),
+        // so ANY queue entry point (toggle click, merged row, macro/WU queue via
+        // ComputeMacroStates, import) marks the tab dirty without touching those code
+        // paths. APPLY ALL clears IsPending → the dirty state clears with it.
+        // No pending state is ever persisted to disk; writes happen ONLY on APPLY ALL.
+        public int PendingChangeCount => _allItems?.Count(i => i.IsPending) ?? 0;
+
+        public bool HasPendingChanges => PendingChangeCount > 0;
+
+        /// <summary>
+        /// UX-1: called from MainWindow.Closing when dirty. Shows a 3-choice modal.
+        /// Returns true when it is OK to close the window.
+        /// "Apply now" reuses the existing APPLY ALL handler — single write path,
+        /// no parallel mechanism. Nothing is written for Discard/Cancel.
+        /// </summary>
+        public bool ConfirmClose()
+        {
+            int n = PendingChangeCount;
+            if (n == 0) return true; // not dirty → close silently
+
+            var dlg = new CloseGuardDialog(n) { Owner = Window.GetWindow(this) };
+            dlg.ShowDialog();
+
+            switch (dlg.Choice)
+            {
+                case CloseGuardDialog.CloseGuardChoice.ApplyNow:
+                    Log("[CLOSE-GUARD] Apply now");
+                    ApplyAll_Click(this, new RoutedEventArgs()); // existing APPLY ALL handler
+                    return true;                                 // writes done → close
+
+                case CloseGuardDialog.CloseGuardChoice.Discard:
+                    Log("[CLOSE-GUARD] Discard");
+                    return true; // close without writing anything
+
+                default:
+                    Log("[CLOSE-GUARD] Cancel");
+                    return false; // abort close, pending queue intact
+            }
+        }
+
         private bool IsRunningAsAdministrator()
         {
             try
@@ -2737,5 +2778,58 @@ namespace OneMoreClick.Views
             LogScroll.ScrollToBottom();
         }
 
+    }
+
+    // ── UX-1: modal 3-choice close-guard dialog (code-only Window, no XAML) ──
+    internal class CloseGuardDialog : Window
+    {
+        public enum CloseGuardChoice { Cancel, ApplyNow, Discard }
+
+        public CloseGuardChoice Choice { get; private set; } = CloseGuardChoice.Cancel;
+
+        public CloseGuardDialog(int pendingCount)
+        {
+            Title = "Unapplied Changes";
+            Width = 460;
+            SizeToContent = SizeToContent.Height;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            Background = SystemColors.ControlBrush;
+
+            var message = new TextBlock
+            {
+                Text = $"You have {pendingCount} pending changes not applied.",
+                Margin = new Thickness(24, 24, 24, 16),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 14,
+                Foreground = SystemColors.ControlTextBrush
+            };
+
+            var applyBtn   = new Button { Content = "Apply now", MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+            var discardBtn = new Button { Content = "Discard",   MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+            var cancelBtn  = new Button { Content = "Cancel",    MinWidth = 96, Padding = new Thickness(8, 4, 8, 4) };
+
+            applyBtn.Click   += (s, e) => { Choice = CloseGuardChoice.ApplyNow; Close(); };
+            discardBtn.Click += (s, e) => { Choice = CloseGuardChoice.Discard;  Close(); };
+            cancelBtn.Click  += (s, e) => { Choice = CloseGuardChoice.Cancel;   Close(); };
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(24, 0, 24, 20)
+            };
+            buttons.Children.Add(applyBtn);
+            buttons.Children.Add(discardBtn);
+            buttons.Children.Add(cancelBtn);
+
+            var root = new StackPanel();
+            root.Children.Add(message);
+            root.Children.Add(buttons);
+            Content = root;
+
+            // Chrome X / Esc keeps the default Choice = Cancel → aborts the close.
+        }
     }
 }

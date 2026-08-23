@@ -1,5 +1,34 @@
 # CHANGELOG — 1MoreClick
 
+### [1.3.0] (UX — close guard for pending changes) - 2026-08-23 (BUILD OK)
+
+- **Feature (UX-1):** closing the window with unapplied deferred-queue items now asks
+  before discarding, instead of silently losing the pending queue.
+  - Dirty state is derived live from the deferred queue itself (`item.IsPending` over
+    `_allItems`), so EVERY queue entry point (row toggle, merged row, WU macro queue via
+    `ComputeMacroStates`, import) marks the tab dirty with zero changes to those paths.
+    APPLY ALL clears `IsPending` → dirty state clears with it. No pending state is
+    persisted to disk.
+  - `MainWindow.Closing` → `BackgroundCfgTab.ConfirmClose()`:
+    - not dirty → silent close (unchanged behavior);
+    - dirty → modal 3-choice dialog, text `You have N pending changes not applied.`:
+      - **Apply now** → logs `[CLOSE-GUARD] Apply now`, runs the existing `ApplyAll_Click`
+        handler (single write path — no parallel mechanism), then closes;
+      - **Discard** → logs `[CLOSE-GUARD] Discard`, closes without writing anything;
+      - **Cancel** (button / Esc / title-bar X) → logs `[CLOSE-GUARD] Cancel`,
+        close aborted, pending queue intact.
+  - Dialog is a code-only `Window` (`CloseGuardDialog`, same file — no csproj change).
+- **Guardrails:** apply loop / render / lock / revmap untouched; writes still only on
+  APPLY ALL; snapshot.json semantics unchanged; regression surface limited to
+  `MainWindow.xaml.cs` (Closing subscription) + additive members in
+  `Views/BackgroundCfgTab.xaml.cs`.
+- **Files:** `MainWindow.xaml.cs`, `Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  (1.3.0 / build 16). Build: clean `dotnet build --no-incremental` → 0 errors
+  (4 pre-existing CS0414 warnings). Deployed to Portable/ + OUTPUT_READY/Portable/
+  (exe 238,080 bytes each, `fc /b` no differences; version.json copied to both).
+- **Runtime note:** interactive Cancel/Discard/Apply-now round-trip requires an elevated
+  Windows session; verified at build + deploy level here.
+
 ### [1.2.8] (BUG FIX — reverse-mapping debug proof + TP message classification per spec) - 2026-08-22 (BUILD OK)
 
 - **Bug 1 — reverse mapping: owner log shows all 8 WU false but DeadEnd=False:**

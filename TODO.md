@@ -1,6 +1,16 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-22
+> Last Updated: 2026-08-23
+
+- [x] UX-1 — close guard for pending changes — v1.3.0
+  - [x] Dirty state derived live from deferred queue (item.IsPending) — covers toggle/merged-row/WU-macro/import entry points without touching them
+  - [x] MainWindow.Closing guard: not dirty → silent close; dirty → 3-choice modal "You have N pending changes not applied."
+  - [x] Apply now → [CLOSE-GUARD] Apply now → existing APPLY ALL handler → writes → close
+  - [x] Discard → [CLOSE-GUARD] Discard → close without writing
+  - [x] Cancel (button/Esc/X) → [CLOSE-GUARD] Cancel → close aborted, pending intact
+  - [x] Apply loop / render / lock / revmap untouched; writes only on APPLY ALL; no pending persistence to disk
+  - [x] Build 0 errors (clean rebuild); deployed to Portable/ + OUTPUT_READY/Portable/ (identical bytes, v1.3.0 b16)
+  - [ ] Owner retest: queue toggles → X → Cancel keeps app open + PENDING intact; Discard closes silently (no registry write); Apply now writes then closes; no-pending close is silent
 
 - [x] BUG FIX — reverse-mapping debug proof + TP message classification — v1.2.8
   - [x] [DEBUG-REVMAP] before/after logs in ReverseMapMacroState (allLoaded/allOff/allOn → Result Paradise7/DeadEnd/P7ext/DEext)

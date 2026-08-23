@@ -28,6 +28,9 @@ namespace OneMoreClick
             LoadBuildInfo();
             
             ShowTab(0);   // เริ่มที่ Startup
+
+            // UX-1: guard unapplied pending changes on window close
+            Closing += MainWindow_Closing;
         }
 
         private void LoadBuildInfo()
@@ -111,5 +114,16 @@ namespace OneMoreClick
 
         private void DarkMode_Click(object sender, RoutedEventArgs e)
             => ThemeManager.ToggleDarkMode();
+
+        // ── UX-1: close guard for pending changes ──────────────────────────
+        private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            // Tab 3 never opened → nothing can be pending → silent close.
+            if (_tabCfg == null || !_tabCfg.HasPendingChanges) return;
+
+            // Dirty → 3-choice modal. Cancel aborts the close (pending intact).
+            if (!_tabCfg.ConfirmClose())
+                e.Cancel = true;
+        }
     }
 }
