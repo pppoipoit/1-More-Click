@@ -314,6 +314,65 @@ namespace OneMoreClick.Models
                 Label="SmartScreen",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer",
                 ValueName="SmartScreenEnabled", ValueType="STRING", CfgValue="Warn", DefaultValue="Off", OnValue="Warn", MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            // ── B-3 PHASE 3 — Windows Security full catalog ────────────────────────
+            // Convention identical to the rest of the security category:
+            //   ON  = feature ENABLED  (write OnValue)
+            //   OFF = feature DISABLED (write DefaultValue)
+            //   MissingMeansOn=true where factory/absent policy = feature enabled.
+            // Values verified against Microsoft Learn (see docs/headshot_reference.md §7):
+            //   - DisableRealtimeMonitoring lives under Policies\...\Windows Defender\
+            //     Real-Time Protection (NOT the non-policies key) — corrected from task spec.
+            //   - SpynetReporting: 0=off, 1=basic MAPS, 2=advanced MAPS → ON writes 2 (fixed).
+            //   - SubmitSamplesConsent: 1=send safe samples automatically (default), 2=never send.
+            //   - PUAProtection: 0=off, 1=block, 2=audit → ON=1 / OFF=0.
+            //   - Edge SmartScreenEnabled is REG_SZ "1"/"0".
+            new RegistryEntry { Id="sec_rtp", Category="security",
+                Label="Real-Time Protection (RTP)",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection",
+                ValueName="DisableRealtimeMonitoring", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_devdrive", Category="security",
+                Label="Dev Drive Performance Mode (requires OS UI — not registry-controllable)",
+                Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\FileSystem",
+                ValueName="(none)", ValueType="DWORD", CfgValue=0, DefaultValue=0, OnValue=0, MissingMeansOn=false,
+                SupportedOS=new string[0] },   // empty = grayed on every OS target (research result, see docs §7)
+            new RegistryEntry { Id="sec_cloudprot", Category="security",
+                Label="Cloud-Delivered Protection (MAPS)",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet",
+                ValueName="SpynetReporting", ValueType="DWORD", CfgValue=2, DefaultValue=0, OnValue=2, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_samplesubmit", Category="security",
+                Label="Sample Submission",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet",
+                ValueName="SubmitSamplesConsent", ValueType="DWORD", CfgValue=1, DefaultValue=2, OnValue=1, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_ss_defender", Category="security",
+                Label="SmartScreen — System Policy (EnableSmartScreen)",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows\System",
+                ValueName="EnableSmartScreen", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_ss_edge", Category="security",
+                Label="SmartScreen — Microsoft Edge",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Edge",
+                ValueName="SmartScreenEnabled", ValueType="STRING", CfgValue="1", DefaultValue="0", OnValue="1", MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_ss_store", Category="security",
+                Label="SmartScreen — Windows Store Apps",
+                Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost",
+                ValueName="EnableWebContentEvaluation", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_pua", Category="security",
+                Label="PUA Protection",
+                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender",
+                ValueName="PUAProtection", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            new RegistryEntry { Id="sec_exclusion", Category="security",
+                Label="Defender Exclusions (all ready Fixed/Removable drives)",
+                Hive=null, Key=null, ValueName=null, ValueType=null,
+                IsCmdType=true,
+                Command="(applied per-drive via Add-MpPreference at APPLY ALL)",
+                ReverseCmd="(removes ONLY the drives this app added — see exclusions_added.json)",
                 SupportedOS=new[]{"win10","win11"} }
         };
     }

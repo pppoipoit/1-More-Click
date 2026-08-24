@@ -1,5 +1,45 @@
 # CHANGELOG — 1MoreClick
 
+### [1.4.0] (B-3 Phase 3 — Windows Security full catalog + truthful hardening) - 2026-08-24 (BUILD OK)
+
+- **New security catalog items (RegistryCatalog.cs, category `security`):**
+  `sec_rtp`, `sec_devdrive` (gated/grayed — not registry-controllable, research result),
+  `sec_cloudprot` (SpynetReporting), `sec_samplesubmit` (SubmitSamplesConsent),
+  `sec_ss_defender` (EnableSmartScreen policy), `sec_ss_edge` (Edge SmartScreenEnabled),
+  `sec_ss_store` (AppHost EnableWebContentEvaluation), `sec_pua` (PUAProtection),
+  `sec_exclusion` (command-type). Values verified against Microsoft Learn; corrections
+  marked **(fixed)** in docs/headshot_reference.md §7:
+  RTP path corrected to `Policies\...\Real-Time Protection`; MAPS ON=`2` (advanced);
+  SubmitSamplesConsent 1=auto-safe / 2=never.
+- **APPLY ALL security ordering:** tamper_off → win_defender → rtp → rest
+  (`[ORDER] security batch sequenced: tamper first.`); per-item `[VERIFY]` + OK/BLOCKED summaries;
+  single failure never aborts the batch. Writes only via existing
+  `WriteValueWithAclBypass` + `ClassifyWriteFailure` paths.
+- **RTP durability (truthful):** after OFF write wait 3s and re-read; reverted by self-defense
+  → BLOCKED "RTP self-defense reverted the change. Requires Tamper Protection OFF first."
+  No fake OK, no background watcher.
+- **A1 Defender master lock:** `win_defender` OFF queues all security sub-items OFF and locks/grays
+  them (extreme-mode render path); ON unlocks preserving sub states; permanent disable detected on
+  load renders locked. Sub writes are real; blocked writes show BLOCKED chip.
+- **A2 Runtime verification:** after disable write, check MsMpEng process / WinDefend service;
+  engine alive → BLOCKED "Defender engine still active (MsMpEng running). Registry disable ignored
+  on this build. TP must be OFF; reboot may be required." Log `[VERIFY-RUNTIME] win_defender: process=<alive/dead>`.
+- **Exclusion item:** ON = Add-MpPreference per ready Fixed/Removable drive (DriveInfo),
+  list saved to `exclusions_added.json`; OFF = Remove-MpPreference ONLY those saved paths,
+  file cleared. User-manual exclusions never touched. Failures → ClassifyWriteFailure + BLOCKED chip.
+- **Hardening H1–H4:**
+  - H1 OriDef SystemRestore: per-drive enable with individual try/catch; failed drives counted in BLOCKED summary.
+  - H2 UAC OriDef log matches written values (`ConsentPromptBehaviorAdmin=5` → "UAC restored to default (enabled)"); never prints "Never notify" when writing defaults.
+  - H3 `[DEBUG-TP]` now logs `Reason=elevated+access-denied|tp-registry-active` instead of the raw TPactive field.
+  - H4 OriDef/SysDef per-item snapshot-path logs: `[RESTORE] <id>: present in snapshot -> write <v>` / `absent -> DELETE value`.
+- **Docs:** docs/headshot_reference.md §7 added (full Phase 3 table + corrections + A4 note:
+  DisableAntiSpyware deprecated/ignored on modern Win10/11 client; Smart App Control is a separate
+  system not controlled by this app — informational only).
+- **Files:** `Models/RegistryCatalog.cs`, `Models/CfgItemVm.cs`, `Views/BackgroundCfgTab.xaml(.cs)`,
+  `docs/headshot_reference.md`.
+- Build: **0 errors** (6 pre-existing CS0414 warnings). Deployed Portable/ +
+  OUTPUT_READY/Portable/. version.json → 1.4.0 / build 17.
+
 ### [1.3.0] (B-3 Phase 2 — Security bulk coverage + OriDef Delete semantics) - 2026-08-23 (BUILD OK)
 
 - **Security bulk coverage (SysDef / Original Default / Export / Import):**

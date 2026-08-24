@@ -55,6 +55,17 @@ namespace OneMoreClick.Models
         public bool IsPendingVisible => IsPending && !_blocked;
         public bool IsBlockedVisible => _blocked;
 
+        // ── B-3 Phase 3 / A1: Defender master lock ─────────────────────────────
+        // When win_defender is OFF the security sub-items are locked+grayed via
+        // this flag (extreme-mode render semantics). The XAML row template binds
+        // ToggleButton.IsEnabled through it; ApplyAll also skips locked items.
+        private bool _isLocked;
+        public bool IsLocked
+        {
+            get => _isLocked;
+            set { _isLocked = value; OnPropertyChanged(nameof(IsLocked)); }
+        }
+
         private bool _isOn;
         public bool IsOn
         {

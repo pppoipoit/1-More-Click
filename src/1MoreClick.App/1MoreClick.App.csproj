@@ -46,6 +46,7 @@
     <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />
   </Target>
   <ItemGroup>
+    <Reference Include="System.ServiceProcess" />
     <ProjectReference Include="..\OneMoreClick.Core\OneMoreClick.Core.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

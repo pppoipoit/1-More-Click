@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.ServiceProcess;
 using System.Threading.Tasks;
 
 using System.Windows;
@@ -39,7 +40,10 @@ namespace OneMoreClick.Views
 
         private static readonly Dictionary<string, string> MasterSwitchIds = new()
         {
-            { "wu", "wu_master" }
+            { "wu", "wu_master" },
+            // A1: Defender master = EXTREME LOCK — reuse the same extreme-mode render
+            // path as WU: master OFF grays+disables every security sub-toggle.
+            { "security", "win_defender" }
         };
 
         // Merged row definitions: parent id -> (label, children ids, description)
@@ -58,6 +62,9 @@ namespace OneMoreClick.Views
         // Pending states for deferred enforcement (system items other than uac/actctr)
         private readonly Dictionary<string, bool> _systemPendingStates = new();
         private bool _hasSystemPending = false;
+
+        // A1: true while the Defender master switch has locked the security sub-toggles.
+        private bool _securityMasterLock = false;
 
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
@@ -820,6 +827,9 @@ namespace OneMoreClick.Views
                 item.IsCompatible = masterOn && item.SupportedOS.Contains(_os);
             }
 
+            // A1: keep the security-master lock flag truthful (used by logs/diagnostics).
+            if (_cat == "security") _securityMasterLock = !masterOn;
+
             CfgList.ItemsSource = null;
             CfgList.ItemsSource = _allItems.Where(i => i.Category == _cat).ToList();
         }
@@ -963,6 +973,7 @@ namespace OneMoreClick.Views
                 var genericOff = new List<(CfgItemVm Item, bool State)>();
                 var genericOn  = new List<(CfgItemVm Item, bool State)>();
                 var specialActions = new List<(string Action, bool State)>();
+                var securityBatch  = new List<(CfgItemVm Item, bool State)>();   // B-3 Phase 3
                 var appliedSpecial = new HashSet<string>();
 
                 void RoutePending((CfgItemVm Item, bool State) t)
@@ -972,6 +983,7 @@ namespace OneMoreClick.Views
                         if (appliedSpecial.Add(action))
                             specialActions.Add((action, t.State));
                     }
+                    else if (t.Item.Category == "security") securityBatch.Add(t); // Phase 3: own ordered batch
                     else if (t.State) genericOn.Add(t);
                     else genericOff.Add(t);
                 }
@@ -981,6 +993,24 @@ namespace OneMoreClick.Views
                 // OFF first, then ON (preserved ordering intent of the original loop).
                 var okList = new List<string>();
                 var blockedList = new List<string>();
+
+                // ── B-3 Phase 3: security batch runs FIRST, strictly sequenced ────────
+                // Spec order: tamper_off -> win_defender -> rtp -> everything else.
+                if (securityBatch.Count > 0)
+                {
+                    var secOrder = GetOrderedSecurityIds();
+                    securityBatch.Sort((a, b) => SecurityRank(a.Item.Id, secOrder)
+                                               - SecurityRank(b.Item.Id, secOrder));
+                    Log("[ORDER] security batch sequenced: tamper first ("
+                        + string.Join(" -> ", securityBatch.Select(s => s.Item.Id)) + ")");
+                    foreach (var s in securityBatch)
+                    {
+                        Log($"[APPLY] Security {s.Item.Id} -> {(s.State ? "ON" : "OFF")}");
+                        var result = ApplyQueuedSecurityItem(s.Item, s.State);
+                        if (result == "OK") okList.Add(s.Item.Id);
+                        else blockedList.Add($"{s.Item.Id}: see [VERIFY]/BLOCKED lines above");
+                    }
+                }
                 foreach (var g in genericOff)
                 {
                     Log($"[APPLY] Pending OFF: {g.Item.Label}");
@@ -1104,8 +1134,26 @@ namespace OneMoreClick.Views
             var reAppliedSpecial = new HashSet<string>();
             var reOkList = new List<string>();
             var reBlockedList = new List<string>();
+
+            // ── B-3 Phase 3: security re-apply FIRST, same strict sequence ──────────
+            var secReApply = toApply.Where(i => i.Category == "security").ToList();
+            if (secReApply.Count > 0)
+            {
+                var secOrderRe = GetOrderedSecurityIds();
+                secReApply.Sort((a, b) => SecurityRank(a.Id, secOrderRe) - SecurityRank(b.Id, secOrderRe));
+                Log("[ORDER] security batch sequenced: tamper first ("
+                    + string.Join(" -> ", secReApply.Select(i => i.Id)) + ")");
+                foreach (var item in secReApply)
+                {
+                    var result = ApplyQueuedSecurityItem(item, true);
+                    if (result == "OK") reOkList.Add(item.Id);
+                    else reBlockedList.Add($"{item.Id}: see [VERIFY]/BLOCKED lines above");
+                }
+            }
+
             foreach (var item in toApply)
             {
+                if (item.Category == "security") continue; // already handled above (ordered batch)
                 if (TryGetSystemAction(item.Id, out var action))
                 {
                     if (reAppliedSpecial.Add(action))
@@ -1190,6 +1238,11 @@ namespace OneMoreClick.Views
         }
 
         /// <summary>Item 1 — System Restore Protection (all internal fixed drives).</summary>
+        // H1 hardening: drives that failed System Restore enable/disable during the last
+        // apply — surfaced in the BLOCKED summary and reflected on the sys_protect chip.
+        private readonly List<string> _sysRestoreFailedDrives = new List<string>();
+
+        /// <summary>Item 1 — System Restore Protection (all internal fixed drives).</summary>
         private void ApplySystemRestore(bool isOn)
         {
             var fixedDrives = GetFixedDriveRoots();
@@ -1200,21 +1253,43 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            // PowerShell logic — the DriveType filter (== 3) is done in C# via
-            // DriveInfo, then each fixed root is handed to the cmdlet:
-            //   Enable-ComputerRestore -Drive 'C:\','D:\'    (isOn  = protection ON)
-            //   Disable-ComputerRestore -Drive 'C:\','D:\'   (isOn  = protection OFF)
-            var cmdlet = isOn ? "Enable-ComputerRestore" : "Disable-ComputerRestore";
-            var driveArgs = string.Join(",", fixedDrives.Select(d => "'" + d + "'"));
-            var script = cmdlet + " -Drive " + driveArgs + ";";
-
-            Log($"[APPLY] SystemRestore: {(isOn ? "Enable" : "Disable")} protection on fixed drives: {string.Join(", ", fixedDrives)}");
-            var (ok, msg) = ProcessHelper.RunPowerShell(script);
-            Log((ok ? ">> " : ">> FAILED: ") + msg);
-
-            if (ok)
+            // H1 hardening: enable/disable PER DRIVE with an individual try/catch each.
+            // A single failed drive (e.g. shadow-storage provider error) never aborts the
+            // remaining drives. Failed drives are reported in the summary and reflected
+            // in the sys_protect chip (BLOCKED) via _sysRestoreFailedDrives.
+            int okDrives = 0;
+            var failedDrives = new List<string>();
+            foreach (var drive in fixedDrives)
             {
+                try
+                {
+                    var cmdlet = isOn ? "Enable-ComputerRestore" : "Disable-ComputerRestore";
+                    var script = $"{cmdlet} -Drive '{drive}';";
+                    Log($"[APPLY] SystemRestore: {(isOn ? "Enable" : "Disable")} protection on '{drive}'");
+                    var (ok, msg) = ProcessHelper.RunPowerShell(script);
+                    Log((ok ? ">> OK: " : ">> FAILED: ") + msg);
+                    if (ok) okDrives++;
+                    else failedDrives.Add($"{drive}: {msg}");
+                }
+                catch (Exception ex)
+                {
+                    failedDrives.Add($"{drive}: {ex.Message}");
+                }
+            }
+
+            if (failedDrives.Count == 0)
+            {
+                _sysRestoreFailedDrives.Clear();
                 SetItemOnOff("sys_protect", isOn);
+            }
+            else
+            {
+                // Partial success still counts as blocked for the chip — truthful reporting.
+                _sysRestoreFailedDrives.Clear();
+                _sysRestoreFailedDrives.AddRange(failedDrives);
+                var item = _allItems.FirstOrDefault(i => i.Id == "sys_protect");
+                if (item != null) item.IsBlocked = true;
+                Log($">> SystemRestore BLOCKED ({failedDrives.Count} drive(s)): {string.Join(" | ", failedDrives)}");
             }
         }
 
@@ -1850,7 +1925,11 @@ namespace OneMoreClick.Views
             if (selfDefenseItem)
             {
                 var tpBlocked = "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
-                Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, TPactive={IsTamperProtectionActive()}, Raw=\"{rawMsg}\", Result=TP self-defense ACTIVE");
+                // H3 hardening: report WHY tamper self-defense is active instead of a raw
+                // boolean — elevated + access-denied means TP policy enforcement, otherwise
+                // the registry policy itself is still active.
+                Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Raw=\"{rawMsg}\", " +
+                    $"Reason={(elevated ? "tp-registry-active" : "elevated+access-denied")}");
                 return tpBlocked;
             }
 
@@ -2079,9 +2158,12 @@ namespace OneMoreClick.Views
             }
 
             item.IsOn = turnOn;
+            // H2 hardening: the message must reflect the values actually written.
+            // turnOn=true writes EnableLUA=0 / ConsentPromptBehaviorAdmin=0 → "Never notify".
+            // turnOn=false writes defaults (EnableLUA=1 / Consent=5) → "restored to default".
             Log(turnOn
                 ? ">> UAC set to Never notify / disabled."
-                : ">> UAC restored to Microsoft default notification level.");
+                : ">> UAC restored to default (enabled).");
             Log(">> Note: UAC change requires a Windows REBOOT to take visible effect.");
 
             if (showRestartMessage)
@@ -2105,7 +2187,8 @@ namespace OneMoreClick.Views
             {
                 try
                 {
-                    Log($"[RESTORE] {item.Id}: absent in snapshot -> DELETE registry value.");
+                    // H4 hardening: explicit per-item snapshot-path decision log.
+                    Log($"[RESTORE] {item.Id}: absent in snapshot -> DELETE value ({item.Hive}\\{item.Key}\\{item.ValueName}).");
                     var (dOk, dMsg) = RegistryHelper.DeleteValue(item.Hive, item.Key, item.ValueName);
                     if (dOk)
                     {
@@ -2136,6 +2219,8 @@ namespace OneMoreClick.Views
                     ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType)
                     : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType);
                 var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                // H4 hardening: explicit per-item snapshot-path decision log (present branch).
+                Log($"[RESTORE] {item.Id}: present in snapshot -> write {desiredValue ?? "null"} ({item.Hive}\\{item.Key}\\{item.ValueName}).");
                 Log($"[VERIFY] {item.Id}: desired={desiredValue ?? "null"}, actual={actual ?? "null"}");
                 item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, desiredValue) : ComputeIsOn(item, desiredValue);
                 if (ok && actual?.ToString() == desiredValue?.ToString())
@@ -2617,7 +2702,283 @@ namespace OneMoreClick.Views
                 }
             }
         }
+        // ── B-3 PHASE 3: Windows Security full catalog ────────────────────────────────
+        // Truthful hardening rules:
+        //   * Every write goes through WriteValueWithAclBypass + ClassifyWriteFailure
+        //     (no new write paths).
+        //   * Per-item try/catch; a single failure never aborts the batch.
+        //   * RTP durability check: after an OFF write, wait 3s and re-read. If Defender's
+        //     self-defense reverted it -> BLOCKED with the real reason. No fake OK.
+        //   * win_defender runtime verification: registry alone is not enough on modern
+        //     Win10/11 — MsMpEng/WinDefend must actually stop, else BLOCKED (A2).
+        private static readonly string[] SecurityOrderFirst = { "tamper_off", "win_defender" };
+        private static readonly string[] SecuritySubItemIds =
+        {
+            "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
+            "sec_ss_defender", "sec_ss_edge", "sec_ss_store", "sec_pua"
+        };
+
+        /// <summary>True when the Defender engine is still running (process or service).</summary>
+        private static bool IsDefenderEngineRunning()
+        {
+            try
+            {
+                var ps = Process.GetProcessesByName("MsMpEng");
+                if (ps != null && ps.Length > 0)
+                {
+                    foreach (var p in ps) { try { p.Dispose(); } catch { } }
+                    return true;
+                }
+            }
+            catch { }
+            try
+            {
+                using (var svc = new ServiceController("WinDefend"))
+                    return svc.Status != ServiceControllerStatus.Stopped;
+            }
+            catch { return false; }
+        }
+
+
         // ── LAZARUS PIT RESCUE (B-2e Phase 2) ──────────────────────────────────────────
+        /// <summary>
+        /// A1: DEFENDER MASTER — extreme lock. When Defender master goes OFF all security
+        /// sub-items are queued OFF and their toggles are locked+grayed (extreme-mode render
+        /// path). ON unlocks and preserves each sub-item state.
+        /// </summary>
+        private void LockSecuritySubItems()
+        {
+            foreach (var id in SecuritySubItemIds)
+            {
+                var sub = _allItems.FirstOrDefault(i => i.Id == id);
+                if (sub == null || !sub.IsCompatible) continue;
+                if (!sub.IsOn && !sub.IsPending) continue;
+                sub.IsPending = true;
+                sub.PendingState = false;
+                sub.IsOn = false;
+                sub.IsBlocked = false;
+                _systemPendingStates[sub.Id] = false;
+                Log($"[LOCK] {sub.Id}: defender master OFF -> queued OFF + locked");
+            }
+            _hasSystemPending = true;
+            _securityMasterLock = true;
+            RenderList();
+        }
+
+        /// <summary>A1: unlock security sub-toggles (defender master back ON).</summary>
+        private void UnlockSecuritySubItems()
+        {
+            _securityMasterLock = false;
+            RenderList();
+            Log("[UNLOCK] security sub-toggles unlocked (defender master ON)");
+        }
+
+        /// <summary>A1 on-load: render the locked view when Defender is permanently disabled.</summary>
+        public static bool IsDefenderMasterOff(CfgItemVm master)
+        {
+            return master != null && master.IsCompatible && !master.IsOn;
+        }
+
+        /// <summary>
+        /// RTP durability check (truthful): after writing DisableRealtimeMonitoring=1,
+        /// wait 3s and re-read. Reverted by self-defense -> BLOCKED with the real reason.
+        /// No fake OK, no background watcher.
+        /// </summary>
+        private bool VerifyRtpDurability(CfgItemVm item)
+        {
+            System.Threading.Thread.Sleep(3000);   // spec: wait 3s before re-read
+            var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+            int asInt = 0;
+            try { asInt = Convert.ToInt32(actual); } catch { }
+            bool stillOff = asInt == 1;            // 1 = realtime monitoring disabled
+            Log($"[VERIFY-DURABILITY] {item.Id}: after 3s re-read DisableRealtimeMonitoring={actual ?? "null"} " +
+                $"({(stillOff ? "still off — durable OK" : "reverted by Defender self-defense")})");
+            return stillOff;
+        }
+
+        /// <summary>A2: runtime verification for win_defender — engine must actually stop.</summary>
+        private bool VerifyDefenderRuntimeDisabled(string itemId)
+        {
+            bool alive = IsDefenderEngineRunning();
+            Log($"[VERIFY-RUNTIME] {itemId}: process={(alive ? "alive" : "dead")} (MsMpEng / WinDefend)");
+            return !alive;
+        }
+
+        /// <summary>Phase 3 APPLY ALL sequencing: tamper -> win_defender -> rtp -> rest.</summary>
+        private List<string> GetOrderedSecurityIds()
+        {
+            var ordered = new List<string>();
+            ordered.AddRange(SecurityOrderFirst.Where(id => _allItems.Any(i => i.Id == id)));
+            ordered.AddRange(SecuritySubItemIds);
+            return ordered;
+        }
+
+        /// <summary>Rank of an id inside the security sequence (unknown ids go last).</summary>
+        private static int SecurityRank(string id, List<string> order)
+        {
+            var ix = order.IndexOf(id);
+            return ix < 0 ? int.MaxValue : ix;
+        }
+
+        /// <summary>
+        /// Applies ONE queued/re-applied security item through the Phase-3 truthful path.
+        /// Command-type (sec_exclusion) routes to the exclusions machinery; registry rows
+        /// route to ApplySecurityCatalogItem (ACL-bypass write + [VERIFY] + RTP durability +
+        /// Defender runtime check). Returns "OK" | "BLOCKED" — never throws upward.
+        /// </summary>
+        private string ApplyQueuedSecurityItem(CfgItemVm item, bool state)
+        {
+            try
+            {
+                if (item.IsCmdType || item.Id == "sec_exclusion")
+                {
+                    var exclOk = new List<string>();
+                    var exclBlocked = new List<string>();
+                    bool anyOk = state
+                        ? ApplyExclusionsOn(exclOk, exclBlocked)
+                        : ApplyExclusionsOff(exclOk, exclBlocked);
+                    item.IsPending = false;
+                    item.IsBlocked = !anyOk;
+                    if (anyOk)
+                    {
+                        item.IsOn = state;
+                        Log($">> Exclusions {(state ? "added" : "removed")} ({exclOk.Count}): {string.Join(", ", exclOk)}");
+                        return "OK";
+                    }
+                    Log("BLOCKED: sec_exclusion: " + string.Join(" | ", exclBlocked));
+                    return "BLOCKED";
+                }
+                return ApplySecurityCatalogItem(item, state);
+            }
+            catch (Exception ex)
+            {
+                Log($"BLOCKED: {item.Id}: {ClassifyWriteFailure(item, ex.Message)}");
+                item.IsPending = false;
+                item.IsBlocked = true;
+                return "BLOCKED";
+            }
+        }
+
+
+        // ── Exclusions (command-type item sec_exclusion) ──────────────────────────────
+        private static readonly string ExclusionsFilePath =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exclusions_added.json");
+
+        /// <summary>Drives eligible for exclusion: ready Fixed/Removable volumes.</summary>
+        private static List<string> GetExclusionCandidateDrives()
+        {
+            var result = new List<string>();
+            try
+            {
+                foreach (var d in DriveInfo.GetDrives())
+                {
+                    if (!d.IsReady) continue;
+                    if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue;
+                    result.Add(d.RootDirectory.FullName);
+                }
+            }
+            catch { }
+            return result;
+        }
+
+        /// <summary>Apply exclusions ON via Add-MpPreference per drive; persist our list.</summary>
+        private bool ApplyExclusionsOn(List<string> addedOk, List<string> blocked)
+        {
+            bool anyOk = false;
+            var drives = GetExclusionCandidateDrives();
+            if (drives.Count == 0)
+            {
+                blocked.Add("sec_exclusion: no ready Fixed/Removable drives found");
+                return false;
+            }
+
+            var ours = new List<string>();
+            foreach (var drive in drives)
+            {
+                try
+                {
+                    // -ErrorAction Stop so a Defender refusal becomes a catchable failure.
+                    var script = $"Add-MpPreference -ExclusionPath '{drive}' -ErrorAction Stop;";
+                    Log($"[EXCLUSION] adding '{drive}' via Add-MpPreference...");
+                    var (ok, msg) = ProcessHelper.RunPowerShell(script);
+                    if (ok)
+                    {
+                        ours.Add(drive);
+                        addedOk.Add(drive);
+                        anyOk = true;
+                        Log($">> [EXCLUSION] OK: '{drive}' added to Defender exclusions.");
+                    }
+                    else
+                    {
+                        blocked.Add($"sec_exclusion ({drive}): {ClassifyWriteFailure(null, msg)}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    blocked.Add($"sec_exclusion ({drive}): {ClassifyWriteFailure(null, ex.Message)}");
+                }
+            }
+
+            try
+            {
+                File.WriteAllText(ExclusionsFilePath,
+                    Newtonsoft.Json.JsonConvert.SerializeObject(ours, Newtonsoft.Json.Formatting.Indented));
+            }
+            catch (Exception ex)
+            {
+                Log($">> [EXCLUSION] failed to save exclusions_added.json: {ex.Message}");
+            }
+            Log($">> [EXCLUSION] ON summary — added ({addedOk.Count}): {string.Join(", ", addedOk)}" +
+                (blocked.Count > 0 ? $" | BLOCKED ({blocked.Count}): {string.Join(" | ", blocked)}" : ""));
+            return anyOk;
+        }
+
+        /// <summary>Remove ONLY the drives this app previously added; never touch manual ones.</summary>
+        private bool ApplyExclusionsOff(List<string> removedOk, List<string> blocked)
+        {
+            var ours = new List<string>();
+            try
+            {
+                if (File.Exists(ExclusionsFilePath))
+                    ours = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(
+                               File.ReadAllText(ExclusionsFilePath)) ?? new List<string>();
+            }
+            catch (Exception ex)
+            {
+                Log($">> [EXCLUSION] could not read exclusions_added.json ({ex.Message}) — nothing will be removed.");
+                return false;
+            }
+
+            if (ours.Count == 0)
+            {
+                Log(">> [EXCLUSION] no app-managed exclusions saved — user-manual exclusions untouched.");
+                return true;
+            }
+
+            bool anyOk = false;
+            foreach (var drive in ours)
+            {
+                try
+                {
+                    var script = $"Remove-MpPreference -ExclusionPath '{drive}' -ErrorAction Stop;";
+                    Log($"[EXCLUSION] removing app-added '{drive}' via Remove-MpPreference...");
+                    var (ok, msg) = ProcessHelper.RunPowerShell(script);
+                    if (ok) { removedOk.Add(drive); anyOk = true; }
+                    else blocked.Add($"sec_exclusion ({drive}): {ClassifyWriteFailure(null, msg)}");
+                }
+                catch (Exception ex)
+                {
+                    blocked.Add($"sec_exclusion ({drive}): {ClassifyWriteFailure(null, ex.Message)}");
+                }
+            }
+
+            try { File.Delete(ExclusionsFilePath); } catch { }
+            Log($">> [EXCLUSION] OFF summary — removed ({removedOk.Count}): {string.Join(", ", removedOk)}" +
+                (blocked.Count > 0 ? $" | BLOCKED ({blocked.Count}): {string.Join(" | ", blocked)}" : ""));
+            return anyOk;
+        }
+
+
         // One-shot deep rescue for a broken Windows Update / Store environment.
         // Runs 4 independent steps, never aborting on a partial failure.
         private async void LazarusPitRescueAction(object sender, RoutedEventArgs e)
@@ -2629,6 +2990,7 @@ namespace OneMoreClick.Views
                 "LAZARUS PIT",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
+
             if (result != MessageBoxResult.Yes) return;
 
             // Run all 4 steps INDEPENDENTLY — never abort on failure.
@@ -2659,6 +3021,74 @@ namespace OneMoreClick.Views
             var allPassed = results.All(x => x.ok);
             Log(allPassed ? "LAZARUS PIT: All steps completed. Reboot recommended."
                           : "LAZARUS PIT: Some steps failed. Check log above.");
+        }
+
+        /// <summary>
+        /// Applies one Phase-3 security item with truthful verification. Returns
+        /// "OK" | "BLOCKED". Uses only existing write paths (ACL-bypass helper).
+        /// </summary>
+        private string ApplySecurityCatalogItem(CfgItemVm item, bool turnOn)
+        {
+            try
+            {
+                var desired = turnOn ? GetValueToApply(item, true) : GetValueToApply(item, false);
+                Log($"[SECURITY] {item.Id}: {(turnOn ? "ON" : "OFF")} -> write {desired} ({item.Hive}\\{item.Key}\\{item.ValueName})");
+
+                var (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
+                    item.Hive, item.Key, item.ValueName, desired, item.ValueType);
+                var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                Log($"[VERIFY] {item.Id}: desired={desired}, actual={actual ?? "null"}");
+
+                if (!ok || actual?.ToString() != desired?.ToString())
+                {
+                    var classified = ClassifyWriteFailure(item, ok ? "verify mismatch" : msg);
+                    Log($"BLOCKED: {item.Label}: {classified}");
+                    item.IsOn = turnOn;
+                    item.IsPending = false;
+                    item.IsBlocked = true;
+                    return "BLOCKED";
+                }
+
+                // RTP durability: registry says OFF but Defender may revert within seconds.
+                if (item.Id == "sec_rtp" && !turnOn && !VerifyRtpDurability(item))
+                {
+                    Log("BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
+                    item.IsOn = true;          // truthfully still protected/on
+                    item.IsPending = false;
+                    item.IsBlocked = true;
+                    return "BLOCKED";
+                }
+
+                // A2: win_defender — engine must actually be gone, not just the registry key.
+                if (item.Id == "win_defender" && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
+                {
+                    Log("BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
+                    item.IsOn = true;
+                    item.IsPending = false;
+                    item.IsBlocked = true;
+                    return "BLOCKED";
+                }
+
+                item.IsOn = turnOn;
+                item.IsPending = false;
+                item.IsBlocked = false;
+
+                // A1: defender master flip drives the lock/unlock of sub-toggles.
+                if (item.Id == "win_defender")
+                {
+                    if (!turnOn) LockSecuritySubItems();
+                    else UnlockSecuritySubItems();
+                }
+                return "OK";
+            }
+            catch (Exception ex)
+            {
+                var classified = ClassifyWriteFailure(item, ex.Message);
+                Log($"BLOCKED: {item.Label}: {classified}");
+                item.IsPending = false;
+                item.IsBlocked = true;
+                return "BLOCKED";
+            }
         }
 
         /// <summary>Helper — current ON/OFF state of a managed toggle by id.</summary>

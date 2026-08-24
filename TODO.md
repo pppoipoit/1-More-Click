@@ -1,6 +1,17 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-23
+> Last Updated: 2026-08-24
+
+- [x] B-3 Phase 3 — Windows Security full catalog + truthful hardening — v1.4.0 b17 (BUILD OK)
+  - [x] 8 new catalog items (rtp/devdrive-gated/cloudprot/samplesubmit/ss_defender/ss_edge/ss_store/pua/exclusion) with corrected values verified against Microsoft Learn
+  - [x] APPLY ALL order tamper -> win_defender -> rtp -> rest + [ORDER] log
+  - [x] RTP durability check (3s re-read; revert -> BLOCKED truthful message)
+  - [x] A1 defender master lock/unlock + on-load locked render; A2 runtime verify (MsMpEng/WinDefend)
+  - [x] Exclusion command-type item (Add/Remove-MpPreference; exclusions_added.json tracks OUR paths only)
+  - [x] H1-H4 hardening (SystemRestore per-drive, UAC OriDef log truth, DEBUG-TP reason, [RESTORE] path logs)
+  - [x] docs/headshot_reference.md §7 + corrections (fixed) + DisableAntiSpyware deprecation & Smart App Control notes
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/
+  - [ ] Owner runtime test on live Win11: 11 rows render, devdrive grayed, exclusion add/remove round-trip, TP-blocked flows show BLOCKED chip
 
 - [x] B-3 Phase 2 — Security bulk coverage + OriDef Delete semantics — v1.3.0 (BUILD OK, runtime verify pending)
   - [x] Security items (sec_defender/sec_tamper/sec_smartscreen) participate in SysDef / OriDef / Export / Import

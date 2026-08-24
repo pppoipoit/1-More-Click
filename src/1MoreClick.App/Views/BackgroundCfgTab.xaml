@@ -143,6 +143,7 @@
                                     <ToggleButton Grid.Column="1"
                                                   Style="{StaticResource ToggleSwitch}"
                                                   IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                                  IsEnabled="{Binding IsLocked, Converter={StaticResource InverseBoolConv}}"
                                                   Click="ItemToggle_Click"
                                                   Tag="{Binding Id}"/>
                                 </Grid>

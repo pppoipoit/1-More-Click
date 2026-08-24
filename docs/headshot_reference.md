@@ -129,6 +129,60 @@ Hand-flipping any SUPERCOMBO toggle triggers `ReverseMapMacroState()` so the HEA
 `IsDefenderSelfDefenseItem(item)` covers `security` category || `tamper_off` || `ValueName=="TamperProtection"` || `defender` category. These deny writes even for admin while TP is on; the app shows:
 > `BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.`
 
+---
+
+## 7. B-3 Phase 3 — Windows Security full catalog (security category)
+
+> Added in **v1.4.0 build 17**. Convention identical to the rest of the app:
+> **ON = feature enabled** (`OnValue`), **OFF = feature disabled** (`DefaultValue`).
+> All writes route through `WriteValueWithAclBypass` (whole `security` category) +
+> per-item try/catch + `[VERIFY]` re-read. APPLY ALL order:
+> `[ORDER] security batch sequenced: tamper first` → tamper_off → win_defender → rtp → rest.
+
+| # | Item | Registry Path | Value | Type | ON | OFF | Missing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `win_defender` (master) | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender` | `DisableAntiSpyware` | DWORD | `1`* | `0` | = ON |
+| 2 | `sec_rtp` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection` | `DisableRealtimeMonitoring` | DWORD | `0` | `1` | = ON |
+| 3 | `sec_tamper` | `HKLM\...\Windows Defender\Features` | `TamperProtection` | DWORD | existing | existing | — |
+| 4 | `sec_devdrive` | — (gated) | — | — | grayed on all OS targets | | |
+| 5 | `sec_cloudprot` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet` | `SpynetReporting` | DWORD | `2` | `0` | = ON |
+| 6 | `sec_samplesubmit` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet` | `SubmitSamplesConsent` | DWORD | `1` | `2` | = ON |
+| 7 | `ss_defender` / `sec_ss_defender` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\System` | `EnableSmartScreen` | DWORD | `1` | `0` | = ON |
+| 8 | `sec_ss_edge` | `HKLM\SOFTWARE\Policies\Microsoft\Edge` | `SmartScreenEnabled` | REG_SZ | `"1"` | `"0"` | = ON |
+| 9 | `sec_ss_store` | `HKLM\...\CurrentVersion\AppHost` | `EnableWebContentEvaluation` | DWORD | `1` | `0` | = ON |
+| 10 | `sec_pua` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender` | `PUAProtection` | DWORD | `1` | `0` | = ON |
+| 11 | `sec_exclusion` | command-type | Add/Remove-MpPreference per drive | — | add ready Fixed/Removable drives | remove ONLY our saved list | — |
+
+### Corrections vs original task spec — **(fixed)** against Microsoft Learn
+- **RTP path:** `DisableRealtimeMonitoring` lives under
+  `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection`
+  (the spec's non-policies path was wrong). OFF additionally runs
+  `Set-MpPreference -DisableRealtimeMonitoring $true`; durability check waits 3s and re-reads —
+  if reverted by self-defense → BLOCKED "RTP self-defense reverted the change. Requires Tamper Protection OFF first."
+- **MAPS:** `SpynetReporting`: `0`=off, `1`=basic MAPS, `2`=advanced MAPS. Spec said ON=`1`;
+  corrected to ON=`2` (full cloud-delivered protection).
+- **Sample submission:** `SubmitSamplesConsent`: `1`=send safe samples automatically (MS default),
+  `2`=never send. Spec's "1=on 2=off" confirmed correct with those meanings.
+
+### Dev Drive gating — research result
+Dev Drive performance mode (Win11 23H2+) is controlled via the **OS UI / Format-Volume
+-DevDrive** and `fsutil devdrv` — there is no reliable supported registry toggle.
+Item renders **grayed/disabled ("not supported on this OS")** via empty `SupportedOS`.
+
+### Defender master lock (A1) + runtime verification (A2)
+- `win_defender` OFF queues all security sub-items OFF and locks/grays them (extreme-mode render path);
+  ON unlocks with sub states preserved; permanent disable detected on load renders locked.
+- After a disable write, engine liveness is checked (process `MsMpEng`, service `WinDefend`).
+  Engine still running → BLOCKED: *"Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required."*
+  Log line: `[VERIFY-RUNTIME] win_defender: process=<alive/dead>`.
+
+> **Informational (A4):** Microsoft documents that the `DisableAntiSpyware` policy is
+> **deprecated and ignored on modern Win10/11 client builds** (Defender may flip itself back
+> into passive or active mode). A successful registry write therefore does NOT guarantee the
+> engine stopped — hence the runtime verification above. Additionally, **Smart App Control**
+> (Win11 22H2+) is a separate security system not controlled by this app; it must be managed
+> in the Windows Security UI. This app makes no changes to it.
+
 | Item | Category | ON | OFF | ACL-Bypass | Blocked-while-TP |
 | --- | --- | --- | --- | --- | --- |
 | `defender_off` | defender | `1` | `0` | no | yes |
