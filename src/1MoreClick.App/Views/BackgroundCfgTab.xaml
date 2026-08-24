@@ -43,16 +43,12 @@
                              Style="{StaticResource PillBtn}" GroupName="Cat"
                              HorizontalAlignment="Stretch" Margin="0,2"
                              Tag="wu" Checked="Cat_Checked"/>
-                <RadioButton x:Name="CatDefender" Content="🛡️ Windows Security"
-                             Style="{StaticResource PillBtn}" GroupName="Cat"
-                             HorizontalAlignment="Stretch" Margin="0,2"
-                             Tag="defender" Checked="Cat_Checked"/>
 
                  <RadioButton x:Name="CatRescue" Content=" ✈️ LAZARUS PIT Rescue"
                               Style="{StaticResource PillBtn}" GroupName="Cat"
                               HorizontalAlignment="Stretch" Margin="0,2"
                               Tag="rescue" Click="LazarusPitRescueAction"/>
-                 <RadioButton x:Name="CatSecurity" Content="🔐 Security"
+                 <RadioButton x:Name="CatSecurity" Content="🛡️ Windows Security"
                               Style="{StaticResource PillBtn}" GroupName="Cat"
                               HorizontalAlignment="Stretch" Margin="0,2"
                               Tag="security" Checked="Cat_Checked"/>

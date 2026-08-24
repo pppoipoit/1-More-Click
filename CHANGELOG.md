@@ -1,5 +1,31 @@
 # CHANGELOG — 1MoreClick
 
+### [1.4.0] (B-3 P4 — merge old "Windows Security" category into "Security") - 2026-08-24 (BUILD OK)
+
+- **Legacy `defender` category DELETED** (pre-B-3 sidebar row + its 4 catalog entries):
+  removed ids `defender_off` (DisableAntiSpyware), `tamper_off` (TamperProtection),
+  `smartscreen_off` (EnableSmartScreen), `enc_off` (PreventDeviceEncryption) — the first
+  three were duplicates of `sec_defender` / `sec_tamper` / `sec_smartscreen`; no registry
+  value is now controlled by more than one toggle.
+- **Unique item migrated:** `enc_off` → **`sec_devencrypt`** ("Disable Device Encryption"),
+  category `security`. Hive/path/valueName/ON-OFF semantics preserved exactly
+  (HKLM\SYSTEM\CurrentControlSet\Control\BitLocker / PreventDeviceEncryption / DWORD,
+  CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false — ON = encryption disabled,
+  legacy meaning kept intentionally).
+- **Sidebar:** CatDefender RadioButton removed; CatSecurity label renamed
+  "🔐 Security" → "🛡️ Windows Security" (familiar name for technicians); header label map updated.
+- **Orphan cleanup:** `SecurityOrderFirst` now `{ sec_tamper, win_defender }`;
+  `IsDefenderSelfDefenseItem()` dropped dead `tamper_off`/`defender` branches.
+- **Coverage verified:** migrated item automatically flows through the security deferred
+  queue (Category=="security" batch, ACL-bypass write, [VERIFY], ClassifyWriteFailure),
+  SysDef/OriDef bulk restore (generic `_allItems` loops) and Export/Import (id-based).
+  Snapshot compat mapping added: `enc_off` → `sec_devencrypt` so OriDef keeps its
+  delete-if-absent semantics on existing installs.
+- Grep clean: no remaining references to `CatDefender`, `defender_off`, `smartscreen_off`,
+  or code-level `tamper_off`/category `"defender"` in src/.
+- Build: **0 errors / 0 warnings** (clean obj/bin). Deployed Portable/ +
+  OUTPUT_READY/Portable/. Runtime verify on live Win11 pending owner test.
+
 ### [1.4.0] (B-3 Phase 3 — Windows Security full catalog + truthful hardening) - 2026-08-24 (BUILD OK)
 
 - **New security catalog items (RegistryCatalog.cs, category `security`):**

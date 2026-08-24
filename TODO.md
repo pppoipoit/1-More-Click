@@ -2,6 +2,16 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-24
 
+- [x] B-3 P4 — merge old "Windows Security" category into "Security" (BUILD OK, runtime verify pending)
+  - [x] Unique item enc_off migrated -> sec_devencrypt (exact hive/path/value/ON-OFF/MissingMeansOn preserved)
+  - [x] Legacy defender category deleted: CatDefender RadioButton + CatLabels entry + defender_off/tamper_off/smartscreen_off/enc_off catalog rows
+  - [x] Sidebar label "Security" -> "Windows Security"
+  - [x] Orphan cleanup: SecurityOrderFirst sec_tamper first; IsDefenderSelfDefenseItem dead branches removed
+  - [x] Snapshot compat: enc_off -> sec_devencrypt mapping (OriDef delete-if-absent preserved)
+  - [x] Verified deferred queue / bulk buttons / export-import coverage; grep no orphans in src/
+  - [x] Build 0 errors / 0 warnings (clean obj/bin); deployed Portable/ + OUTPUT_READY/Portable/
+  - [ ] Owner runtime test on live Win11: Windows Security tab renders merged list, sec_devencrypt toggle round-trip
+
 - [x] B-3 Phase 3 — Windows Security full catalog + truthful hardening — v1.4.0 b17 (BUILD OK)
   - [x] 8 new catalog items (rtp/devdrive-gated/cloudprot/samplesubmit/ss_defender/ss_edge/ss_store/pua/exclusion) with corrected values verified against Microsoft Learn
   - [x] APPLY ALL order tamper -> win_defender -> rtp -> rest + [ORDER] log

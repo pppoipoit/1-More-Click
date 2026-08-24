@@ -34,8 +34,9 @@ namespace OneMoreClick.Views
             { "explorer", "File Explorer" },
             { "system",   "System Settings" },
             { "wu",       "Windows Update" },
-            { "defender", "Windows Security" },
-            { "security", "Security" },
+            // B-3 P4: legacy "defender" category deleted; its unique item (enc_off)
+            // migrated here as sec_devencrypt. Label keeps the familiar name.
+            { "security", "Windows Security" },
         };
 
         private static readonly Dictionary<string, string> MasterSwitchIds = new()
@@ -995,7 +996,7 @@ namespace OneMoreClick.Views
                 var blockedList = new List<string>();
 
                 // ── B-3 Phase 3: security batch runs FIRST, strictly sequenced ────────
-                // Spec order: tamper_off -> win_defender -> rtp -> everything else.
+                // Spec order: sec_tamper -> win_defender -> rtp -> everything else.
                 if (securityBatch.Count > 0)
                 {
                     var secOrder = GetOrderedSecurityIds();
@@ -1940,16 +1941,14 @@ namespace OneMoreClick.Views
         }
 
         // True for any item that writes a Defender / Tamper Protection self-defended key.
-        // Covers the `security` category (sec_defender/sec_tamper/sec_smartscreen) AND the
-        // older `defender` category (tamper_off writes HKLM\...\Windows Defender\Features
-        // \TamperProtection, which is denied by Tamper Protection even when elevated).
+        // B-3 P4: the legacy `defender` category is gone — the `security` category check
+        // covers all Defender/Tamper rows (sec_defender/sec_tamper/...). The ValueName
+        // guard stays as a generic safety net for any TamperProtection write.
         private static bool IsDefenderSelfDefenseItem(CfgItemVm item)
         {
             if (item == null) return false;
             if (item.Category == "security") return true;
-            if (item.Id == "tamper_off") return true;
             if (item.ValueName == "TamperProtection") return true;
-            if (item.Category == "defender") return true;
             return false;
         }
 
@@ -2674,15 +2673,21 @@ namespace OneMoreClick.Views
 
         private void NormalizeWuSnapshotKeys(Dictionary<string, object> snap)
         {
-            // Map old WU snapshot keys to new keys for backward compatibility
-            // Old keys (pre-fix): wu_never, wu_store_off, wu_ci_off, wu_driver_off, wu_msprod_off
-            // New keys:           wu_os,       wu_store,     (removed),   wu_driver,     wu_msprod
+            // Map old snapshot keys to new keys for backward compatibility.
+            // WU — old keys (pre-fix) -> new keys:
+            //   wu_never, wu_store_off, wu_ci_off, wu_driver_off, wu_msprod_off
+            //   -> wu_os, wu_store, (removed), wu_driver, wu_msprod
+            // B-3 P4 defender merge — old key -> new key:
+            //   enc_off (legacy `defender` category, deleted) -> sec_devencrypt.
+            //   Same registry value (PreventDeviceEncryption), so the raw snapshot
+            //   value carries over 1:1 and OriDef keeps its delete-if-absent semantics.
             var mapping = new Dictionary<string, string>
             {
                 { "wu_never", "wu_os" },
                 { "wu_store_off", "wu_store" },
                 { "wu_driver_off", "wu_driver" },
                 { "wu_msprod_off", "wu_msprod" },
+                { "enc_off", "sec_devencrypt" },
                 // wu_ci_off has no direct new key mapping (was removed/replaced)
             };
 
@@ -2711,7 +2716,8 @@ namespace OneMoreClick.Views
         //     self-defense reverted it -> BLOCKED with the real reason. No fake OK.
         //   * win_defender runtime verification: registry alone is not enough on modern
         //     Win10/11 — MsMpEng/WinDefend must actually stop, else BLOCKED (A2).
-        private static readonly string[] SecurityOrderFirst = { "tamper_off", "win_defender" };
+        // B-3 P4: legacy tamper_off deleted — sec_tamper is now the first write of the batch.
+        private static readonly string[] SecurityOrderFirst = { "sec_tamper", "win_defender" };
         private static readonly string[] SecuritySubItemIds =
         {
             "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
@@ -2804,7 +2810,7 @@ namespace OneMoreClick.Views
             return !alive;
         }
 
-        /// <summary>Phase 3 APPLY ALL sequencing: tamper -> win_defender -> rtp -> rest.</summary>
+        /// <summary>Phase 3 APPLY ALL sequencing: sec_tamper -> win_defender -> rtp -> rest.</summary>
         private List<string> GetOrderedSecurityIds()
         {
             var ordered = new List<string>();

@@ -276,26 +276,6 @@ namespace OneMoreClick.Models
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Services\UsoSvc",
                 ValueName="Start", ValueType="DWORD", CfgValue=2, DefaultValue=4, OnValue=2, MissingMeansOn=true,
                 SupportedOS=new[]{"win10","win11"} },
-            new RegistryEntry { Id="defender_off", Category="defender",
-                Label="Disable Windows Defender (Permanent Disable)",
-                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender",
-                ValueName="DisableAntiSpyware", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
-                SupportedOS=new[]{"win10","win11"} },
-            new RegistryEntry { Id="tamper_off", Category="defender",
-                Label="Disable Tamper Protection",
-                Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows Defender\Features",
-                ValueName="TamperProtection", ValueType="DWORD", CfgValue=4, DefaultValue=5, OnValue=4, MissingMeansOn=false,
-                SupportedOS=new[]{"win10","win11"} },
-            new RegistryEntry { Id="smartscreen_off", Category="defender",
-                Label="Disable SmartScreen (all policies)",
-                Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows\System",
-                ValueName="EnableSmartScreen", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false,
-                SupportedOS=new[]{"win10","win11"} },
-            new RegistryEntry { Id="enc_off", Category="defender",
-                Label="Disable Device Encryption",
-                Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\BitLocker",
-                ValueName="PreventDeviceEncryption", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
-                SupportedOS=new[]{"win10","win11"} },
             // ── SECURITY category (SET B-3 Phase 1) ──────────────────────────────
             // ON = feature ENABLED (OnValue), OFF = feature DISABLED (DefaultValue).
             // MissingMeansOn=true for all three (factory/missing registry = enabled).
@@ -366,6 +346,16 @@ namespace OneMoreClick.Models
                 Label="PUA Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender",
                 ValueName="PUAProtection", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true,
+                SupportedOS=new[]{"win10","win11"} },
+            // B-3 P4: migrated from the deleted legacy `defender` category (old id: enc_off).
+            // NOTE: semantics preserved EXACTLY from the old row — ON = encryption DISABLED
+            // (write PreventDeviceEncryption=1), OFF = MS default (write 0), MissingMeansOn=false.
+            // This intentionally deviates from the security-category "ON = feature enabled"
+            // convention so existing technician workflows keep their familiar toggle meaning.
+            new RegistryEntry { Id="sec_devencrypt", Category="security",
+                Label="Disable Device Encryption",
+                Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\BitLocker",
+                ValueName="PreventDeviceEncryption", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="sec_exclusion", Category="security",
                 Label="Defender Exclusions (all ready Fixed/Removable drives)",
