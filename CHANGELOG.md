@@ -1,5 +1,35 @@
 # CHANGELOG — 1MoreClick
 
+### [1.5.1] (B-3 P6 — Defender master cascade + popup wiring fix + leftover row removal) - 2026-08-24 (BUILD OK)
+
+- **Defender master cascade replaces A1 gray/lock** (`BackgroundCfgTab.xaml.cs`):
+  - `ApplyMasterSwitchLock()` / `LockSecuritySubItems()` / `UnlockSecuritySubItems()`
+    and the `_securityMasterLock` flag were **deleted**. The Defender master
+    (`sec_defender`) queued **OFF** now **cascades** (`CascadeSecuritySubItemsOff()`)
+    through the SAME deferred queue — security toggles SLIDE OFF with a `◉ PENDING`
+    marker; **no sub-toggle is grayed/locked** anymore (violated P5 "slide+pending" spec).
+  - Cascade target set (`SecurityCascadeOffIds`): sec_tamper, sec_rtp, sec_cloudprot,
+    sec_samplesubmit, sec_ss_defender, sec_ss_edge, sec_ss_store, sec_pua.
+    **Drive Exclusion (sec_exclusion) + Device Encryption (sec_devencrypt) are NOT
+    cascaded** (intentional). Queueing the master **ON cascades NOTHING** (additive).
+  - Idempotent per action: already-pending-OFF / already-OFF rows skipped; `[CASCADE]`
+    log per item; `_hasSystemPending` set.
+- **Popup trigger re-armed per ACTION** (fixes P5 "one popup per episode" gating that
+  suppressed prompts on later guarded items): `_tamperDepPopupShown` resets to false at
+  the start of every `ItemToggle_Click`, then `HandleTamperDependency(item, turningOn)`
+  runs for **all** guarded IDs incl. `sec_rtp`. One click (incl. its whole cascade)
+  still shows at most ONE popup.
+- **Leftover "SmartScreen" row removed from display**: `RenderList()` no longer calls
+  `ApplyMasterSwitchLock()`, which had re-set `ItemsSource` WITHOUT the
+  `SecurityHiddenIds` filter (resurrected the generic `sec_smartscreen` row). The
+  security list is now driven by catalog order minus hidden ids only.
+- **Truthful APPLY-VERIFY UX (P6 Task 4)**: RTP / Defender-master BLOCKED failures keep
+  the **desired position** (`item.IsOn = turnOn` — no silent snap-back) with the red
+  `BLOCKED` chip + logged reason. Window refocus re-reads every BLOCKED security row,
+  snaps it to registry truth, and clears the chip (pending queues still win).
+- Version bump: 1.5.0 b18 → **1.5.1 b19**. Build: clean obj/bin, **0 errors / 0 warnings
+  (Release)**, deployed Portable/ + OUTPUT_READY/Portable/.
+
 ### [1.5.0] (B-3 P5 — sidebar order, security labels/order, tamper auto-queue + popup warp) - 2026-08-24 (BUILD OK)
 
 - **Sidebar order fixed** (`BackgroundCfgTab.xaml`): 1 📁 File Explorer → 2 🖥 System Settings

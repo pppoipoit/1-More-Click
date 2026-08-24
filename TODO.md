@@ -2,6 +2,15 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-24
 
+- [x] B-3 P6 — Defender master cascade + popup wiring fix + leftover row removal (BUILD OK, runtime verify pending)
+  - [x] Master cascade: Defender OFF auto-queues OFF (slide + ◉ PENDING, never gray): sec_tamper / sec_rtp / sec_cloudprot / sec_samplesubmit / sec_ss_defender / sec_ss_edge / sec_ss_store / sec_pua — via SAME deferred queue; EXIT sec_exclusion + sec_devencrypt untouched; Defender ON cascades nothing
+  - [x] A1 gray/lock removed: ApplyMasterSwitchLock / LockSecuritySubItems / UnlockSecuritySubItems / _securityMasterLock deleted
+  - [x] Popup re-armed per toggle click — HandleTamperDependency covers ALL guarded ids incl. sec_rtp; one click = at most one popup
+  - [x] Leftover bottom "SmartScreen" row gone: RenderList no longer bypasses SecurityHiddenIds filter
+  - [x] P6 Task 4: VERIFY-fail rows keep desired position + red BLOCKED chip (no silent snap-back); refocus re-reads + clears chips
+  - [x] Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/; v1.5.1 b19
+  - [ ] Owner runtime test on live Win11: cascade slide+PENDING, popup per action, BLOCKED chip persist until refocus
+
 - [x] B-3 P5 — sidebar order, security labels/order, tamper dependency UX v2 (BUILD OK, runtime verify pending)
   - [x] Sidebar order: Explorer → System → WU → Windows Security → LAZARUS PIT Rescue (bottom; button conversion later)
   - [x] Security items exact order + exact labels (registry ids/values unchanged)

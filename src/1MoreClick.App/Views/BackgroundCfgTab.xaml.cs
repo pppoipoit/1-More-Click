@@ -64,15 +64,30 @@ namespace OneMoreClick.Views
             "sec_smartscreen"
         };
 
-        // B-3 P5 Task 3: Defender-family items that require Tamper Protection OFF first.
-        // (The Defender master itself is included via IsSecurityMaster, per spec "win_defender".)
+        // B-3 P6 Task 3: exact dependency-popup set. Queueing any of these OFF while
+        // TP reads ON auto-queues Tamper OFF + shows the guiding popup (once per
+        // action). sec_defender (spec "win_defender") joins via IsSecurityMaster().
         private static readonly HashSet<string> TamperDependentIds = new()
         {
             "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
-            "sec_pua", "sec_exclusion", "sec_devdrive"
+            "sec_pua", "sec_devdrive"
         };
 
-        // One popup per queue episode; reset on APPLY ALL / when Tamper is flipped back ON.
+        // B-3 P6 Task 2: master-cascade targets. When the Defender master
+        // (sec_defender) is queued OFF these are auto-queued OFF through the SAME
+        // deferred queue (toggles SLIDE OFF + ◉ PENDING — never gray/locked).
+        // Drive Exclusion (sec_exclusion) and Device Encryption (sec_devencrypt)
+        // are intentionally NOT cascaded. Queueing the master ON cascades NOTHING
+        // (additive principle).
+        private static readonly string[] SecurityCascadeOffIds =
+        {
+            "sec_tamper", "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
+            "sec_ss_defender", "sec_ss_edge", "sec_ss_store", "sec_pua"
+        };
+
+        // One popup per ACTION (B-3 P6): re-armed at the start of every toggle click,
+        // so each triggering action gets its own guiding prompt; a single click
+        // (including its whole cascade) still shows at most ONE popup.
         private bool _tamperDepPopupShown = false;
 
         // Merged row definitions: parent id -> (label, children ids, description)
@@ -92,8 +107,9 @@ namespace OneMoreClick.Views
         private readonly Dictionary<string, bool> _systemPendingStates = new();
         private bool _hasSystemPending = false;
 
-        // A1: true while the Defender master switch has locked the security sub-toggles.
-        private bool _securityMasterLock = false;
+        // B-3 P6 Task 2: the A1 gray/lock mechanism (_securityMasterLock +
+        // LockSecuritySubItems/UnlockSecuritySubItems) was DELETED and replaced by
+        // the master-cascade below — no security toggle is ever grayed by the master.
 
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
@@ -843,8 +859,10 @@ namespace OneMoreClick.Views
 
             CfgList.ItemsSource = null;
             CfgList.ItemsSource = displayItems;
-
-            ApplyMasterSwitchLock();
+            // B-3 P6 Task 1/2: ApplyMasterSwitchLock() removed — it re-set ItemsSource
+            // WITHOUT the SecurityHiddenIds filter (which resurrected the leftover
+            // sec_smartscreen row) and grayed security sub-toggles (replaced by the
+            // master-cascade). OS gating stays in the IsCompatible loop above.
         }
 
         private void Os_Checked(object sender, RoutedEventArgs e)
@@ -855,26 +873,6 @@ namespace OneMoreClick.Views
         private void Cat_Checked(object sender, RoutedEventArgs e)
         {
             if (sender is RadioButton rb) { _cat = rb.Tag?.ToString() ?? "explorer"; RenderList(); }
-        }
-
-        private void ApplyMasterSwitchLock()
-        {
-            if (!MasterSwitchIds.TryGetValue(_cat, out var masterId)) return;
-
-            var master = _allItems.FirstOrDefault(i => i.Id == masterId);
-            if (master == null) return;
-
-            bool masterOn = master.IsOn;
-            foreach (var item in _allItems.Where(i => i.Category == _cat && i.Id != masterId))
-            {
-                item.IsCompatible = masterOn && item.SupportedOS.Contains(_os);
-            }
-
-            // A1: keep the security-master lock flag truthful (used by logs/diagnostics).
-            if (_cat == "security") _securityMasterLock = !masterOn;
-
-            CfgList.ItemsSource = null;
-            CfgList.ItemsSource = _allItems.Where(i => i.Category == _cat).ToList();
         }
 
         private void ItemToggle_Click(object sender, RoutedEventArgs e)
@@ -956,10 +954,20 @@ namespace OneMoreClick.Views
                 ReverseMapMacroState();
             }
 
-            // B-3 P5 Task 3: Tamper dependency UX v2 — auto-queue Tamper OFF when a
+            // B-3 P6 Task 3: popup once per ACTION — re-arm at the start of every
+            // click so each triggering action gets its own prompt.
+            _tamperDepPopupShown = false;
+
+            // B-3 P5/P6: Tamper dependency UX — auto-queue Tamper OFF when a
             // Defender-family item goes OFF while Windows reports TP still ON, and
             // guide the user to flip it manually in Windows Security.
             HandleTamperDependency(item, turningOn);
+
+            // B-3 P6 Task 2: master-cascade — the Defender master queued OFF slides its
+            // cascade targets OFF into the same deferred queue (never grays them).
+            // Queueing it ON cascades nothing (additive principle).
+            if (IsSecurityMaster(item) && !turningOn)
+                CascadeSecuritySubItemsOff();
 
             RenderList(); // Refresh to show pending marker
         }
@@ -1900,20 +1908,46 @@ namespace OneMoreClick.Views
             }
         }
 
-        /// <summary>B-3 P5 Task 3: window regained focus — re-read the Tamper registry
-        /// value and refresh the UI. Pending queues always win over the re-read.</summary>
+        /// <summary>B-3 P5/P6: window regained focus — re-read the Tamper registry
+        /// value and refresh the UI. Pending queues always win over the re-read.
+        /// B-3 P6 Task 4: also re-reads every security row still showing a BLOCKED
+        /// chip after APPLY and snaps it to registry truth, clearing chip/pending —
+        /// so APPLY keeps the desired position honestly until focus returns.</summary>
         private void RefreshTamperFromRegistry(object sender, EventArgs e)
         {
             var tamper = _allItems?.FirstOrDefault(i => i.Id == "sec_tamper");
-            if (tamper == null || tamper.IsPending) return;
+            bool tamperChanged = false;
 
-            bool active = IsTamperProtectionActive();
-            if (tamper.IsOn != active)
+            if (tamper != null && !tamper.IsPending)
             {
-                Log($"[DEP] refocus re-read: Tamper registry -> {(active ? "ON" : "OFF")}; UI refreshed.");
-                tamper.IsOn = active;
-                RenderList();
+                bool active = IsTamperProtectionActive();
+                if (tamper.IsOn != active)
+                {
+                    Log($"[DEP] refocus re-read: Tamper registry -> {(active ? "ON" : "OFF")}; UI refreshed.");
+                    tamper.IsOn = active;
+                    tamperChanged = true;
+                }
             }
+
+            // B-3 P6 Task 4: BLOCKED rows from the last APPLY — re-read registry,
+            // snap to truth, clear the red chip. Command-type rows have no
+            // single registry value and are skipped.
+            bool changed = false;
+            foreach (var item in _allItems.Where(i => i.Category == "security"
+                                                       && !i.IsCmdType
+                                                       && !i.IsPending
+                                                       && i.IsBlocked).ToList())
+            {
+                var raw = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                bool truth = ComputeIsOn(item, raw);
+                Log($"[VERIFY-SNAP] {item.Id}: refocus re-read -> {raw ?? "null"} (truth={(truth ? "ON" : "OFF")}); BLOCKED chip cleared.");
+                item.IsOn = truth;
+                item.IsBlocked = false;
+                changed = true;
+            }
+
+            if (changed || tamperChanged)
+                RenderList();
         }
 
         private void ShowTamperProtectionDialog(string featureName)
@@ -2895,43 +2929,30 @@ namespace OneMoreClick.Views
         }
 
 
-        // ── LAZARUS PIT RESCUE (B-2e Phase 2) ──────────────────────────────────────────
+        // ── B-3 P6: DEFENDER MASTER CASCADE ────────────────────────────────────────────
         /// <summary>
-        /// A1: DEFENDER MASTER — extreme lock. When Defender master goes OFF all security
-        /// sub-items are queued OFF and their toggles are locked+grayed (extreme-mode render
-        /// path). ON unlocks and preserves each sub-item state.
+        /// B-3 P6 Task 2: when the Defender master (sec_defender) is queued OFF its
+        /// cascade targets are auto-queued OFF through the SAME deferred queue —
+        /// toggles SLIDE OFF with a ◉ PENDING marker; nothing is grayed or locked.
+        /// Drive Exclusion / Device Encryption are NOT touched. Idempotent per action.
         /// </summary>
-        private void LockSecuritySubItems()
+        private void CascadeSecuritySubItemsOff()
         {
-            foreach (var id in SecuritySubItemIds)
+            foreach (var id in SecurityCascadeOffIds)
             {
                 var sub = _allItems.FirstOrDefault(i => i.Id == id);
                 if (sub == null || !sub.IsCompatible) continue;
-                if (!sub.IsOn && !sub.IsPending) continue;
+                if (sub.IsPending && !sub.PendingState) continue;      // already queued OFF
+                if (!sub.IsOn && !sub.IsPending) continue;             // already OFF — nothing to slide
+
                 sub.IsPending = true;
                 sub.PendingState = false;
                 sub.IsOn = false;
                 sub.IsBlocked = false;
                 _systemPendingStates[sub.Id] = false;
-                Log($"[LOCK] {sub.Id}: defender master OFF -> queued OFF + locked");
+                Log($"[CASCADE] {sub.Id}: defender master OFF -> queued OFF + pending");
             }
             _hasSystemPending = true;
-            _securityMasterLock = true;
-            RenderList();
-        }
-
-        /// <summary>A1: unlock security sub-toggles (defender master back ON).</summary>
-        private void UnlockSecuritySubItems()
-        {
-            _securityMasterLock = false;
-            RenderList();
-            Log("[UNLOCK] security sub-toggles unlocked (defender master ON)");
-        }
-
-        /// <summary>A1 on-load: render the locked view when Defender is permanently disabled.</summary>
-        public static bool IsDefenderMasterOff(CfgItemVm master)
-        {
-            return master != null && master.IsCompatible && !master.IsOn;
         }
 
         /// <summary>
@@ -3208,9 +3229,9 @@ namespace OneMoreClick.Views
                 if (item.Id == "sec_rtp" && !turnOn && !VerifyRtpDurability(item))
                 {
                     Log("BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
-                    item.IsOn = true;          // truthfully still protected/on
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position — no silent snap-back
                     item.IsPending = false;
-                    item.IsBlocked = true;
+                    item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
                 }
 
@@ -3218,9 +3239,9 @@ namespace OneMoreClick.Views
                 if (IsSecurityMaster(item) && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
                 {
                     Log("BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
-                    item.IsOn = true;
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position — no silent snap-back
                     item.IsPending = false;
-                    item.IsBlocked = true;
+                    item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
                 }
 
@@ -3228,12 +3249,9 @@ namespace OneMoreClick.Views
                 item.IsPending = false;
                 item.IsBlocked = false;
 
-                // A1: defender master flip drives the lock/unlock of sub-toggles.
-                if (IsSecurityMaster(item))
-                {
-                    if (!turnOn) LockSecuritySubItems();
-                    else UnlockSecuritySubItems();
-                }
+                // B-3 P6: no lock/unlock side effect here anymore — the Defender
+                // master cascades at QUEUE time (CascadeSecuritySubItemsOff),
+                // not at APPLY time. Sub-toggles are never grayed.
                 return "OK";
             }
             catch (Exception ex)
