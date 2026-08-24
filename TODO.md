@@ -2,6 +2,17 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-24
 
+- [x] B-3 P5 — sidebar order, security labels/order, tamper dependency UX v2 (BUILD OK, runtime verify pending)
+  - [x] Sidebar order: Explorer → System → WU → Windows Security → LAZARUS PIT Rescue (bottom; button conversion later)
+  - [x] Security items exact order + exact labels (registry ids/values unchanged)
+  - [x] sec_smartscreen hidden from display (superseded by SmartScreen | Defender/Edge/Store/PUA); bulk restore coverage kept
+  - [x] Tamper auto-queue OFF via deferred queue when Defender-family item queued OFF while TP reads ON + `[DEP]` log
+  - [x] One popup per episode: Open Windows Security (windowsdefender://Threats, fallback ms-settings) / Later
+  - [x] Manual flip last-click-wins; window refocus re-reads Tamper registry + UI refresh; APPLY ALL VERIFY/BLOCKED unchanged
+  - [x] Fixed dead id drift: MasterSwitchIds/SecurityOrderFirst win_defender -> sec_defender (A1 master lock live again)
+  - [x] Build 0 errors (clean obj/bin); deployed Portable/ + OUTPUT_READY/Portable/; v1.5.0 b18
+  - [ ] Owner runtime test on live Win11: security list order/labels, tamper popup flow, master lock render
+
 - [x] B-3 P4 — merge old "Windows Security" category into "Security" (BUILD OK, runtime verify pending)
   - [x] Unique item enc_off migrated -> sec_devencrypt (exact hive/path/value/ON-OFF/MissingMeansOn preserved)
   - [x] Legacy defender category deleted: CatDefender RadioButton + CatLabels entry + defender_off/tamper_off/smartscreen_off/enc_off catalog rows

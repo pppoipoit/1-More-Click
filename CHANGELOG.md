@@ -1,5 +1,34 @@
 # CHANGELOG — 1MoreClick
 
+### [1.5.0] (B-3 P5 — sidebar order, security labels/order, tamper auto-queue + popup warp) - 2026-08-24 (BUILD OK)
+
+- **Sidebar order fixed** (`BackgroundCfgTab.xaml`): 1 📁 File Explorer → 2 🖥 System Settings
+  → 3 🔄 Windows Update → 4 🛡️ Windows Security → 5 ✈️ LAZARUS PIT Rescue (bottom;
+  button conversion deferred — only order changed).
+- **Windows Security items reordered + exact labels** (`RegistryCatalog.cs`, registry
+  ids/values untouched): Windows Defender, Real-time Protection, Tamper Protection,
+  Dev Drive Protection, Cloud-Delivered Protection, Automatic Sample Submission,
+  SmartScreen | Defender / Edge / Store / PUA, Drive Exclusion, Device Encryption.
+  - `sec_smartscreen` (generic Explorer SmartScreenEnabled row) kept in catalog but HIDDEN
+    from the display list (`SecurityHiddenIds`) — superseded by the three specific rows;
+    SysDef/OriDef/Export/Import coverage unchanged.
+- **Tamper dependency UX v2** (`BackgroundCfgTab.xaml.cs`):
+  - Queueing any Defender-family item OFF (master sec_defender, sec_rtp, sec_cloudprot,
+    sec_samplesubmit, sec_pua, sec_exclusion, sec_devdrive) while registry reports TP ON
+    auto-queues Tamper OFF through the SAME deferred queue + logs `[DEP] Tamper auto-queued OFF (master lock)`.
+  - Queueing Tamper OFF directly also triggers the flow. ONE popup per queue episode:
+    Title "Tamper Protection", buttons [Open Windows Security]→`windowsdefender://Threats`
+    (fallback `ms-settings:windowsdefender`) / [Later]. TP already OFF → no popup/no auto-queue.
+  - Manual flip of Tamper after auto-queue respected (last click wins, prompt re-armed);
+    window Activated re-reads Tamper registry and refreshes UI; APPLY ALL [VERIFY]/BLOCKED
+    flow unchanged (truthful if user ignored the manual flip).
+- **Bug fix (id drift):** `MasterSwitchIds["security"]` / `SecurityOrderFirst` referenced the
+  stale legacy id `win_defender` that no longer exists in the catalog — the A1 Defender
+  master lock was silently dead since P4. Now resolves via `IsSecurityMaster()` against
+  `sec_defender`; master lock + runtime-verify branch live again.
+- Version bump: 1.4.0 b17 → **1.5.0 b18** (new feature = minor). Build: clean obj/bin,
+  **0 errors** (4 pre-existing CS0414 warnings), deployed Portable/ + OUTPUT_READY/Portable/.
+
 ### [1.4.0] (B-3 P4 — merge old "Windows Security" category into "Security") - 2026-08-24 (BUILD OK)
 
 - **Legacy `defender` category DELETED** (pre-B-3 sidebar row + its 4 catalog entries):

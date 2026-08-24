@@ -44,8 +44,36 @@ namespace OneMoreClick.Views
             { "wu", "wu_master" },
             // A1: Defender master = EXTREME LOCK — reuse the same extreme-mode render
             // path as WU: master OFF grays+disables every security sub-toggle.
-            { "security", "win_defender" }
+            // B-3 P5: id corrected to the real catalog id (was the stale legacy id
+            // "win_defender" — the master lock had been silently dead since P4).
+            { "security", "sec_defender" }
         };
+
+        /// <summary>B-3 P5: resolved Defender-master id for the security category.
+        /// Spec texts call this item "win_defender"; in the catalog it is sec_defender.</summary>
+        private static string SecurityMasterId =>
+            MasterSwitchIds.TryGetValue("security", out var mid) ? mid : null;
+
+        private static bool IsSecurityMaster(CfgItemVm item)
+            => item != null && item.Id == SecurityMasterId;
+
+        // B-3 P5 Task 2: hidden from the Windows Security display list (superseded by
+        // the three specific SmartScreen rows). Still covered by SysDef/OriDef/Export/Import.
+        private static readonly HashSet<string> SecurityHiddenIds = new()
+        {
+            "sec_smartscreen"
+        };
+
+        // B-3 P5 Task 3: Defender-family items that require Tamper Protection OFF first.
+        // (The Defender master itself is included via IsSecurityMaster, per spec "win_defender".)
+        private static readonly HashSet<string> TamperDependentIds = new()
+        {
+            "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
+            "sec_pua", "sec_exclusion", "sec_devdrive"
+        };
+
+        // One popup per queue episode; reset on APPLY ALL / when Tamper is flipped back ON.
+        private bool _tamperDepPopupShown = false;
 
         // Merged row definitions: parent id -> (label, children ids, description)
         private static readonly Dictionary<string, (string Label, string[] ChildrenIds, string Description)> MergedRowDefs = new()
@@ -568,6 +596,14 @@ namespace OneMoreClick.Views
             LoadRegistryStates();
             OsWin11.IsChecked = true;
             CatExplorer.IsChecked = true;
+
+            // B-3 P5 Task 3: on window regain focus, re-read the Tamper registry state
+            // and refresh the UI so the user sees the truth after flipping it in WSC.
+            this.Loaded += (s, e) =>
+            {
+                if (Window.GetWindow(this) is Window owner)
+                    owner.Activated += RefreshTamperFromRegistry;
+            };
         }
 
         // ── UX-1: close guard for pending changes ───────────────────────────
@@ -788,6 +824,12 @@ namespace OneMoreClick.Views
 
                 displayItems = result;
             }
+            else if (_cat == "security")
+            {
+                // B-3 P5 Task 2: exact 12-row display order comes from catalog order;
+                // superseded rows are filtered out here (still restored by SysDef/OriDef).
+                displayItems = _allItems.Where(i => i.Category == _cat && !SecurityHiddenIds.Contains(i.Id)).ToList();
+            }
             else
             {
                 displayItems = _allItems.Where(i => i.Category == _cat).ToList();
@@ -913,6 +955,11 @@ namespace OneMoreClick.Views
             {
                 ReverseMapMacroState();
             }
+
+            // B-3 P5 Task 3: Tamper dependency UX v2 — auto-queue Tamper OFF when a
+            // Defender-family item goes OFF while Windows reports TP still ON, and
+            // guide the user to flip it manually in Windows Security.
+            HandleTamperDependency(item, turningOn);
 
             RenderList(); // Refresh to show pending marker
         }
@@ -1045,7 +1092,8 @@ namespace OneMoreClick.Views
                     item.IsPending = false;
                     item.PendingState = false;
                 }
-                
+                _tamperDepPopupShown = false; // B-3 P5: fresh dependency prompt next episode
+
                 Log(">> Pending changes applied.");
 
                 // ── B-3 hotfix: APPLY ALL summary (queue never aborts on a single failure) ──
@@ -1765,6 +1813,107 @@ namespace OneMoreClick.Views
             return item.Command.Contains("Set-MpPreference") ||
                    item.Command.Contains("Add-MpPreference") ||
                    item.Command.Contains("Remove-MpPreference");
+        }
+
+        // ── B-3 P5 Task 3: Tamper dependency UX v2 ───────────────────────────────
+        // Windows requires a HUMAN to disable Tamper Protection. When any
+        // Defender-family item is queued OFF while TP reads ON, auto-queue Tamper OFF
+        // (deferred queue only — no registry write here) and show ONE guiding popup.
+        private void HandleTamperDependency(CfgItemVm changed, bool turningOn)
+        {
+            var tamper = _allItems?.FirstOrDefault(i => i.Id == "sec_tamper");
+            if (tamper == null) return;
+
+            if (changed.Id == tamper.Id)
+            {
+                // Case B: Tamper queued OFF directly (popup per spec).
+                if (turningOn)
+                {
+                    // Manual flip back ON = last click wins — respect it and re-arm the prompt.
+                    _tamperDepPopupShown = false;
+                    Log("[DEP] Tamper pending state overridden by manual flip (last click wins).");
+                    return;
+                }
+                // Registry already says TP OFF → no popup, writes proceed normally.
+                if (!IsTamperProtectionActive()) return;
+            }
+            else
+            {
+                // Case A: Defender-family item queued OFF while Tamper reads ON.
+                if (turningOn) return;
+                if (!IsSecurityMaster(changed) && !TamperDependentIds.Contains(changed.Id)) return;
+                if (!IsTamperProtectionActive())
+                {
+                    Log($"[DEP] {changed.Id}: Tamper registry state = OFF — no auto-queue needed.");
+                    return;
+                }
+
+                bool tamperQueuedOff = tamper.IsPending && !tamper.PendingState;
+                if (!tamperQueuedOff)
+                {
+                    tamper.IsPending = true;
+                    tamper.PendingState = false;
+                    tamper.IsOn = false;
+                    tamper.IsBlocked = false;
+                    _systemPendingStates[tamper.Id] = false;
+                    _hasSystemPending = true;
+                    Log("[DEP] Tamper auto-queued OFF (master lock)");
+                }
+            }
+
+            // ONE popup per queue episode.
+            if (!_tamperDepPopupShown)
+            {
+                _tamperDepPopupShown = true;
+                ShowTamperDependencyPopup();
+            }
+        }
+
+        private void ShowTamperDependencyPopup()
+        {
+            var dlg = new TamperDependencyDialog { Owner = Window.GetWindow(this) };
+            dlg.ShowDialog();
+
+            if (dlg.OpenSecurityRequested)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("windowsdefender://Threats") { UseShellExecute = true });
+                    Log(">> [DEP] Opened Windows Security — switch Tamper Protection off, then press APPLY ALL.");
+                }
+                catch
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
+                        Log(">> [DEP] Opened Windows Defender settings (fallback) — switch Tamper Protection off, then press APPLY ALL.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($">> [DEP] Could not open Windows Security: {ex.Message}");
+                    }
+                }
+            }
+            else
+            {
+                Log("[DEP] Postponed — Tamper stays queued OFF until APPLY ALL.");
+            }
+        }
+
+        /// <summary>B-3 P5 Task 3: window regained focus — re-read the Tamper registry
+        /// value and refresh the UI. Pending queues always win over the re-read.</summary>
+        private void RefreshTamperFromRegistry(object sender, EventArgs e)
+        {
+            var tamper = _allItems?.FirstOrDefault(i => i.Id == "sec_tamper");
+            if (tamper == null || tamper.IsPending) return;
+
+            bool active = IsTamperProtectionActive();
+            if (tamper.IsOn != active)
+            {
+                Log($"[DEP] refocus re-read: Tamper registry -> {(active ? "ON" : "OFF")}; UI refreshed.");
+                tamper.IsOn = active;
+                RenderList();
+            }
         }
 
         private void ShowTamperProtectionDialog(string featureName)
@@ -2717,7 +2866,7 @@ namespace OneMoreClick.Views
         //   * win_defender runtime verification: registry alone is not enough on modern
         //     Win10/11 — MsMpEng/WinDefend must actually stop, else BLOCKED (A2).
         // B-3 P4: legacy tamper_off deleted — sec_tamper is now the first write of the batch.
-        private static readonly string[] SecurityOrderFirst = { "sec_tamper", "win_defender" };
+        private static readonly string[] SecurityOrderFirst = { "sec_tamper", "sec_defender" };
         private static readonly string[] SecuritySubItemIds =
         {
             "sec_rtp", "sec_cloudprot", "sec_samplesubmit",
@@ -3066,7 +3215,7 @@ namespace OneMoreClick.Views
                 }
 
                 // A2: win_defender — engine must actually be gone, not just the registry key.
-                if (item.Id == "win_defender" && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
+                if (IsSecurityMaster(item) && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
                 {
                     Log("BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
                     item.IsOn = true;
@@ -3080,7 +3229,7 @@ namespace OneMoreClick.Views
                 item.IsBlocked = false;
 
                 // A1: defender master flip drives the lock/unlock of sub-toggles.
-                if (item.Id == "win_defender")
+                if (IsSecurityMaster(item))
                 {
                     if (!turnOn) LockSecuritySubItems();
                     else UnlockSecuritySubItems();
@@ -3357,6 +3506,54 @@ namespace OneMoreClick.Views
             Content = root;
 
             // Chrome X / Esc keeps the default Choice = Cancel → aborts the close.
+        }
+    }
+
+    // ── B-3 P5 Task 3: Tamper dependency popup (code-only Window, no XAML) ──
+    internal class TamperDependencyDialog : Window
+    {
+        public bool OpenSecurityRequested { get; private set; } = false;
+
+        public TamperDependencyDialog()
+        {
+            Title = "Tamper Protection";
+            Width = 540;
+            SizeToContent = SizeToContent.Height;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            Background = SystemColors.ControlBrush;
+
+            var message = new TextBlock
+            {
+                Text = "Windows requires a HUMAN to turn Tamper Protection off in\n" +
+                       "Windows Security (apps cannot). Open the page, switch it off,\n" +
+                       "then return and press APPLY ALL.",
+                Margin = new Thickness(24, 24, 24, 16),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 14,
+                Foreground = SystemColors.ControlTextBrush
+            };
+
+            var openBtn  = new Button { Content = "Open Windows Security", MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+            var laterBtn = new Button { Content = "Later", MinWidth = 96, Padding = new Thickness(8, 4, 8, 4) };
+
+            openBtn.Click  += (s, e) => { OpenSecurityRequested = true;  Close(); };
+            laterBtn.Click += (s, e) => { OpenSecurityRequested = false; Close(); };
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(24, 0, 24, 20)
+            };
+            buttons.Children.Add(openBtn);
+            buttons.Children.Add(laterBtn);
+
+            var root = new StackPanel();
+            root.Children.Add(message);
+            root.Children.Add(buttons);
+            Content = root;
         }
     }
 }
