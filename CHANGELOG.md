@@ -1,5 +1,22 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.1] (WU semantics alignment — wu_os inversion + MissingMeansOn) - 2026-08-25 (BUILD OK, b23)
+
+- **BUG FIX — `wu_os` (`NoAutoUpdate`) semantics were inverted relative to the toggle.**
+  - Toggle ON now = **Windows updates ENABLED**: writes `NoAutoUpdate=0` (also the
+    Microsoft factory); toggle OFF = **updates BLOCKED**: writes `NoAutoUpdate=1`.
+  - `MissingMeansOn=true` for `wu_os` (absent value = updates ON). Read-back unchanged
+    (`ComputeIsOn`: `current == OnValue`), so on-load polarity stays consistent.
+- **`MissingMeansOn=true` added to `wu_store`** (absent `AutoDownload` = store auto-download ON).
+  `wu_driver` already had it. `wu_latest` / `wu_msprod` keep `false` (factory = extras OFF).
+- **`MicrosoftDefault=0` added to `wu_os`** so OriDef restores the true MS factory →
+  post-OriDef display is truthful: services ON, wu_os ON, wu_driver ON, wu_store ON,
+  wu_latest OFF, wu_msprod OFF.
+- **Supercombo/revmap consistency preserved:** DeadEnd APPLY writes `NoAutoUpdate=1`,
+  Paradise7 APPLY writes `0`/absent; on-load all-ON → Paradise7, all-OFF → DeadEnd.
+- Files: `Models/RegistryCatalog.cs`, `docs/headshot_reference.md`, `version.json`
+  (1.6.1 / build 23).
+- Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/.
 ### [1.6.1] (OriDef semantics fix — Microsoft factory defaults) - 2026-08-25 (BUILD OK)
 
 - **BUG FIX — OriDef previously behaved like SysDef:** it read `snapshot.json` to

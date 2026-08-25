@@ -18,7 +18,7 @@ All 8 WU items are **DWORD** type (32-bit). The written value is governed by `Ge
 
 The ON/OFF state is read back with `ComputeIsOn`: `current == OnValue` means ON; when the registry value is **missing**, `MissingMeansOn` decides.
 
-> **Semantic note:** this is a *tweak-disable* utility. For most rows, "toggle ON" writes the **tweak** value (block/no-auto value), not a friendly "enable". Example: `wu_os` ON writes `NoAutoUpdate=1` (OS auto-update **blocked**).
+> **Semantic note:** for each row, "toggle ON" writes the *feature-enabled* value (`item.OnValue`); "toggle OFF" writes `item.DefaultValue`. **(fixed) `wu_os` semantics inverted:** ON writes `NoAutoUpdate=0` (OS auto-update **enabled**, also the Microsoft factory) and OFF writes `NoAutoUpdate=1` (**blocked**). Rows with `MissingMeansOn=true` (`wu_service`, `wu_uso`, `wu_medic`, `wu_os`, `wu_driver`, `wu_store`) read as **ON** when the registry value is absent.
 
 ---
 
@@ -26,12 +26,12 @@ The ON/OFF state is read back with `ComputeIsOn`: `current == OnValue` means ON;
 
 These exact 8 rows are what the **SUPERCOMBO manual toggles** edit, what **Paradise7** forces to ON, and what **DeadEnd** forces to OFF.
 
-| Preset (item) | Registry Path | Value Name | Type | ON | OFF | Default | ACL-Bypass |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| Preset (item) | Registry Path | Value Name | Type | ON | OFF | Default | ACL-Bypass | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `wu_service` | `HKLM\SYSTEM\CurrentControlSet\Services\wuauserv` | `Start` | DWORD | `3` | `4` | `4` | **Yes** — SYSTEM `Services\*` key |
 | `wu_uso` | `HKLM\SYSTEM\CurrentControlSet\Services\UsoSvc` | `Start` | DWORD | `2` | `4` | `4` | **Yes** — SYSTEM `Services\*` key |
 | `wu_medic` | `HKLM\SYSTEM\CurrentControlSet\Services\WaaSMedicSvc` | `Start` | DWORD | `3` | `4` | `4` | **Yes** — SYSTEM `Services\*` key |
-| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | DWORD | `1` | `0` | `0` | no |
+| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | DWORD | `0` | `1` | `1` | no | **(fixed)** |
 | `wu_latest` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `IsContinuousInnovationOptedIn` | DWORD | `1` | `0` | `0` | no |
 | `wu_msprod` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `AllowMUUpdateService` | DWORD | `1` | `0` | `0` | no |
 | `wu_driver` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate` | `ExcludeWUDriversInQualityUpdate` | DWORD | `0` | `1` | `1` | no |
@@ -43,8 +43,9 @@ These exact 8 rows are what the **SUPERCOMBO manual toggles** edit, what **Parad
 > `ON` = `item.OnValue`; `OFF` = `item.DefaultValue` (`GetValueToApply`).
 
 > - `ON` = value written when that item's toggle is ON.
-> - `OFF` = value written when the toggle is OFF (Windows factory default).
-> - `Default` = factory/initial value (the OFF write target).
+> - `OFF` = value written when the toggle is OFF (`item.DefaultValue`; for `wu_os` this is `NoAutoUpdate=1` = updates blocked, **not** the Microsoft factory).
+> - `Default` = the `DefaultValue` column (the OFF write target).
+> - **(fixed)** `wu_os` ON/OFF swapped + `MissingMeansOn=true`: ON = `NoAutoUpdate=0`/absent (updates enabled), OFF = `NoAutoUpdate=1` (blocked).
 ---
 
 ## 2. HEADSHOT preset buttons -> which items they drive
@@ -78,7 +79,7 @@ Normal-mode desired states (`ComputeMacroStates`):
 | `wu_service` | `HKLM\SYSTEM\CurrentControlSet\Services\wuauserv` | `Start` | `3` |
 | `wu_uso` | `HKLM\SYSTEM\CurrentControlSet\Services\UsoSvc` | `Start` | `2` |
 | `wu_medic` | `HKLM\SYSTEM\CurrentControlSet\Services\WaaSMedicSvc` | `Start` | `3` |
-| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | `1` |
+| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | `0` |
 | `wu_latest` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `IsContinuousInnovationOptedIn` | `1` |
 | `wu_driver` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate` | `ExcludeWUDriversInQualityUpdate` | `0` |
 | `wu_msprod` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `AllowMUUpdateService` | `1` |
@@ -87,14 +88,14 @@ Normal-mode desired states (`ComputeMacroStates`):
 
 ## 4. DeadEnd - all 8 **OFF** (complete paths + values)
 
-> DeadEnd writes the Windows factory `DefaultValue` for every item. `wu_os` OFF -> `NoAutoUpdate=0` (AutoUpdate re-enabled / normal).
+> DeadEnd writes `item.DefaultValue` for every item. `wu_os` OFF -> `NoAutoUpdate=1` (OS auto-update **blocked**).
 
 | Item | Registry Path | Value Name | DWORD |
 | --- | --- | --- | --- |
 | `wu_service` | `HKLM\SYSTEM\CurrentControlSet\Services\wuauserv` | `Start` | `4` |
 | `wu_uso` | `HKLM\SYSTEM\CurrentControlSet\Services\UsoSvc` | `Start` | `4` |
 | `wu_medic` | `HKLM\SYSTEM\CurrentControlSet\Services\WaaSMedicSvc` | `Start` | `4` |
-| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | `0` |
+| `wu_os` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate` | `1` |
 | `wu_latest` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `IsContinuousInnovationOptedIn` | `0` |
 | `wu_driver` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate` | `ExcludeWUDriversInQualityUpdate` | `1` |
 | `wu_msprod` | `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` | `AllowMUUpdateService` | `0` |
@@ -104,6 +105,7 @@ Normal-mode desired states (`ComputeMacroStates`):
 ## 5. SUPERCOMBO manual toggles
 
 Identical rows to section 1 — meaning is exactly the master-table 8 items.
+**(fixed)** `wu_os` ON=`0`, OFF=`1`, `wu_store`/`wu_driver`/`wu_os` absent = ON (`MissingMeansOn=true`).
 **Deferred apply:** toggles only queue an in-memory pending change; the actual
 registry write happens only when **Apply All** is pressed (`ApplyAll_Click`).
 Hand-flipping any SUPERCOMBO toggle triggers `ReverseMapMacroState()` so the HEADSHOT cards show a live "Custom" state.

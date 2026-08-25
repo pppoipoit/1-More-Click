@@ -1,6 +1,20 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-25
+- [x] **WU semantics alignment — wu_os inversion + MissingMeansOn** — v1.6.1 b23 (BUILD OK)
+  - [x] `wu_os` INVERTED: ON = updates enabled = write `NoAutoUpdate=0` (or absent), IsOn when
+    registry==0/absent; OFF = updates blocked = write 1; `MissingMeansOn=true`
+  - [x] `MissingMeansOn=true` for `wu_store` (absent = auto-download ON); `wu_driver` already true
+  - [x] `wu_latest` / `wu_msprod` keep `MissingMeansOn=false` (factory = extras OFF)
+  - [x] `MicrosoftDefault=0` added to `wu_os` (OriDef restores MS factory); the write/load/revmap
+    path untouched (all generic over catalog OnValue/DefaultValue/MissingMeansOn/MicrosoftDefault)
+  - [x] VERIFY (semantic harness, 19/19 PASS): DeadEnd APPLY writes NoAutoUpdate=1; Paradise7
+    APPLY writes 0; OriDef → wu_os/driver/store/services ON, wu_latest/msprod OFF; all-ON→P7,
+    all-OFF→DeadEnd
+  - [x] docs/headshot_reference.md SUPERCOMBO table updated + marked `(fixed)`
+  - [x] Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/
+    (identical, version.json 1.6.1/b23 both)
+  - [ ] Owner runtime test on live Win11: DeadEnd/Paradise7 round-trip + OriDef factory display
 
 - [x] **OriDef semantics fix — restore MICROSOFT factory defaults, not snapshot** — v1.6.1 b22 (BUILD OK)
   - [x] `RegistryEntry`/`CfgItemVm`: new `MicrosoftDefault` field (object, null ⇒ DELETE)
