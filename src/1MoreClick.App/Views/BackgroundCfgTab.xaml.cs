@@ -2873,9 +2873,9 @@ namespace OneMoreClick.Views
             
             bool sleepRestored = false;
 
-            // B-3 Phase 2: OriDef consults the immutible snapshot to decide delete-vs-write.
-            var snapshotOri = SnapshotManager.Restore() ?? new Dictionary<string, object>();
-            var oriSnapshotKeys = new HashSet<string>(snapshotOri.Keys);
+            // OriDef semantics (v1.6.1): restore MICROSOFT FACTORY defaults, NOT snapshot.
+            // Each catalog `MicrosoftDefault` defines the factory value; items without one
+            // are DELETED so Windows falls back to its own built-in default.
             var oriRestoreOk = new List<string>();
             var oriRestoreBlocked = new List<string>();
 
@@ -2965,12 +2965,9 @@ namespace OneMoreClick.Views
                     continue;
                 }
 
-                // B-3 Phase 2: if the snapshot recorded this value ABSENT at first run, the
-                // "original" state is that ABSENCE → DELETE the value the app may have
-                // created (never write a synthetic default). Otherwise write the factory
-                // Microsoft default (existing behavior). ACL-aware + never aborts the batch.
-                bool oriWantDelete = oriSnapshotKeys.Contains(item.Id) && snapshotOri[item.Id] == null;
-                if (RestoreRegistryValue(item, item.DefaultValue, wantDelete: oriWantDelete) == "OK")
+                // OriDef semantics: if catalog has MicrosoftDefault -> write it; else
+                // DELETE so Windows uses its built-in default. Never reads snapshot.
+                if (RestoreOriDefFactoryValue(item) == "OK")
                     oriRestoreOk.Add(item.Id);
                 else
                     oriRestoreBlocked.Add(item.Id);
@@ -2981,6 +2978,72 @@ namespace OneMoreClick.Views
             if (oriRestoreBlocked.Count > 0)
                 Log($"[OriDef] restore summary — BLOCKED ({oriRestoreBlocked.Count}): {string.Join(" | ", oriRestoreBlocked)}");
             Log(">> Original Default done. All settings reset to Microsoft defaults.");
+        }
+
+        // ── v1.6.1 OriDef semantics: restore MICROSOFT FACTORY defaults ─────────────
+        // If the catalog defines `MicrosoftDefault` for the item, write that factory
+        // value (ACL-aware, per-item [VERIFY]). If it has NO MicrosoftDefault, DELETE
+        // the registry value so Windows uses its own built-in default. Never consults
+        // the snapshot. Single failure never aborts the batch. Returns "OK"/"BLOCKED".
+        private string RestoreOriDefFactoryValue(CfgItemVm item)
+        {
+            if (item.MicrosoftDefault != null)
+            {
+                Log($"[ORIDEF] {item.Id}: Microsoft factory = {item.MicrosoftDefault}");
+                try
+                {
+                    var (ok, msg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
+                        ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, item.MicrosoftDefault, item.ValueType)
+                        : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.MicrosoftDefault, item.ValueType);
+                    var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                    Log($"[VERIFY] {item.Id}: desired={item.MicrosoftDefault ?? "null"}, actual={actual ?? "null"}");
+                    item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, item.MicrosoftDefault) : ComputeIsOn(item, item.MicrosoftDefault);
+                    if (ok && actual?.ToString() == item.MicrosoftDefault?.ToString())
+                    {
+                        item.IsBlocked = false; item.IsPending = false;
+                        return "OK";
+                    }
+                    var reason = ok ? "verify mismatch" : msg;
+                    var classified = ClassifyWriteFailure(item, reason);
+                    Log($"BLOCKED: {item.Label}: {classified}");
+                    item.IsBlocked = true; item.IsPending = false;
+                    return "BLOCKED";
+                }
+                catch (Exception ex)
+                {
+                    var classified = ClassifyWriteFailure(item, ex.Message);
+                    Log($"BLOCKED: {item.Label}: {classified}");
+                    item.IsBlocked = true; item.IsPending = false;
+                    return "BLOCKED";
+                }
+            }
+
+            // No factory value defined → DELETE so Windows uses its built-in default.
+            Log($"[ORIDEF] {item.Id}: no factory value defined -> DELETE");
+            try
+            {
+                var (dOk, dMsg) = RegistryHelper.DeleteValue(item.Hive, item.Key, item.ValueName);
+                var actualAfter = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                Log($"[VERIFY] {item.Id}: desired=<absent factory>, actual={actualAfter ?? "null"}");
+                item.IsOn = IsExplorerItem(item) ? ComputeExplorerIsOn(item, actualAfter) : ComputeIsOn(item, actualAfter);
+                if (dOk && actualAfter == null)
+                {
+                    item.IsBlocked = false; item.IsPending = false;
+                    return "OK";
+                }
+                var why = dOk ? "verify mismatch (value still present)" : dMsg;
+                var classifiedDel = ClassifyWriteFailure(item, why);
+                Log($"BLOCKED: {item.Label}: {classifiedDel}");
+                item.IsBlocked = true; item.IsPending = false;
+                return "BLOCKED";
+            }
+            catch (Exception ex)
+            {
+                var classifiedDel = ClassifyWriteFailure(item, ex.Message);
+                Log($"BLOCKED: {item.Label}: {classifiedDel}");
+                item.IsBlocked = true; item.IsPending = false;
+                return "BLOCKED";
+            }
         }
 
         private void RestoreUacFromSnapshot(CfgItemVm item, Dictionary<string, object> snapshot)

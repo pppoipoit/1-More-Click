@@ -2,6 +2,22 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-25
 
+- [x] **OriDef semantics fix — restore MICROSOFT factory defaults, not snapshot** — v1.6.1 b22 (BUILD OK)
+  - [x] `RegistryEntry`/`CfgItemVm`: new `MicrosoftDefault` field (object, null ⇒ DELETE)
+  - [x] Catalog: show_hidden=2, show_ext=1, show_sysfiles=0, wu_store AutoDownload=4,
+    wu_driver ExcludeWUDriversInQualityUpdate=0, sec_defender DisableAntiSpyware=0,
+    sec_tamper TamperProtection=4
+  - [x] OriDef = new `RestoreOriDefFactoryValue`: MicrosoftDefault → write +
+    `[ORIDEF] <id>: Microsoft factory = <v>`; absent → `no factory value defined -> DELETE`;
+    per-item `[VERIFY] desired=<factory|absent>, actual=<v>`; summary OK/BLOCKED intact
+  - [x] OriDef no longer reads snapshot (grep clean: snapshotOri/oriSnapshotKeys gone)
+  - [x] SysDef unchanged (snapshot via RestoreRegistryValue — now SysDef-only);
+    command-type items factory behavior unchanged; Export/Import untouched
+  - [x] Build 0 errors (clean obj/bin, Release); deployed Portable/ +
+    OUTPUT_READY/Portable/ (identical bytes, version.json 1.6.1/b22 both)
+  - [ ] Owner runtime test on live Win11: OriDef log shows `Microsoft factory = 4/0/0/…`
+    for the 7 catalog items + DELETE lines for factory-absent items; uac_off/actctr regression
+
 - [x] B-5 — Explorer additions: Shortcut Arrow Removal + Classic Context Menu (BUILD OK)
   - [x] lnk_arrow_off: HKCU\...\Explorer\IsShortcut STRING — ON = "" (arrow removed), OFF = delete value (arrow restored); win10+win11
   - [x] ctx_classic: HKCU\...\CLSID\{86ca1aa0-...}\InprocServer32 default "" — ON = create (classic), OFF = DeleteKeyTree whole CLSID key (modern Win11); grayed on win10

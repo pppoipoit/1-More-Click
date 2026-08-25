@@ -1,5 +1,31 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.1] (OriDef semantics fix — Microsoft factory defaults) - 2026-08-25 (BUILD OK)
+
+- **BUG FIX — OriDef previously behaved like SysDef:** it read `snapshot.json` to
+  decide delete-vs-write and wrote `DefaultValue`. Now `OriDef` restores **Microsoft
+  factory defaults** (clean Windows state) and never touches the snapshot.
+- **New `MicrosoftDefault` catalog field** (`RegistryCatalog.RegistryEntry` +
+  `CfgItemVm` mapping, `object`, `null` ⇒ DELETE semantics):
+  - `show_hidden` Hidden = **2**, `show_ext` HideFileExt = **1**, `show_sysfiles`
+    ShowSuperHidden = **0** (File Explorer factory)
+  - `wu_store` AutoDownload = **4**, `wu_driver` ExcludeWUDriversInQualityUpdate = **0**
+  - `sec_defender` DisableAntiSpyware = **0**, `sec_tamper` TamperProtection = **4**
+- **New `RestoreOriDefFactoryValue` path (registry items):**
+  - `MicrosoftDefault` defined → write it (ACL-aware for security/ACL items) +
+    log `[ORIDEF] <id>: Microsoft factory = <value>`
+  - no `MicrosoftDefault` → DELETE the registry value +
+    log `[ORIDEF] <id>: no factory value defined -> DELETE`
+  - per-item `[VERIFY] <id>: desired=<factory|absent>, actual=<value>` +
+    Ok/BLOCKED summary `[OriDef] restore summary`; single failure never aborts.
+- **Unchanged:** SysDef = snapshot restore (`RestoreRegistryValue` still used by
+  SysDef only), command-type items (powercfg/bcdedit/services/explorer specials)
+  keep their factory behavior, Export/Import untouched.
+- Files: `Models/RegistryCatalog.cs`, `Models/CfgItemVm.cs`,
+  `Views/BackgroundCfgTab.xaml.cs`, `version.json` (1.6.1 / build 22).
+- Build 0 errors (clean obj/bin, Release); deployed Portable/ +
+  OUTPUT_READY/Portable/ (identical bytes).
+
 ### [1.6.0] (B-5 — Explorer additions: shortcut arrow + classic context menu) - 2026-08-25 (BUILD OK)
 
 - **New toggle `lnk_arrow_off` — Shortcut Arrow Removal (File Explorer category):**

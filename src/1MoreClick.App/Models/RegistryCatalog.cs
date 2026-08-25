@@ -15,6 +15,7 @@ namespace OneMoreClick.Models
         public string ValueType { get; set; }
         public object CfgValue { get; set; }
         public object DefaultValue { get; set; }
+        public object MicrosoftDefault { get; set; } // NEW: Microsoft factory default for OriDef (null => DELETE value)
         public object OnValue { get; set; }       // NEW: the "ON" value for IsOn comparison
         public bool MissingMeansOn { get; set; }  // NEW: if true, missing registry = ON
         public bool RequiresAclBypass { get; set; } // NEW: write via WriteValueWithAclBypass (take-ownership bypass)
@@ -165,17 +166,17 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="show_hidden", Category="explorer",
                 Label="Show \"Hidden Files & Folders\"",
                 Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                ValueName="Hidden", ValueType="DWORD", CfgValue=1, DefaultValue=2, OnValue=1, MissingMeansOn=false,
+                ValueName="Hidden", ValueType="DWORD", CfgValue=1, DefaultValue=2, OnValue=1, MissingMeansOn=false, MicrosoftDefault=2,
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="show_ext", Category="explorer",
                 Label="Show \"Filename Extension\"",
                 Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                ValueName="HideFileExt", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false,
+                ValueName="HideFileExt", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false, MicrosoftDefault=1,
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="show_sysfiles", Category="explorer",
                 Label="Show \"OS Files\"",
                 Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                ValueName="ShowSuperHidden", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                ValueName="ShowSuperHidden", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false, MicrosoftDefault=0,
                 SupportedOS=new[]{"win7","win10","win11"} },
             // ── B-5: Explorer additions ────────────────────────────────────────────
             // Both need DELETE semantics on OFF (delete value / delete whole key), so
@@ -259,7 +260,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="wu_store", Category="wu",
                 Label="Microsoft \"Store Update\" (WindowsStore)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\WindowsStore",
-                ValueName="AutoDownload", ValueType="DWORD", CfgValue=2, DefaultValue=2, OnValue=4, MissingMeansOn=false,
+                ValueName="AutoDownload", ValueType="DWORD", CfgValue=2, DefaultValue=2, OnValue=4, MissingMeansOn=false, MicrosoftDefault=4,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="wu_latest", Category="wu",
                 Label="\"Get the Latest\" Updates (IsContinuousInnovationOptedIn)",
@@ -269,7 +270,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="wu_driver", Category="wu",
                 Label="Windows \"Driver Update\" (ExcludeWUDriversInQualityUpdate)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                ValueName="ExcludeWUDriversInQualityUpdate", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
+                ValueName="ExcludeWUDriversInQualityUpdate", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true, MicrosoftDefault=0,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="wu_msprod", Category="wu",
                 Label="\"Microsoft Products\" Updates (AllowMUUpdateService)",
@@ -314,7 +315,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="sec_defender", Category="security",
                 Label="Windows Defender",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender",
-                ValueName="DisableAntiSpyware", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
+                ValueName="DisableAntiSpyware", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true, MicrosoftDefault=0,
                 SupportedOS=new[]{"win10","win11"} },
             // ── B-3 PHASE 3 — Windows Security full catalog ────────────────────────
             // Convention identical to the rest of the security category:
@@ -332,7 +333,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="sec_tamper", Category="security",
                 Label="Tamper Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows Defender\Features",
-                ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true,
+                ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true, MicrosoftDefault=4,
                 RequiresAclBypass=true,
                 SupportedOS=new[]{"win10","win11"} },
             // B-3 P7 R3: Dev Drive Protection is now a WORKING toggle on supported OS

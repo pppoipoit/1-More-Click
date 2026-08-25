@@ -16,6 +16,7 @@ namespace OneMoreClick.Models
         public string   ValueType    { get; set; }
         public object   CfgValue     { get; set; }
         public object   DefaultValue { get; set; }
+        public object   MicrosoftDefault { get; set; }
         public object   OnValue      { get; set; }
         public bool     MissingMeansOn { get; set; }
         public bool     RequiresAclBypass { get; set; }
@@ -102,6 +103,7 @@ namespace OneMoreClick.Models
             ValueType = entry.ValueType,
             CfgValue = entry.CfgValue,
             DefaultValue = entry.DefaultValue,
+            MicrosoftDefault = entry.MicrosoftDefault,
             OnValue = entry.OnValue,
             MissingMeansOn = entry.MissingMeansOn,
             RequiresAclBypass = entry.RequiresAclBypass,
