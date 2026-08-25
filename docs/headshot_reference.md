@@ -124,6 +124,7 @@ Hand-flipping any SUPERCOMBO toggle triggers `ReverseMapMacroState()` so the HEA
 | `wu_service`, `wu_uso`, `wu_medic` | SYSTEM service keys (`...\Services\*`) are **ACL-locked** on win10/win11 |
 | `sec_tamper` | `RequiresAclBypass=true` (HKLM Defender `Features\TamperProtection`) |
 | `sec_defender`, `sec_smartscreen` | whole `security` category routes through the bypass |
+| `sec_devencrypt` | B-3 P7: now `system` category but keeps `RequiresAclBypass=true` — same ACL-bypass write path as before the move |
 
 ### Items blocked by Tamper Protection
 `IsDefenderSelfDefenseItem(item)` covers `security` category || `tamper_off` || `ValueName=="TamperProtection"` || `defender` category. These deny writes even for admin while TP is on; the app shows:
@@ -144,7 +145,7 @@ Hand-flipping any SUPERCOMBO toggle triggers `ReverseMapMacroState()` so the HEA
 | 1 | `win_defender` (master) | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender` | `DisableAntiSpyware` | DWORD | `1`* | `0` | = ON |
 | 2 | `sec_rtp` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection` | `DisableRealtimeMonitoring` | DWORD | `0` | `1` | = ON |
 | 3 | `sec_tamper` | `HKLM\...\Windows Defender\Features` | `TamperProtection` | DWORD | existing | existing | — |
-| 4 | `sec_devdrive` | — (gated) | — | — | grayed on all OS targets | | |
+| 4 | `sec_devdrive` | `fsutil devdrv setFsFilterPolicy <vol> default \| detachable` | command-type | WORKING toggle on build >= 22631 (ON = default/AV attached) | OFF = detachable/performance mode; grayed ONLY below build 22631 | — |
 | 5 | `sec_cloudprot` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet` | `SpynetReporting` | DWORD | `2` | `0` | = ON |
 | 6 | `sec_samplesubmit` | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet` | `SubmitSamplesConsent` | DWORD | `1` | `2` | = ON |
 | 7 | `ss_defender` / `sec_ss_defender` | `HKLM\SOFTWARE\Policies\Microsoft\Windows\System` | `EnableSmartScreen` | DWORD | `1` | `0` | = ON |
@@ -164,10 +165,22 @@ Hand-flipping any SUPERCOMBO toggle triggers `ReverseMapMacroState()` so the HEA
 - **Sample submission:** `SubmitSamplesConsent`: `1`=send safe samples automatically (MS default),
   `2`=never send. Spec's "1=on 2=off" confirmed correct with those meanings.
 
-### Dev Drive gating — research result
-Dev Drive performance mode (Win11 23H2+) is controlled via the **OS UI / Format-Volume
--DevDrive** and `fsutil devdrv` — there is no reliable supported registry toggle.
-Item renders **grayed/disabled ("not supported on this OS")** via empty `SupportedOS`.
+### Dev Drive gating — B-3 P7 R3 (working toggle)
+Dev Drive Protection is a **WORKING toggle** on Windows 11 23H2+ (**OS build ≥ 22631**,
+real build read from `HKLM\...\CurrentVersion\CurrentBuildNumber`). The OS control
+surface is `fsutil devdrv` (documented; no supported registry toggle exists):
+- ON  → `fsutil devdrv setFsFilterPolicy <vol> default` (AV filters attached)
+- OFF → `fsutil devdrv setFsFilterPolicy <vol> detachable` (performance mode)
+Writes reuse the existing command path (same as `sec_exclusion`); any denied or
+unsupported write is classified truthfully via `ClassifyWriteFailure` and shows the
+BLOCKED chip — no fake OK, no silent gray. Below build 22631 the row renders
+grayed "not supported on this OS".
+
+### Device Encryption — moved to System Settings (B-3 P7 R1)
+`sec_devencrypt` now lives in the **System Settings category** so Windows Security
+renders exactly the **11 KB rows** above. Id/key/snapshot unchanged
+(`PreventDeviceEncryption`, ON = encryption disabled), SysDef/OriDef/Export/Import
+coverage unchanged, write still routed through `RequiresAclBypass=true`.
 
 ### Defender master lock (A1) + runtime verification (A2)
 - `win_defender` OFF queues all security sub-items OFF and locks/grays them (extreme-mode render path);

@@ -107,9 +107,47 @@ namespace OneMoreClick.Views
         private readonly Dictionary<string, bool> _systemPendingStates = new();
         private bool _hasSystemPending = false;
 
-        // B-3 P6 Task 2: the A1 gray/lock mechanism (_securityMasterLock +
-        // LockSecuritySubItems/UnlockSecuritySubItems) was DELETED and replaced by
-        // the master-cascade below — no security toggle is ever grayed by the master.
+        // B-3 P7 R2: A1 extreme-lock RESTORED on top of the P6 master-cascade.
+        // Master OFF still slides every cascade target OFF through the SAME deferred
+        // queue AND additionally locks+grays those rows (IsLocked=true → toggle
+        // disabled + opacity 0.3 — extreme-mode render semantics). Master ON unlocks;
+        // pre-cascade states are remembered in _cascadeSavedStates and restored when
+        // the cascade-originated OFF-queues are cancelled. On-load, a detected
+        // DISABLED Defender (registry read) renders the sub-toggles locked.
+        private bool _securityMasterLock = false;
+        private readonly Dictionary<string, bool> _cascadeSavedStates = new();
+
+        // B-3 P7 R3: Dev Drive Protection requires Windows 11 23H2+ (OS build >= 22631).
+        // Below this build the row renders grayed "not supported on this OS".
+        private const int DevDriveMinBuild = 22631;
+        private int _osBuild = 0;
+
+        /// <summary>Real OS build number (registry CurrentBuildNumber, fallback
+        /// Environment.OSVersion) — used for the Dev Drive gating decision.</summary>
+        private int OsBuild
+        {
+            get
+            {
+                if (_osBuild == 0) _osBuild = DetectOsBuild();
+                return _osBuild;
+            }
+        }
+
+        private static int DetectOsBuild()
+        {
+            try
+            {
+                using (var baseKey = Microsoft.Win32.RegistryKey.OpenBaseKey(
+                    Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64))
+                using (var cv = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    if (int.TryParse(cv?.GetValue("CurrentBuildNumber") as string, out var b))
+                        return b;
+                }
+            }
+            catch { }
+            try { return Environment.OSVersion.Version.Build; } catch { return 0; }
+        }
 
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
@@ -740,6 +778,9 @@ namespace OneMoreClick.Views
 
             // Reverse-map WU registry states to macro states (HEADSHOT buttons)
             LoadWuState(snapshotSeed);
+
+            // B-3 P7 R2: bake the Defender-master lock BEFORE the first RenderList pass
+            RefreshSecurityMasterLockFromRegistry();
         }
 
         private void RenderList()
@@ -854,6 +895,16 @@ namespace OneMoreClick.Views
             foreach (var item in displayItems)
             {
                 if (item.IsMergedRow) continue; // IsCompatible already computed from children
+
+                if (item.Id == "sec_devdrive")
+                {
+                    // B-3 P7 R3: Dev Drive Protection is a WORKING toggle on Windows 11
+                    // 23H2+ (real OS build >= 22631). Grayed "not supported" ONLY below
+                    // that build — never blanket-grayed anymore.
+                    item.IsCompatible = OsBuild >= DevDriveMinBuild && _os == "win11";
+                    continue;
+                }
+
                 item.IsCompatible = item.SupportedOS?.Contains(_os) ?? true;
             }
 
@@ -963,11 +1014,15 @@ namespace OneMoreClick.Views
             // guide the user to flip it manually in Windows Security.
             HandleTamperDependency(item, turningOn);
 
-            // B-3 P6 Task 2: master-cascade — the Defender master queued OFF slides its
-            // cascade targets OFF into the same deferred queue (never grays them).
-            // Queueing it ON cascades nothing (additive principle).
-            if (IsSecurityMaster(item) && !turningOn)
-                CascadeSecuritySubItemsOff();
+            // B-3 P7 R2: master-cascade WITH extreme lock. Queuing the master OFF
+            // slides its cascade targets OFF into the same deferred queue AND
+            // locks+grays them. Queueing it ON unlocks and cancels exactly the
+            // OFF-queues this cascade itself created (states preserved).
+            if (IsSecurityMaster(item))
+            {
+                if (!turningOn) CascadeSecuritySubItemsOff();
+                else UnlockSecuritySubItems();
+            }
 
             RenderList(); // Refresh to show pending marker
         }
@@ -1066,6 +1121,9 @@ namespace OneMoreClick.Views
                         if (result == "OK") okList.Add(s.Item.Id);
                         else blockedList.Add($"{s.Item.Id}: see [VERIFY]/BLOCKED lines above");
                     }
+                    // B-3 P7 R2: the batch consumed every queued state (OK or BLOCKED —
+                    // both clear IsPending), so the pre-cascade snapshot has no purpose.
+                    _cascadeSavedStates.Clear();
                 }
                 foreach (var g in genericOff)
                 {
@@ -2931,10 +2989,11 @@ namespace OneMoreClick.Views
 
         // ── B-3 P6: DEFENDER MASTER CASCADE ────────────────────────────────────────────
         /// <summary>
-        /// B-3 P6 Task 2: when the Defender master (sec_defender) is queued OFF its
-        /// cascade targets are auto-queued OFF through the SAME deferred queue —
-        /// toggles SLIDE OFF with a ◉ PENDING marker; nothing is grayed or locked.
+        /// B-3 P7 R2: when the Defender master (sec_defender) is queued OFF its
+        /// cascade targets are auto-queued OFF through the SAME deferred queue AND
+        /// locked + grayed (IsLocked=true, extreme-mode render semantics).
         /// Drive Exclusion / Device Encryption are NOT touched. Idempotent per action.
+        /// Pre-slide states are saved for restore on unlock.
         /// </summary>
         private void CascadeSecuritySubItemsOff()
         {
@@ -2945,14 +3004,64 @@ namespace OneMoreClick.Views
                 if (sub.IsPending && !sub.PendingState) continue;      // already queued OFF
                 if (!sub.IsOn && !sub.IsPending) continue;             // already OFF — nothing to slide
 
+                if (!_cascadeSavedStates.ContainsKey(id))
+                    _cascadeSavedStates[id] = sub.IsOn;                // remember pre-cascade state
+
                 sub.IsPending = true;
                 sub.PendingState = false;
                 sub.IsOn = false;
                 sub.IsBlocked = false;
+                sub.IsLocked = true;                                   // B-3 P7 R2: lock + gray
                 _systemPendingStates[sub.Id] = false;
-                Log($"[CASCADE] {sub.Id}: defender master OFF -> queued OFF + pending");
+                Log($"[CASCADE] {sub.Id}: defender master OFF -> queued OFF + pending + LOCKED");
             }
+            _securityMasterLock = true;
             _hasSystemPending = true;
+        }
+
+        /// <summary>B-3 P7 R2: master queued/flipped ON — unlock every cascade row and
+        /// cancel ONLY the OFF-queues this cascade itself created (rows the user had
+        /// already queued OFF before the cascade keep their queue — last-click-wins
+        /// applies to the master click, not to independent user queues).</summary>
+        private void UnlockSecuritySubItems()
+        {
+            foreach (var id in SecurityCascadeOffIds)
+            {
+                var sub = _allItems.FirstOrDefault(i => i.Id == id);
+                if (sub == null) continue;
+
+                bool wasSlidByCascade = _cascadeSavedStates.TryGetValue(id, out var savedState);
+                if (wasSlidByCascade && sub.IsPending && !sub.PendingState)
+                {
+                    sub.IsPending = false;
+                    sub.IsOn = savedState;                 // restore pre-cascade state
+                    _systemPendingStates.Remove(sub.Id);
+                    Log($"[UNLOCK] {sub.Id}: cascade OFF-queue cancelled, state restored to {(savedState ? "ON" : "OFF")}");
+                }
+                sub.IsLocked = false;
+            }
+            _cascadeSavedStates.Clear();
+            _securityMasterLock = false;
+            Log("[UNLOCK] security sub-toggles unlocked (defender master ON)");
+        }
+
+        /// <summary>B-3 P7 R2: on-load — render the security sub-toggles locked when a
+        /// DISABLED Defender is detected from the loaded registry state
+        /// (sec_defender.IsOn == false). Queueing is NOT touched here.</summary>
+        private void RefreshSecurityMasterLockFromRegistry()
+        {
+            var master = _allItems?.FirstOrDefault(IsSecurityMaster);
+            if (master == null) return;
+
+            bool lockSubs = !master.IsOn;
+            foreach (var id in SecurityCascadeOffIds)
+            {
+                var sub = _allItems.FirstOrDefault(i => i.Id == id);
+                if (sub != null) sub.IsLocked = lockSubs;
+            }
+            _securityMasterLock = lockSubs;
+            if (lockSubs)
+                Log("[LOCK] security sub-toggles locked (Defender disabled detected on load)");
         }
 
         /// <summary>
@@ -3006,7 +3115,23 @@ namespace OneMoreClick.Views
         {
             try
             {
-                if (item.IsCmdType || item.Id == "sec_exclusion")
+                if (item.Id == "sec_devdrive")
+                {
+                    // B-3 P7 R3: Dev Drive Protection via `fsutil devdrv` — the documented
+                    // OS control surface. Uses the EXISTING command path; every failure is
+                    // classified truthfully (no fake OK, no silent gray).
+                    bool devOk = ApplyDevDriveProtection(state);
+                    item.IsPending = false;
+                    item.IsBlocked = !devOk;
+                    if (devOk)
+                    {
+                        item.IsOn = state;
+                        Log($">> Dev Drive Protection {(state ? "ON (default filter policy — AV attached)" : "OFF (detachable/performance mode)")}. Volumes updated: see [DEVDRIVE] lines above.");
+                        return "OK";
+                    }
+                    return "BLOCKED";
+                }
+                else if (item.IsCmdType || item.Id == "sec_exclusion")
                 {
                     var exclOk = new List<string>();
                     var exclBlocked = new List<string>();
@@ -3037,6 +3162,84 @@ namespace OneMoreClick.Views
 
 
         // ── Exclusions (command-type item sec_exclusion) ──────────────────────────────
+        // ── B-3 P7 R3: Dev Drive Protection (command-type sec_devdrive) ──────────────
+        // Microsoft documents `fsutil devdrv` as the control surface for Dev Drive
+        // AV/filter policy — there is no supported registry toggle. Implementation
+        // reuses the EXISTING command path (ProcessHelper) and classifies every
+        // failure truthfully via ClassifyWriteFailure (same pattern as sec_exclusion).
+        /// <summary>Lists existing Dev Drive volumes via `fsutil devdrv query`
+        /// (e.g. "D:\"). Returns an empty list when the command fails or none exist.</summary>
+        private List<string> GetDevDriveVolumes()
+        {
+            var volumes = new List<string>();
+            try
+            {
+                var (ok, output) = ProcessHelper.RunCommand("fsutil devdrv query");
+                Log($"[DEVDRIVE] fsutil devdrv query -> {(ok ? "OK" : "FAILED")}");
+                if (!ok || string.IsNullOrEmpty(output)) return volumes;
+
+                foreach (var rawLine in output.Split('\n'))
+                {
+                    var line = rawLine.Trim();
+                    // Volume lines look like "D:\" possibly followed by descriptive text.
+                    var m = System.Text.RegularExpressions.Regex.Match(line, @"^([A-Za-z]):\\");
+                    if (m.Success)
+                    {
+                        volumes.Add(m.Groups[1].Value.ToUpperInvariant() + ":");
+                        Log($"[DEVDRIVE] found Dev Drive volume {m.Groups[1].Value.ToUpperInvariant()}:");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"[DEVDRIVE] query threw: {ex.Message}");
+            }
+            return volumes;
+        }
+
+        /// <summary>Applies Dev Drive Protection per volume:
+        /// ON  → `fsutil devdrv setFsFilterPolicy &lt;vol&gt; default`    (AV filters attached),
+        /// OFF → `fsutil devdrv setFsFilterPolicy &lt;vol&gt; detachable` (performance mode).
+        /// A denied/unsupported write is reported BLOCKED truthfully.</summary>
+        private bool ApplyDevDriveProtection(bool protectOn)
+        {
+            string policyArg = protectOn ? "default" : "detachable";
+            var drives = GetDevDriveVolumes();
+            if (drives.Count == 0)
+            {
+                Log("BLOCKED: sec_devdrive: no Dev Drive volumes found on this system (fsutil devdrv query). Protection state unchanged.");
+                return false;
+            }
+
+            bool anyOk = false;
+            foreach (var vol in drives)
+            {
+                try
+                {
+                    Log($"[DEVDRIVE] setFsFilterPolicy {vol} {policyArg} ...");
+                    var (ok, msg) = ProcessHelper.RunCommand($"fsutil devdrv setFsFilterPolicy {vol} {policyArg}");
+                    Log((ok ? ">> [DEVDRIVE] OK: " : ">> [DEVDRIVE] FAILED: ") + msg.Trim());
+                    if (ok)
+                    {
+                        anyOk = true;
+                    }
+                    else
+                    {
+                        Log($"BLOCKED: sec_devdrive ({vol}): {ClassifyWriteFailure(null, msg)}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"BLOCKED: sec_devdrive ({vol}): {ClassifyWriteFailure(null, ex.Message)}");
+                }
+            }
+
+            Log($">> [DEVDRIVE] summary — protection {(protectOn ? "ON (default filter policy)" : "OFF (detachable/performance mode)")}, " +
+                $"volumes processed: {drives.Count}, ok={anyOk}");
+            return anyOk;
+        }
+
+
         private static readonly string ExclusionsFilePath =
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exclusions_added.json");
 
@@ -3249,9 +3452,10 @@ namespace OneMoreClick.Views
                 item.IsPending = false;
                 item.IsBlocked = false;
 
-                // B-3 P6: no lock/unlock side effect here anymore — the Defender
-                // master cascades at QUEUE time (CascadeSecuritySubItemsOff),
-                // not at APPLY time. Sub-toggles are never grayed.
+                // B-3 P7 R2: the Defender master cascades + LOCKS at QUEUE time
+                // (CascadeSecuritySubItemsOff). The lock intentionally PERSISTS after
+                // APPLY while the master stays OFF; flipping the master ON unlocks
+                // (UnlockSecuritySubItems) and restores pre-cascade sub states.
                 return "OK";
             }
             catch (Exception ex)

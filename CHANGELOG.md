@@ -1,5 +1,47 @@
 # CHANGELOG — 1MoreClick
 
+### [1.5.2] (B-3 P7 — regression fix: tamper row + master cascade lock + Dev Drive gating) - 2026-08-25 (BUILD OK)
+
+- **R1 — Security category = EXACTLY the 11 KB rows (incl. Tamper):**
+  - `sec_devencrypt` (Device Encryption) moved OUT of `security` into the **EXISTING
+    `system` category** per owner decision (Option 3). Id/registry/snapshot key unchanged
+    (`PreventDeviceEncryption`), so SysDef/OriDef/Export/Import + `enc_off → sec_devencrypt`
+    snapshot compat are untouched. Row stays fully functional under System Settings.
+  - `RequiresAclBypass=true` kept on the item so its write keeps flowing through
+    `WriteValueWithAclBypass` exactly as before — **no new write path**.
+  - Security display order == catalog order == KB order:
+    win_defender, rtp, tamper, devdrive, cloudprot, samplesubmit,
+    ss_defender, ss_edge, ss_store, pua, exclusion. Tamper row confirmed present.
+- **R2 — Defender master cascade restored WITH extreme lock (`BackgroundCfgTab.xaml.cs`):**
+  - Master (`sec_defender`) queued **OFF** → `CascadeSecuritySubItemsOff()` slides every
+    cascade target OFF through the SAME deferred queue AND locks+grays the rows
+    (`IsLocked=true` → toggle disabled + opacity 0.3 via XAML DataTrigger — extreme-mode
+    render semantics). Log: `[CASCADE] <id>: defender master OFF -> queued OFF + pending + LOCKED`.
+  - Master queued/flipped **ON** → new `UnlockSecuritySubItems()`: unlocks all cascade rows
+    and cancels ONLY the OFF-queues this cascade itself created; pre-cascade states are
+    restored from `_cascadeSavedStates` ("states preserved"). User-originated OFF queues
+    survive (last-click-wins applies to the master click).
+  - **On-load:** `RefreshSecurityMasterLockFromRegistry()` bakes the lock BEFORE the first
+    render when the loaded registry reports Defender disabled (`sec_defender.IsOn == false`).
+    Log: `[LOCK] security sub-toggles locked (Defender disabled detected on load)`.
+  - `_cascadeSavedStates` cleared after each APPLY security batch (queues consumed either way).
+- **R3 — Dev Drive Protection is now a WORKING toggle on Windows 11 23H2+:**
+  - Build gating in `RenderList`: gray "not supported" ONLY when real OS build < **22631**
+    (registry `CurrentBuildNumber`, fallback `Environment.OSVersion`) or target ≠ win11.
+    The blanket research-based gray (empty `SupportedOS`) is gone — "research inconclusive"
+    is no longer a reason to gray a supported OS.
+  - Write path reuses the EXISTING command machinery (same as sec_exclusion):
+    `fsutil devdrv query` lists Dev Drive volumes; ON writes
+    `fsutil devdrv setFsFilterPolicy <vol> default`, OFF writes `... detachable`.
+    Every denied/unsupported write is classified truthfully via `ClassifyWriteFailure`
+    and shows the BLOCKED chip — no fake OK. No volumes found → truthful BLOCKED message.
+- **R4 — APPLY ORDER untouched:** `SecurityOrderFirst { sec_tamper, sec_defender }` +
+  `SecuritySubItemIds` unchanged → batch still sequences tamper → win_defender → rtp → rest;
+  `[ORDER] security batch sequenced: tamper first (...)` log preserved. Regression-checked:
+  uac_off / actctr_off / WU extreme paths not touched by this patch.
+- Version bump: 1.5.1 b19 → **1.5.2 b20** (bug fix = patch). Build: clean obj/bin,
+  **0 errors** (pre-existing CS0414 warnings only), deployed Portable/ + OUTPUT_READY/Portable/.
+
 ### [1.5.1] (B-3 P6 — Defender master cascade + popup wiring fix + leftover row removal) - 2026-08-24 (BUILD OK)
 
 - **Defender master cascade replaces A1 gray/lock** (`BackgroundCfgTab.xaml.cs`):

@@ -138,11 +138,22 @@
                                         </TextBlock>
                                     </StackPanel>
                                     <ToggleButton Grid.Column="1"
-                                                  Style="{StaticResource ToggleSwitch}"
                                                   IsChecked="{Binding IsOn, Mode=TwoWay}"
                                                   IsEnabled="{Binding IsLocked, Converter={StaticResource InverseBoolConv}}"
                                                   Click="ItemToggle_Click"
-                                                  Tag="{Binding Id}"/>
+                                                  Tag="{Binding Id}">
+                                        <!-- B-3 P7 R2: master-cascade lock grays the toggle
+                                             (opacity 0.3 — extreme-mode render semantics). -->
+                                        <ToggleButton.Style>
+                                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ToggleSwitch}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.3"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ToggleButton.Style>
+                                    </ToggleButton>
                                 </Grid>
                             </Border>
                         </DataTemplate>

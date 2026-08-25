@@ -278,11 +278,14 @@ namespace OneMoreClick.Models
                 SupportedOS=new[]{"win10","win11"} },
             // ── SECURITY category (SET B-3 Phase 1, reordered B-3 P5 Task 2) ─────
             // B-3 P5: display order + exact labels fixed per spec (registry ids/values
-            // unchanged). Display order == catalog order (RenderList preserves it):
+            // unchanged). Display order == catalog order (RenderList preserves it).
+            // B-3 P7: EXACTLY the 11 KB rows — Device Encryption (sec_devencrypt)
+            // moved to the `system` category per owner decision:
             //   1 Windows Defender            (sec_defender / master)
             //   2 Real-time Protection        (sec_rtp)
             //   3 Tamper Protection           (sec_tamper)
-            //   4 Dev Drive Protection        (sec_devdrive, gated)
+            //   4 Dev Drive Protection        (sec_devdrive, working on build >= 22631,
+            //                                  grayed below — gated in code-behind)
             //   5 Cloud-Delivered Protection  (sec_cloudprot)
             //   6 Automatic Sample Submission (sec_samplesubmit)
             //   7 SmartScreen | Defender      (sec_ss_defender)
@@ -290,7 +293,6 @@ namespace OneMoreClick.Models
             //   9 SmartScreen | Store         (sec_ss_store)
             //  10 SmartScreen | PUA           (sec_pua)
             //  11 Drive Exclusion             (sec_exclusion, command-type)
-            //  12 Device Encryption           (sec_devencrypt)
             // sec_smartscreen stays LAST and is HIDDEN from the security list
             // (see SecurityHiddenIds) — superseded by the 3 specific SmartScreen rows.
             // Convention: ON = feature ENABLED (write OnValue), OFF = DISABLED (DefaultValue).
@@ -318,11 +320,20 @@ namespace OneMoreClick.Models
                 ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true,
                 RequiresAclBypass=true,
                 SupportedOS=new[]{"win10","win11"} },
+            // B-3 P7 R3: Dev Drive Protection is now a WORKING toggle on supported OS
+            // (Windows 11 build >= 22631 / 23H2). The OS control surface for Dev Drive
+            // AV/filter policy is `fsutil devdrv` (documented; no supported registry
+            // toggle exists). Implemented via the EXISTING command-type path
+            // (ProcessHelper.RunPowerShell + ClassifyWriteFailure) — same machinery as
+            // sec_exclusion, no new write path. Build gating lives in code-behind
+            // (RenderList): below build 22631 the row renders grayed "not supported".
             new RegistryEntry { Id="sec_devdrive", Category="security",
                 Label="Dev Drive Protection",
-                Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\FileSystem",
-                ValueName="(none)", ValueType="DWORD", CfgValue=0, DefaultValue=0, OnValue=0, MissingMeansOn=false,
-                SupportedOS=new string[0] },   // empty = grayed on every OS target (research result, see docs §7)
+                Hive=null, Key=null, ValueName=null, ValueType=null,
+                IsCmdType=true,
+                Command="fsutil devdrv setFsFilterPolicy <vol> default|detachable (per Dev Drive volume)",
+                ReverseCmd="(same command inverted — per-volume filter policy round-trip)",
+                SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="sec_cloudprot", Category="security",
                 Label="Cloud-Delivered Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows Defender\SpyNet",
@@ -361,14 +372,20 @@ namespace OneMoreClick.Models
                 ReverseCmd="(removes ONLY the drives this app added — see exclusions_added.json)",
                 SupportedOS=new[]{"win10","win11"} },
             // B-3 P4: migrated from the deleted legacy `defender` category (old id: enc_off).
+            // B-3 P7 (owner decision): moved OUT of `security` into the EXISTING
+            // `system` category so Windows Security renders exactly the 11 KB rows.
             // NOTE: semantics preserved EXACTLY from the old row — ON = encryption DISABLED
             // (write PreventDeviceEncryption=1), OFF = MS default (write 0), MissingMeansOn=false.
             // This intentionally deviates from the security-category "ON = feature enabled"
             // convention so existing technician workflows keep their familiar toggle meaning.
-            new RegistryEntry { Id="sec_devencrypt", Category="security",
+            // RequiresAclBypass stays TRUE so the write keeps flowing through
+            // WriteValueWithAclBypass exactly as it did while categorized `security`
+            // (no new write path — same ACL-bypass helper).
+            new RegistryEntry { Id="sec_devencrypt", Category="system",
                 Label="Device Encryption",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\BitLocker",
                 ValueName="PreventDeviceEncryption", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                RequiresAclBypass=true,
                 SupportedOS=new[]{"win10","win11"} },
             // HIDDEN from the security display list (B-3 P5 Task 2): superseded by the
             // three specific SmartScreen rows. Kept in the catalog so SysDef/OriDef/

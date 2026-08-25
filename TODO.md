@@ -1,8 +1,16 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-24
+> Last Updated: 2026-08-25
 
-- [x] B-3 P6 — Defender master cascade + popup wiring fix + leftover row removal (BUILD OK, runtime verify pending)
+- [x] B-3 P7 — regression fix: restore tamper row + master cascade lock + Dev Drive gating (BUILD OK, runtime verify pending)
+  - [x] R1: Security category renders EXACTLY 11 KB rows incl. Tamper — sec_devencrypt moved to existing System Settings category (owner decision Option 3); id/key/SysDef/OriDef/Export/Import unchanged; ACL-bypass write preserved
+  - [x] R2: master OFF → queue subs OFF via SAME deferred queue + LOCK+GRAY (IsLocked, opacity 0.3); master ON → unlock + cancel only cascade-originated OFF-queues + restore saved states; on-load locks when registry reports Defender disabled ([LOCK] log)
+  - [x] R3: Dev Drive Protection WORKING on build >= 22631 (fsutil devdrv setFsFilterPolicy default/detachable via existing command path); grayed ONLY below 22631; denied write → ClassifyWriteFailure → truthful BLOCKED chip; no fake OK
+  - [x] R4: APPLY ORDER preserved tamper -> win_defender -> rtp -> rest ([ORDER] log intact); uac_off regression-checked untouched
+  - [x] Build 0 errors (clean obj/bin); deployed Portable/ + OUTPUT_READY/Portable/; v1.5.2 b20
+  - [ ] Owner runtime test on live Win11 23H2+: 11 rows order, cascade lock+gray observable, master ON unlock restores states, devdrive toggle round-trip, devdrive BLOCKED chip truthfulness
+
+- [x] B-3 P6 — Defender master cascade + popup wiring fix + leftover row removal (BUILD OK, superseded by P7 R2 lock restore)
   - [x] Master cascade: Defender OFF auto-queues OFF (slide + ◉ PENDING, never gray): sec_tamper / sec_rtp / sec_cloudprot / sec_samplesubmit / sec_ss_defender / sec_ss_edge / sec_ss_store / sec_pua — via SAME deferred queue; EXIT sec_exclusion + sec_devencrypt untouched; Defender ON cascades nothing
   - [x] A1 gray/lock removed: ApplyMasterSwitchLock / LockSecuritySubItems / UnlockSecuritySubItems / _securityMasterLock deleted
   - [x] Popup re-armed per toggle click — HandleTamperDependency covers ALL guarded ids incl. sec_rtp; one click = at most one popup
