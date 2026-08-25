@@ -615,6 +615,9 @@ namespace OneMoreClick.Views
             { "monitor_timeoff", "sleep_mode"    },   // child of "Sleep Mode"
             { "sleep_timeoff",   "sleep_mode"    },   // child of "Sleep Mode"
             { "autoplay_off",    "autoplay_off"  },
+            // ── B-5: Explorer additions (delete-semantics on OFF) ─────────────────
+            { "lnk_arrow_off",   "shortcut_arrow"  },
+            { "ctx_classic",     "classic_context" },
         };
 
         private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
@@ -750,6 +753,19 @@ namespace OneMoreClick.Views
                     if (IsActctrItem(item))
                     {
                         LoadActctrState(item, snapshotSeed);
+                        continue;
+                    }
+
+                    // ── B-5: Explorer additions have their own READ semantics ──────
+                    if (IsShortcutArrowItem(item))
+                    {
+                        LoadShortcutArrowState(item, snapshotSeed);
+                        continue;
+                    }
+
+                    if (IsClassicContextItem(item))
+                    {
+                        LoadClassicContextMenuState(item, snapshotSeed);
                         continue;
                     }
 
@@ -1239,6 +1255,8 @@ namespace OneMoreClick.Views
             if (toApply.Count == 0)
             {
                 Log(">> Nothing is toggled ON. Nothing to re-apply.");
+                // ── B-5: still honor Explorer-shell changes queued in this batch ─────
+                NotifyExplorerRestartIfNeeded();
                 RenderList();  // reflect WU queue consumption (clear PENDING chips) before returning
                 return;
             }
@@ -1291,6 +1309,10 @@ namespace OneMoreClick.Views
             if (reBlockedList.Count > 0)
                 Log($"Re-apply summary — BLOCKED ({reBlockedList.Count}): {string.Join(" | ", reBlockedList)}");
 
+            // ── B-5: one-shot info message when Explorer-shell settings changed ──────
+            // We do NOT auto-restart Explorer — the user may have unsaved work.
+            NotifyExplorerRestartIfNeeded();
+
             RenderList();  // Refresh UI to clear pending markers and reflect updated states
         }
 
@@ -1317,6 +1339,9 @@ namespace OneMoreClick.Views
                 case "startup_delay": ApplySystemStartupDelay(isOn); break;
                 case "sleep_mode":    ApplySleepMode(isOn);         break;
                 case "autoplay_off":  ApplyAutoPlay(isOn);          break;
+                // ── B-5: Explorer additions ─────────────────────────────────────────
+                case "shortcut_arrow":  ApplyShortcutArrow(isOn);     break;
+                case "classic_context": ApplyClassicContextMenu(isOn); break;
             }
         }
 
@@ -1749,6 +1774,141 @@ namespace OneMoreClick.Views
             IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam,
             uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
 
+        // ── B-5: Explorer additions — shortcut arrow + classic context menu ────────
+        // Both need DELETE semantics on OFF (delete value / delete whole key), so they
+        // are routed as dedicated actions through the SAME deferred queue
+        // (SystemSpecialAction): toggle click still only queues; APPLY ALL commits.
+        // WM_SETTINGCHANGE is NOT enough for these two — an Explorer restart or
+        // logoff/logon is required, so we never call RefreshExplorer() here.
+        private const string ShortcutArrowKey      = @"Software\Microsoft\Windows\CurrentVersion\Explorer";
+        private const string ClassicCtxClsidParent = @"Software\Classes\CLSID";
+        private const string ClassicCtxClsidName   = "{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+        private const string ClassicCtxKey         = ClassicCtxClsidParent + "\\" + ClassicCtxClsidName + @"\InprocServer32";
+
+        private static bool IsShortcutArrowItem(CfgItemVm item)  => item?.Id == "lnk_arrow_off";
+        private static bool IsClassicContextItem(CfgItemVm item) => item?.Id == "ctx_classic";
+
+        // Set when an APPLY batch changed either item — drives the one-shot info
+        // message at the end of APPLY ALL. We NEVER restart Explorer automatically
+        // (user may have unsaved work).
+        private bool _explorerShellChanged = false;
+
+        private void MarkExplorerShellChanged()
+        {
+            _explorerShellChanged = true;
+            Log("[EXPLORER] Restart required for changes to take effect");
+        }
+
+        /// <summary>Shows (once per APPLY ALL) the info message when Explorer-shell
+        /// settings changed during this apply.</summary>
+        private void NotifyExplorerRestartIfNeeded()
+        {
+            if (!_explorerShellChanged) return;
+            _explorerShellChanged = false;
+            MessageBox.Show(
+                "Explorer settings changed. Restart Explorer or log off to apply.",
+                "Explorer Settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
+        // READ: arrow overlay removed ⇔ IsShortcut value EXISTS (any data, incl. "").
+        private void LoadShortcutArrowState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
+        {
+            var current = RegistryHelper.ReadValue("HKCU", ShortcutArrowKey, "IsShortcut");
+            item.IsOn = current != null;
+            Log($"[LOAD] explorer {item.Id}: IsShortcut={(current != null ? "\"\" (present)" : "ABSENT")} → IsOn={item.IsOn}");
+            snapshotSeed[item.Id] = current; // null ⇒ snapshot records ABSENT (SysDef deletes)
+        }
+
+        // READ: classic context menu ON ⇔ InprocServer32 key exists.
+        private void LoadClassicContextMenuState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
+        {
+            bool keyExists = RegistryHelper.KeyExists("HKCU", ClassicCtxKey);
+            item.IsOn = keyExists;
+            Log($"[LOAD] explorer {item.Id}: InprocServer32 key {(keyExists ? "EXISTS" : "missing")} → IsOn={item.IsOn}");
+            snapshotSeed[item.Id] = keyExists ? "" : null;
+        }
+
+        // EXECUTE (APPLY ALL only): ON = remove arrow (write IsShortcut="") ;
+        // OFF = restore arrow (DELETE the IsShortcut value).
+        private void ApplyShortcutArrow(bool turnOn)
+        {
+            var item = _allItems.FirstOrDefault(i => IsShortcutArrowItem(i));
+            try
+            {
+                Log($"[EXPLORER] Shortcut arrow: {(turnOn ? "ON" : "OFF")}");
+
+                var (ok, msg) = turnOn
+                    ? RegistryHelper.WriteValue("HKCU", ShortcutArrowKey, "IsShortcut", "", "STRING", broadcast: false)
+                    : RegistryHelper.DeleteValue("HKCU", ShortcutArrowKey, "IsShortcut");
+
+                var actual = RegistryHelper.ReadValue("HKCU", ShortcutArrowKey, "IsShortcut");
+                bool verified = turnOn
+                    ? actual != null && actual.ToString() == ""
+                    : actual == null;
+                Log($"[VERIFY] lnk_arrow_off: desired={(turnOn ? "\"\" (present)" : "ABSENT")}, actual={(actual != null ? "\"" + actual + "\"" : "ABSENT")}");
+
+                if (ok && verified)
+                {
+                    if (item != null) { item.IsOn = turnOn; item.IsBlocked = false; }
+                    MarkExplorerShellChanged();
+                    return;
+                }
+
+                if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
+                Log($"BLOCKED: Shortcut Arrow Removal: {msg}");
+            }
+            catch (Exception ex)
+            {
+                if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
+                Log($"BLOCKED: Shortcut Arrow Removal: {ex.Message}");
+            }
+        }
+
+        // EXECUTE (APPLY ALL only): ON = force classic menu (create InprocServer32 with
+        // default "") ; OFF = DELETE the whole {86ca1aa0-...} CLSID key (modern Win11).
+        private void ApplyClassicContextMenu(bool turnOn)
+        {
+            var item = _allItems.FirstOrDefault(i => IsClassicContextItem(i));
+            try
+            {
+                Log($"[EXPLORER] Context menu: {(turnOn ? "classic" : "modern")}");
+
+                var (ok, msg) = turnOn
+                    ? RegistryHelper.WriteValue("HKCU", ClassicCtxKey, "", "", "STRING", broadcast: false)
+                    : RegistryHelper.DeleteKeyTree("HKCU", ClassicCtxClsidParent, ClassicCtxClsidName);
+
+                bool verified;
+                if (turnOn)
+                {
+                    var actual = RegistryHelper.ReadValue("HKCU", ClassicCtxKey, "");
+                    verified = actual != null && actual.ToString() == "";
+                    Log($"[VERIFY] ctx_classic: desired=\"\" (default), actual={(actual != null ? "\"" + actual + "\"" : "ABSENT")}");
+                }
+                else
+                {
+                    verified = !RegistryHelper.KeyExists("HKCU", ClassicCtxKey);
+                    Log($"[VERIFY] ctx_classic: desired=KEY ABSENT, actual={(verified ? "ABSENT" : "STILL PRESENT")}");
+                }
+
+                if (ok && verified)
+                {
+                    if (item != null) { item.IsOn = turnOn; item.IsBlocked = false; }
+                    MarkExplorerShellChanged();
+                    return;
+                }
+
+                if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
+                Log($"BLOCKED: Classic Context Menu: {msg}");
+            }
+            catch (Exception ex)
+            {
+                if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
+                Log($"BLOCKED: Classic Context Menu: {ex.Message}");
+            }
+        }
+
         private static bool IsUacItem(CfgItemVm item)
             => item?.Id == "uac_off";
 
@@ -2054,6 +2214,19 @@ namespace OneMoreClick.Views
             {
                 // File Explorer rows use a dedicated EXECUTE path (correct DWORD write,
                 // per-item [APPLY] log, and WM_SETTINGCHANGE refresh after commit).
+                // B-5 safety net: shortcut arrow / classic context menu normally never
+                // reach here (SystemSpecialAction routing intercepts first), but if they
+                // do, route them to their delete-semantics applies instead of the DWORD path.
+                if (IsShortcutArrowItem(item))
+                {
+                    ApplyShortcutArrow(turnOn);
+                    return (true, $"{item.Label}: applied");
+                }
+                if (IsClassicContextItem(item))
+                {
+                    ApplyClassicContextMenu(turnOn);
+                    return (true, $"{item.Label}: applied");
+                }
                 if (IsExplorerItem(item))
                 {
                     ApplyExplorerToggle(item, turnOn);
@@ -2618,6 +2791,31 @@ namespace OneMoreClick.Views
                     continue;
                 }
 
+                // ── B-5: Explorer additions — snapshot semantics: null = ABSENT ─────
+                if (item.Id == "lnk_arrow_off")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        bool arrowRemoved = snap[item.Id] != null; // ABSENT in snapshot ⇒ arrow present
+                        Log($"[SYSDEF] lnk_arrow_off: snapshot={(snap[item.Id] != null ? "\"\" (present)" : "ABSENT")}");
+                        ApplyShortcutArrow(arrowRemoved);
+                    }
+                    else Log("[SYSDEF] skip lnk_arrow_off: not in snapshot");
+                    continue;
+                }
+
+                if (item.Id == "ctx_classic")
+                {
+                    if (snapshotKeys.Contains(item.Id))
+                    {
+                        bool classic = snap[item.Id] != null;
+                        Log($"[SYSDEF] ctx_classic: snapshot={(snap[item.Id] != null ? "\"\" (present)" : "ABSENT")}");
+                        ApplyClassicContextMenu(classic);
+                    }
+                    else Log("[SYSDEF] skip ctx_classic: not in snapshot");
+                    continue;
+                }
+
                 if (!snapshotKeys.Contains(item.Id))
                 {
                     Log($"[SYSDEF] skip {item.Id}: not in snapshot");
@@ -2740,6 +2938,21 @@ namespace OneMoreClick.Views
                 {
                     RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, item.DefaultValue, item.ValueType);
                     item.IsOn = false;
+                    continue;
+                }
+
+                // ── B-5: Explorer additions — factory = arrow shown + modern menu ──
+                if (item.Id == "lnk_arrow_off")
+                {
+                    Log(">> [ORIDEF] lnk_arrow_off: delete IsShortcut (factory = arrow shown)");
+                    ApplyShortcutArrow(false);
+                    continue;
+                }
+
+                if (item.Id == "ctx_classic")
+                {
+                    Log(">> [ORIDEF] ctx_classic: delete CLSID\\{86ca1aa0-...} (factory = modern Win11 menu)");
+                    ApplyClassicContextMenu(false);
                     continue;
                 }
 

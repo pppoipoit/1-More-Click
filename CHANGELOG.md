@@ -1,5 +1,39 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.0] (B-5 — Explorer additions: shortcut arrow + classic context menu) - 2026-08-25 (BUILD OK)
+
+- **New toggle `lnk_arrow_off` — Shortcut Arrow Removal (File Explorer category):**
+  - Registry: `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer`, value
+    `IsShortcut` (STRING). **ON** = write empty string `""` (arrow overlay removed);
+    **OFF** = DELETE the value (arrow restored). Supported win10+win11.
+  - Log: `[EXPLORER] Shortcut arrow: ON/OFF` + per-item `[VERIFY] lnk_arrow_off`.
+- **New toggle `ctx_classic` — Classic Context Menu, Win10-style (Win11 only):**
+  - Registry: `HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32`,
+    default value `""`. **ON** = create key + default `""` (classic menu);
+    **OFF** = DELETE the whole `{86ca1aa0-...}` CLSID key (modern Win11 menu).
+    New `RegistryHelper.DeleteKeyTree` (same style as DeleteValue: idempotent, never throws)
+    + `RegistryHelper.KeyExists` for the READ side.
+  - Log: `[EXPLORER] Context menu: classic/modern` + per-item `[VERIFY] ctx_classic`.
+- **DeferredQueue compliance (07_deferred_queue.md):** both items are catalog entries
+  (`RegistryCatalog.All`, category `explorer`) routed via the EXISTING
+  `SystemSpecialAction` map → toggle click only queues (◉ PENDING); writes happen ONLY
+  on APPLY ALL through the same pipeline (per-item try/catch; one failure never aborts).
+  Safety-net routing also added inside `ApplyToggle` ahead of the DWORD explorer path.
+- **Bulk coverage:** SysDef restores from snapshot (null/ABSENT ⇒ delete semantics),
+  OriDef restores factory (arrow shown / modern menu), Export/Import include both ids
+  automatically (generic `_allItems` loops). Snapshot READ: arrow ON ⇔ IsShortcut exists;
+  classic ON ⇔ InprocServer32 key exists.
+- **UX:** after APPLY ALL, when either item changed, one-shot info message
+  "Explorer settings changed. Restart Explorer or log off to apply." +
+  `[EXPLORER] Restart required for changes to take effect` log. NO auto-restart of
+  Explorer (user may have unsaved work); WM_SETTINGCHANGE intentionally not used for
+  these two rows.
+- Housekeeping B-5: deleted session scratch files (commit_msg*.txt, diff_*.txt,
+  fix_accordion.py, temp_add.py, update_todo.py, _msg.txt, tmp/, unlocked);
+  .gitignore extended with scratch patterns.
+- Build 0 errors (clean obj/bin, Release, dotnet SDK 11 preview); deployed to
+  Portable/ + OUTPUT_READY/Portable/; v1.6.0 b21.
+
 ### [1.5.2] (B-3 P7 — regression fix: tamper row + master cascade lock + Dev Drive gating) - 2026-08-25 (BUILD OK)
 
 - **R1 — Security category = EXACTLY the 11 KB rows (incl. Tamper):**

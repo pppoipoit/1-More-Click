@@ -122,6 +122,44 @@ namespace OneMoreClick.Core
             catch (Exception ex) { return (false, ex.Message); }
         }
 
+        /// <summary>
+        /// Returns true when the given key path exists (B-5 classic-context-menu READ).
+        /// Never throws.
+        /// </summary>
+        public static bool KeyExists(string hive, string key)
+        {
+            try
+            {
+                var baseKey = RegistryKey.OpenBaseKey(
+                    hive == "HKLM" ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                    GetPreferredView());
+                using var k = baseKey.OpenSubKey(key);
+                return k != null;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// B-5: delete a whole registry key subtree (classic context menu OFF must remove
+        /// the entire {86ca1aa0-...}\InprocServer32 key — deleting only its default value
+        /// is NOT enough to restore the Win11 menu). Same style as DeleteValue: missing
+        /// target = success (idempotent), never throws.
+        /// </summary>
+        public static (bool ok, string msg) DeleteKeyTree(string hive, string parentKey, string childName)
+        {
+            try
+            {
+                var baseKey = RegistryKey.OpenBaseKey(
+                    hive == "HKLM" ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                    GetPreferredView());
+                using var parent = baseKey.OpenSubKey(parentKey, writable: true);
+                if (parent == null) return (true, "Parent key not found (skip)");
+                parent.DeleteSubKeyTree(childName, throwOnMissingSubKey: false);
+                return (true, $"OK: Deleted key {parentKey}\\{childName}");
+            }
+            catch (Exception ex) { return (false, ex.Message); }
+        }
+
         // Win32: broadcast shell refresh
         [DllImport("shell32.dll", CharSet = CharSet.Auto)]
         private static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);

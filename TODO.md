@@ -2,6 +2,17 @@ TODO — 1MoreClick
 
 > Last Updated: 2026-08-25
 
+- [x] B-5 — Explorer additions: Shortcut Arrow Removal + Classic Context Menu (BUILD OK)
+  - [x] lnk_arrow_off: HKCU\...\Explorer\IsShortcut STRING — ON = "" (arrow removed), OFF = delete value (arrow restored); win10+win11
+  - [x] ctx_classic: HKCU\...\CLSID\{86ca1aa0-...}\InprocServer32 default "" — ON = create (classic), OFF = DeleteKeyTree whole CLSID key (modern Win11); grayed on win10
+  - [x] DeferredQueue compliant: SystemSpecialAction routing — toggle click queues only, APPLY ALL writes; per-item try/catch never aborts batch; ApplyToggle safety net
+  - [x] Bulk coverage: SysDef (snapshot ABSENT ⇒ delete), OriDef (factory restore), Export/Import automatic via generic loops
+  - [x] Logs: [EXPLORER] Shortcut arrow / Context menu lines + per-item [VERIFY]; APPLY ALL info message "Explorer settings changed..." + no auto-restart Explorer
+  - [x] RegistryHelper additions: KeyExists + DeleteKeyTree (idempotent, never throws — same style as DeleteValue)
+  - [x] Housekeeping: scratch files deleted (commit_msg*, diff_*, *.py helpers, tmp/, unlocked) + .gitignore patterns added
+  - [x] Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/; v1.6.0 b21
+  - [ ] Owner runtime test on live Win11: arrow round-trip, classic menu round-trip, restart-required message shows once, uac_off regression still passes
+
 - [x] B-3 P7 — regression fix: restore tamper row + master cascade lock + Dev Drive gating (BUILD OK, runtime verify pending)
   - [x] R1: Security category renders EXACTLY 11 KB rows incl. Tamper — sec_devencrypt moved to existing System Settings category (owner decision Option 3); id/key/SysDef/OriDef/Export/Import unchanged; ACL-bypass write preserved
   - [x] R2: master OFF → queue subs OFF via SAME deferred queue + LOCK+GRAY (IsLocked, opacity 0.3); master ON → unlock + cancel only cascade-originated OFF-queues + restore saved states; on-load locks when registry reports Defender disabled ([LOCK] log)

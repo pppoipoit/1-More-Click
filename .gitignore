@@ -36,6 +36,16 @@ packages/
 project.lock.json
 project.assets.json
 
+# Session scratch files (housekeeping B-5)
+commit_msg*.txt
+diff_*.txt
+_msg.txt
+fix_*.py
+temp_*.py
+update_todo.py
+tmp/
+unlocked
+
 # OS
 Thumbs.db
 Desktop.ini
