@@ -1,5 +1,46 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.2] (TP popup trigger fix + OriDef/DeadEnd conflict clear + Tsundere UI Polish) - 2026-08-26 (BUILD OK, b25)
+
+- **TP popup trigger hardened:** `MarkDefenderTpBlock` now covers the WHOLE Defender
+  family (master `sec_defender` + all `TamperDependentIds`), not just the master —
+  any TP self-defense OFF block re-arms the guided popup. Trigger still requires the
+  exact `ClassifyWriteFailure` self-defense message; "Defender engine still active"
+  branch stays popup-free.
+- **TP Block Popup merged + localized (tsundere Thai):** `TamperDependencyDialog` +
+  `TamperActiveDialog` merged into ONE `TamperBlockDialog`. Title
+  *"Tamper Protection ยังเปิดอยู่นะ!"*; buttons **[ไปปิดที่ Windows Security เดี๋ยวนี้]** →
+  `ms-settings:windowsdefender` FIRST (fallback `windowsdefender://Threats`) /
+  **[เอาไว้ก่อน (Later)]** keeps toggle PENDING. Toggle-time path (`[DEP]`) and
+  APPLY ALL path (`[POPUP]`) both use it.
+- **OriDef/DeadEnd state conflict fixed:** pressing OriDef while DeadEnd/Paradise7
+  extreme is ON now clears `_deadEndExtreme`/`_paradise7Extreme`, sets macro heads to
+  Microsoft factory (DeadEnd=0, OS=1, Driver=1, Store=1, Paradise7=0), clears WU
+  pending flags, refreshes HEADSHOT buttons and re-renders → board UNLOCKED, UI
+  reflects factory values. `[ORIDEF] DeadEnd/Paradise7 cleared - HEADSHOT board unlocked`
+  logged.
+- **Modern custom-chrome popups:** new abstract `ModernDialogBase` — WindowStyle=None +
+  AllowsTransparency + rounded CornerRadius=8 + DropShadowEffect (BlurRadius=10,
+  ShadowDepth=3, Opacity=0.3) + custom title bar with ✕ close button + full-surface
+  drag move. All app popups (CloseGuard, TamperBlock) inherit it.
+- **Close Guard UX-1 tsundere Thai:** Title *"เดี๋ยวก่อน! ยังไม่ได้บันทึกนะ"*;
+  buttons [บันทึกเลย (Apply now)] / [ทิ้งไป (Discard)] / [คิดก่อน (Cancel)];
+  Apply-now button uses NeonGreen success treatment.
+- **Palette expansion (`Resources/Styles.xaml`):** `ShockingPinkBrush #FFFF007F` +
+  `NeonGreenBrush #FF39FF14` (+ Color twins). ShockingPink applied to extreme-active
+  HEADSHOT card labels, locked-row lock indicators, BLOCKED chips and the TP popup
+  warning glyph. NeonGreen applied to the close-guard Apply-now success action.
+- **Button/card shadows reduced 50%:** NeoCard + NeoBtn (normal & pressed)
+  DropShadowEffect Opacity 1 → 0.5.
+- **Encoding guard:** both edited files restored to their original UTF-16 LE BOM
+  encoding after edits (Thai strings compile/display correctly).
+- Files: `Views/BackgroundCfgTab.xaml.cs`, `Resources/Styles.xaml`, `version.json`
+  (1.6.2 / build 25).
+- Build 0 errors / 4 pre-existing CS0414 warnings (clean obj/bin, Release);
+  deployed Portable/ + OUTPUT_READY/Portable/ — 3 exe copies identical
+  (246,784 bytes, SHA256 prefix AE50BF41CC4449DC). Interactive runtime verification
+  (popup click-through + OriDef round-trip on elevated Win11) pending owner session.
+
 ### [1.6.1] (TP auto-open popup — Defender OFF blocked by Tamper self-defense) - 2026-08-26 (BUILD OK, b24)
 
 - **When Defender (`sec_defender`, master) OFF is blocked during APPLY ALL by the

@@ -1,6 +1,17 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-26
+- [x] **Fix TP popup trigger + OriDef/DeadEnd conflict + Tsundere UI Polish** — v1.6.2 b25 (BUILD OK)
+  - [x] MarkDefenderTpBlock covers master + TamperDependentIds (whole Defender family)
+  - [x] TamperDependencyDialog + TamperActiveDialog merged → TamperBlockDialog (tsundere Thai),
+        button opens ms-settings:windowsdefender first, fallback windowsdefender://Threats
+  - [x] OriDef while DeadEnd/Paradise7 ON: extremes cleared, board unlocked, UI synced to factory
+  - [x] ModernDialogBase: no default chrome, AllowsTransparency, rounded 8, shadow 10/3/0.3, custom title bar
+  - [x] CloseGuardDialog tsundere Thai (บันทึกเลย/ทิ้งไป/คิดก่อน), Apply-now = NeonGreen
+  - [x] ShockingPink #FFFF007F + NeonGreen #FF39FF14 added to Styles.xaml + applied (extreme locks, BLOCKED chips, warning glyph, success action)
+  - [x] Button/card shadows reduced 50% (Opacity 1 → 0.5 in NeoCard/NeoBtn)
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256 AE50BF41CC4449DC…, b25)
+  - [ ] Owner runtime verify: TP popup click-through + OriDef round-trip on elevated Win11
 - [x] **TP auto-open popup — Defender OFF blocked by Tamper Prot. self-defense** — v1.6.1 b24 (BUILD OK)
   - [x] APPLY ALL: `defender` OFF write blocked by "TP self-defense ACTIVE" → modal
     once per session: Title "Tamper Protection Active", [Open Windows Security] →
