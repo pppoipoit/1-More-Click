@@ -1,6 +1,14 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-26
+- [x] **Title bar versioning + popup palette revert** — v1.6.4 b27 (BUILD OK)
+  - [x] MainWindow Title reads version+build_number from version.json ("1 More Click v1.6.4 (b27)") — hardcoded "v5.7" removed
+  - [x] Popups use theme defaults only (CloseGuard apply btn, TP glyph, MessageDialog glyph/fallback, Info/Error/Confirm accents)
+  - [x] DeadEnd/Paradise7 extreme locks + BLOCKED chips KEEP ShockingPink (lines ~341/~414 untouched)
+  - [x] ShockingPink/NeonGreen definitions kept in Styles.xaml
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256
+        25141F722A9182295432746A9A071DCE189A8DEC481AFD116AE54E104B0AFD4D, 250,368 bytes, b27)
+  - [ ] Owner runtime verify: title marker + open every popup type on elevated Win11
 - [x] **ALL popups → Tsundere Thai + Modern style** — v1.6.4 b27 (BUILD OK)
   - [x] ZERO MessageBox.Show left in src (verified by scan) — 14 call sites converted
   - [x] New `ModernMessageDialog : ModernDialogBase` + static `ModernPopup` helpers (Info/Error/Confirm)

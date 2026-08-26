@@ -1,5 +1,30 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.4] (Title bar versioning + popup palette revert) - 2026-08-26 (BUILD OK, b27)
+
+- **Title bar version fix:** `MainWindow.xaml` hardcoded `v5.7` removed;
+  `MainWindow.xaml.cs LoadBuildInfo()` now reads BOTH `version` + `build_number`
+  from `version.json` → title shows `1 More Click v1.6.4 (b27)` (fallback
+  `1 More Click` when version.json missing/unreadable). No more stale numbers.
+- **Popup palette revert (popups ONLY):** ShockingPink/NeonGreen removed from all
+  popup surfaces in `Views/BackgroundCfgTab.xaml.cs` → theme defaults
+  (`TextPrimaryBrush` glyphs, no-accent default buttons):
+  CloseGuardDialog Apply-now button (was NeonGreen), TamperBlockDialog warning
+  glyph (was ShockingPink), ModernMessageDialog glyph fallback,
+  ModernPopup.Info/Error/Confirm accents. ModernDialogBase chrome untouched
+  (rounded 8, shadow 10/3/0.3, transparency, custom title bar).
+- **NOT touched (guardrails):** extreme-lock indicator (~line 341), BLOCKED chips
+  (~line 414) keep ShockingPink; DeadEnd/Paradise7 styling unchanged;
+  WU/HEADSHOT/lock/revmap/DeferredQueue apply paths untouched; Thai tsundere
+  texts intact; ShockingPink/NeonGreen definitions KEPT in Styles.xaml for
+  future use.
+- Files: `MainWindow.xaml`, `MainWindow.xaml.cs`,
+  `Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM preserved).
+- Build 0 errors / 4 pre-existing CS0414 warnings (obj/bin wiped, Release);
+  deployed Portable/ + OUTPUT_READY/Portable/
+  (identical exe: 250,368 bytes @ 2026-08-26 19:03,
+  SHA256 25141F722A9182295432746A9A071DCE189A8DEC481AFD116AE54E104B0AFD4D).
+
 ### [1.6.4] (ALL popups → Tsundere Thai + Modern style) - 2026-08-26 (BUILD OK, b27)
 
 - **Zero MessageBox.Show policy enforced:** scan of src/ shows NO remaining

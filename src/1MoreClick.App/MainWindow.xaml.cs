@@ -51,14 +51,23 @@ namespace OneMoreClick
                         File.ReadAllText(versionPath));
                     if (dict != null && dict.TryGetValue("build_number", out var bn))
                     {
-                        Title = $"1 More Click v5.7 (b{bn})";
+                        // v1.6.4: read semantic version too — title must never show a stale hardcoded number
+                        var ver = dict.TryGetValue("version", out var v) ? v?.ToString() : null;
+                        if (string.IsNullOrEmpty(ver))
+                        {
+                            Title = $"1 More Click (b{bn})";
+                        }
+                        else
+                        {
+                            Title = $"1 More Click v{ver} (b{bn})";
+                        }
                         return;
                     }
                 }
             }
             catch { }
             // fallback to default marker
-            Title = "1 More Click v5.7 (b?)";
+            Title = "1 More Click";
         }
 
         // ── Tab switching ───────────────────────────────────────────────
