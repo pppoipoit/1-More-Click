@@ -1,5 +1,40 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.4] (ALL popups → Tsundere Thai + Modern style) - 2026-08-26 (BUILD OK, b27)
+
+- **Zero MessageBox.Show policy enforced:** scan of src/ shows NO remaining
+  `MessageBox.Show`. All 14 leftover call sites now use dialogs inheriting the
+  existing `ModernDialogBase` chrome (WindowStyle=None + AllowsTransparency +
+  CornerRadius=8 + DropShadowEffect BlurRadius=10 / ShadowDepth=3 / Opacity=0.3 +
+  custom title bar with ✕ and full-surface drag move).
+- **New generic dialog:** `ModernMessageDialog : ModernDialogBase` (code-only) with
+  static helpers `ModernPopup.Info` / `.Error` / `.Confirm` — one-liner call sites.
+  Palette rule applied: ShockingPink (#FFFF007F) for error/warning glyphs,
+  NeonGreen (#FF39FF14) for confirm primary action.
+- **Converted in `Views/BackgroundCfgTab.xaml.cs` (all Thai tsundere, varied phrasing):**
+  ctor non-admin warning; APPLY ALL admin error; Explorer-restart info;
+  legacy `ShowTamperProtectionDialog` (now reuses `TamperBlockDialog`, still opens
+  `windowsdefender://threat/`); UAC-fail error (keeps per-key failure list);
+  UAC-restart-required info; SysDef admin error + snapshot-restore confirm;
+  OriDef admin error + factory-reset confirm ("จะคืนค่าโรงงานจริงๆ เหรอ?");
+  Import-profile confirm ("จะ import โปรไฟล์จริงๆ เหรอ?"); Lazarus Pit confirm
+  ("LAZARUS PIT นะเนี่ย!").
+- **Converted elsewhere:** `App.xaml.cs` startup non-admin warning →
+  `ModernPopup.Error(null, ...)` (CenterScreen when no owner; silent exit fallback if
+  theme not ready); `MainWindow.xaml.cs` tab-open exception handler → tsundere
+  modern dialog wrapped in try/catch (never crashes inside the crash handler).
+- **TP popup opens Virus & threat protection DIRECTLY:** both `[DEP]` and `[POPUP]`
+  paths now launch `windowsdefender://Threats` FIRST with `ms-settings:windowsdefender`
+  as fallback (was ms-settings first). Doc comment updated. No apply/queue logic touched.
+- **Title bar version:** unchanged mechanism — reads `version.json`
+  (`"version":"1.6.4"`, `"build_number":27`) → title shows build marker [b27].
+- Guardrails respected: WU / HEADSHOT / lock / revmap / DeferredQueue apply logic untouched;
+  uac_off queue path regression-safe (only the popup text/UI changed).
+- Files: `Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM preserved),
+  `App.xaml.cs`, `MainWindow.xaml.cs`, `version.json`.
+  Build 0 errors (dotnet Release); deployed Portable/ + OUTPUT_READY/Portable/
+  (identical exe: 250,368 bytes @ 2026-08-26 18:19, SHA256 match).
+
 ### [1.6.3] (Defender popup trigger covers ALL OFF-block reasons) - 2026-08-26 (BUILD OK, b26)
 
 - **TP popup triggers on ANY Defender OFF block (Bug 1 fix):** `MarkDefenderTpBlock`

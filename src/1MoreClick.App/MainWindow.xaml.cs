@@ -97,7 +97,13 @@ namespace OneMoreClick
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"เกิดข้อผิดพลาดขณะเปิดแท็บ: {ex.Message}", "1MoreClick", MessageBoxButton.OK, MessageBoxImage.Error);
+                try
+                {
+                    ModernPopup.Error(this,
+                        "เปิดแท็บพังแล้วนะ!",
+                        $"เฮ้ย! มีข้อผิดพลาดตอนเปิดแท็บซะงั้น:\n{ex.Message}\n\nไม่ใช่ความผิดฉันนะ! รีบไปดู log ของแกซะ!");
+                }
+                catch { /* never crash inside the crash dialog */ }
             }
             finally
             {

@@ -1,6 +1,19 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-26
+- [x] **ALL popups → Tsundere Thai + Modern style** — v1.6.4 b27 (BUILD OK)
+  - [x] ZERO MessageBox.Show left in src (verified by scan) — 14 call sites converted
+  - [x] New `ModernMessageDialog : ModernDialogBase` + static `ModernPopup` helpers (Info/Error/Confirm)
+  - [x] BackgroundCfgTab: ctor/ApplyAll/SysDef/OriDef admin warnings, UAC fail+restart, Explorer-restart,
+        legacy ShowTamperProtectionDialog (reuses TamperBlockDialog), SysDef/OriDef/Import/Lazarus confirms — all Thai tsundere, varied phrasing
+  - [x] App.xaml.cs startup non-admin warning + MainWindow tab-open exception → ModernPopup.Error
+  - [x] ShockingPink error/warning glyphs, NeonGreen confirm primary buttons
+  - [x] TP popup opens Virus & threat protection directly: windowsdefender://Threats FIRST,
+        fallback ms-settings:windowsdefender ([DEP] + [POPUP] paths)
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256
+        0D090369DA36AAEED82D947C6ED60BEC65FEB4D2894336C5A9F1331C317BBF7E, 250,368 bytes, b27)
+  - [ ] Owner runtime verify: open every dialog type on elevated Win11 (OriDef confirm, SysDef confirm,
+        Import, Lazarus Pit, TP block, CloseGuard, non-admin start warning)
 - [x] **Fix Defender popup trigger covers ALL OFF-block reasons** — v1.6.3 b26 (BUILD OK)
   - [x] MarkDefenderTpBlock fires on "Tamper" / "engine still active" / "TP must be OFF" / unauthorized ACL error
   - [x] MsMpEng runtime-check + RTP revert branches now re-arm the popup (were silent before = owner repro case)
