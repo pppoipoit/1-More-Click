@@ -1,5 +1,28 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.3] (Defender popup trigger covers ALL OFF-block reasons) - 2026-08-26 (BUILD OK, b26)
+
+- **TP popup triggers on ANY Defender OFF block (Bug 1 fix):** `MarkDefenderTpBlock`
+  no longer requires the exact "Tamper Protection self-defense ACTIVE" message.
+  New condition fires when `classified` contains `"Tamper"` / `"engine still active"` /
+  `"TP must be OFF"`, OR `rawError` contains `"unauthorized"` (ACL bypass failure).
+- **Silent branches fixed to call MarkDefenderTpBlock:**
+  - MsMpEng runtime check ("Defender engine still active ... TP must be OFF") previously
+    returned BLOCKED with NO popup mark — this was the owner's repro log case.
+  - RTP durability revert ("RTP self-defense reverted ... Requires Tamper Protection
+    OFF first") also re-arms the popup (`sec_rtp` ∈ TamperDependentIds).
+- Signature: `MarkDefenderTpBlock(item, turnOn, classified, string rawError = null)`;
+  all 4 call sites pass the raw write error / exception message.
+- **OriDef/DeadEnd (Bug 2):** fix already present since b25 and VERIFIED in place —
+  `OriDef_Click` clears `_deadEndExtreme`/`_paradise7Extreme`, resets macro heads to
+  Microsoft factory, clears WU pending flags, calls `UpdateHeadshotButtonStates()`,
+  logs `[ORIDEF] ... HEADSHOT board unlocked`; XAML wiring `Click="OriDef_Click"` intact.
+- Guardrails respected: WU/HEADSHOT/lock/revmap paths untouched; Thai tsundere texts
+  intact; ModernDialogBase unchanged.
+- Files: `Views/BackgroundCfgTab.xaml.cs`, `version.json`. Build 0 errors
+  (obj/bin wiped, Release); deployed Portable/ + OUTPUT_READY/Portable/
+  (`1MoreClick.exe` 246,784 bytes @ 2026-08-26 16:32).
+
 ### [1.6.2] (TP popup trigger fix + OriDef/DeadEnd conflict clear + Tsundere UI Polish) - 2026-08-26 (BUILD OK, b25)
 
 - **TP popup trigger hardened:** `MarkDefenderTpBlock` now covers the WHOLE Defender

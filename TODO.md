@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-26
+- [x] **Fix Defender popup trigger covers ALL OFF-block reasons** — v1.6.3 b26 (BUILD OK)
+  - [x] MarkDefenderTpBlock fires on "Tamper" / "engine still active" / "TP must be OFF" / unauthorized ACL error
+  - [x] MsMpEng runtime-check + RTP revert branches now re-arm the popup (were silent before = owner repro case)
+  - [x] OriDef DeadEnd clear verified already in place since b25 (flags cleared, board unlocked, UI synced, wiring OK)
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical exe, b26)
+  - [ ] Owner runtime verify: Defender OFF blocked (any reason) → TamperBlockDialog; OriDef while DeadEnd ON unlocks board
 - [x] **Fix TP popup trigger + OriDef/DeadEnd conflict + Tsundere UI Polish** — v1.6.2 b25 (BUILD OK)
   - [x] MarkDefenderTpBlock covers master + TamperDependentIds (whole Defender family)
   - [x] TamperDependencyDialog + TamperActiveDialog merged → TamperBlockDialog (tsundere Thai),
