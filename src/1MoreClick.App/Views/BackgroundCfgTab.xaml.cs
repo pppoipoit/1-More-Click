@@ -89,6 +89,10 @@ namespace OneMoreClick.Views
         // so each triggering action gets its own guiding prompt; a single click
         // (including its whole cascade) still shows at most ONE popup.
         private bool _tamperDepPopupShown = false;
+        // B-4: Defender OFF blocked by TP self-defense → guided auto-open popup,
+        // shown at most once per APPLY ALL session.
+        private bool _tpSelfDefenseBlocked = false;
+        private bool _tpSessionPopupShown = false;
 
         // Merged row definitions: parent id -> (label, children ids, description)
         private static readonly Dictionary<string, (string Label, string[] ChildrenIds, string Description)> MergedRowDefs = new()
@@ -1055,6 +1059,10 @@ namespace OneMoreClick.Views
                 return;
             }
 
+            // B-4: reset the TP self-defense popup state for this APPLY ALL session.
+            _tpSelfDefenseBlocked = false;
+            _tpSessionPopupShown = false;
+
             if (_hasUacPending)
             {
                 var uacItem = _allItems.FirstOrDefault(i => IsUacItem(i));
@@ -1182,6 +1190,27 @@ namespace OneMoreClick.Views
                 Log($"Apply summary — OK ({okList.Count}): {string.Join(", ", okList)}");
                 if (blockedList.Count > 0)
                     Log($"Apply summary — BLOCKED ({blockedList.Count}): {string.Join(" | ", blockedList)}");
+            }
+
+            // ── B-4: Defender OFF blocked by Tamper Protection self-defense ────────────
+            // One guided popup per APPLY ALL session. The toggle STAYS PENDING (re-queued)
+            // so the user can manually disable Tamper Protection in Windows Security, then
+            // retry APPLY ALL — the OFF intent is preserved, not cleared by the apply loop.
+            if (_tpSelfDefenseBlocked && !_tpSessionPopupShown)
+            {
+                _tpSessionPopupShown = true;
+                ShowTamperActivePopup();
+
+                var defender = _allItems?.FirstOrDefault(i => IsSecurityMaster(i));
+                if (defender != null)
+                {
+                    defender.IsOn = false;
+                    defender.IsPending = true;
+                    defender.PendingState = false;
+                    defender.IsBlocked = false;
+                    _systemPendingStates[defender.Id] = false; // re-queue OFF (retryable)
+                    _hasSystemPending = true;                   // next APPLY ALL retries it
+                }
             }
 
             // ── WU deferred queue (HEADSHOT / SUPERCOMBO) ──────────────────────────────
@@ -2123,6 +2152,55 @@ namespace OneMoreClick.Views
             else
             {
                 Log("[DEP] Postponed — Tamper stays queued OFF until APPLY ALL.");
+            }
+        }
+
+        /// <summary>B-4: records (once per APPLY ALL) that the Defender master (sec_defender)
+        /// OFF write was blocked by the Tamper Protection self-defense message. The guided
+        /// "Tamper Protection Active" popup + PENDING-retry is shown after the batch settles.</summary>
+        private void MarkDefenderTpBlock(CfgItemVm item, bool turnOn, string classified)
+        {
+            if (_tpSelfDefenseBlocked) return;
+            if (turnOn) return;
+            if (item == null || !IsSecurityMaster(item)) return;
+            if (classified == null || !classified.Contains("Tamper Protection self-defense ACTIVE")) return;
+            _tpSelfDefenseBlocked = true;
+        }
+
+        /// <summary>B-4: modal popup when Defender OFF is blocked by Tamper Protection.
+        /// "Open Windows Security" → ms-settings:windowsdefender; "Later" keeps the toggle
+        /// PENDING (handled by the caller after this returns).</summary>
+        private void ShowTamperActivePopup()
+        {
+            var dlg = new TamperActiveDialog { Owner = Window.GetWindow(this) };
+            dlg.ShowDialog();
+
+            if (dlg.OpenSecurityRequested)
+            {
+                bool opened = false;
+                try
+                {
+                    Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
+                    opened = true;
+                }
+                catch
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo("windowsdefender://Threats") { UseShellExecute = true });
+                        opened = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"[POPUP] Could not open Windows Security: {ex.Message}");
+                    }
+                }
+                if (opened)
+                    Log("[POPUP] TP self-defense detected, opened Windows Security.");
+            }
+            else
+            {
+                Log("[POPUP] TP self-defense detected — user chose Later; Defender toggle stays PENDING.");
             }
         }
 
@@ -3698,6 +3776,7 @@ namespace OneMoreClick.Views
                 {
                     var classified = ClassifyWriteFailure(item, ok ? "verify mismatch" : msg);
                     Log($"BLOCKED: {item.Label}: {classified}");
+                    MarkDefenderTpBlock(item, turnOn, classified);
                     item.IsOn = turnOn;
                     item.IsPending = false;
                     item.IsBlocked = true;
@@ -3738,6 +3817,7 @@ namespace OneMoreClick.Views
             {
                 var classified = ClassifyWriteFailure(item, ex.Message);
                 Log($"BLOCKED: {item.Label}: {classified}");
+                MarkDefenderTpBlock(item, turnOn, classified);
                 item.IsPending = false;
                 item.IsBlocked = true;
                 return "BLOCKED";
@@ -4027,6 +4107,53 @@ namespace OneMoreClick.Views
                 Text = "Windows requires a HUMAN to turn Tamper Protection off in\n" +
                        "Windows Security (apps cannot). Open the page, switch it off,\n" +
                        "then return and press APPLY ALL.",
+                Margin = new Thickness(24, 24, 24, 16),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 14,
+                Foreground = SystemColors.ControlTextBrush
+            };
+
+            var openBtn  = new Button { Content = "Open Windows Security", MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+            var laterBtn = new Button { Content = "Later", MinWidth = 96, Padding = new Thickness(8, 4, 8, 4) };
+
+            openBtn.Click  += (s, e) => { OpenSecurityRequested = true;  Close(); };
+            laterBtn.Click += (s, e) => { OpenSecurityRequested = false; Close(); };
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(24, 0, 24, 20)
+            };
+            buttons.Children.Add(openBtn);
+            buttons.Children.Add(laterBtn);
+
+            var root = new StackPanel();
+            root.Children.Add(message);
+            root.Children.Add(buttons);
+            Content = root;
+        }
+    }
+
+    // ── B-4: TP self-defense auto-open popup (code-only Window, no XAML) ──
+    internal class TamperActiveDialog : Window
+    {
+        public bool OpenSecurityRequested { get; private set; } = false;
+
+        public TamperActiveDialog()
+        {
+            Title = "Tamper Protection Active";
+            Width = 560;
+            SizeToContent = SizeToContent.Height;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            Background = SystemColors.ControlBrush;
+
+            var message = new TextBlock
+            {
+                Text = "Windows Defender cannot be disabled while Tamper Protection is ON.\n" +
+                       "You must disable it manually in Windows Security.",
                 Margin = new Thickness(24, 24, 24, 16),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14,

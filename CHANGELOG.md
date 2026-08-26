@@ -1,5 +1,29 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.1] (TP auto-open popup — Defender OFF blocked by Tamper self-defense) - 2026-08-26 (BUILD OK, b24)
+
+- **When Defender (`sec_defender`, master) OFF is blocked during APPLY ALL by the
+  Tamper Protection self-defense, a guided modal popup shows ONCE per APPLY ALL session:**
+  - Title **"Tamper Protection Active"**; message *"Windows Defender cannot be disabled
+    while Tamper Protection is ON. You must disable it manually in Windows Security."*
+  - **[Open Windows Security]** → `Process.Start("ms-settings:windowsdefender")`
+    (fallback `windowsdefender://Threats`, else a `[POPUP]` error line).
+  - **[Later]** → closes the popup; the Defender toggle **stays PENDING** (re-queued OFF
+    in `_systemPendingStates` + `_hasSystemPending`), so a later APPLY ALL retries after
+    Tamper Protection is disabled manually in Windows Security.
+- **Detection reuses the existing `ClassifyWriteFailure` self-defense message:** the
+  popup fires only when the classified text is exactly *"Tamper Protection self-defense
+  ACTIVE"* for a Defender-master OFF write — never on the "Defender engine still active"
+  branch (that path keeps its truthful BLOCKED chip and no popup).
+- **Log:** `[POPUP] TP self-defense detected, opened Windows Security.` (Open) /
+  `[POPUP] TP self-defense detected — user chose Later; Defender toggle stays PENDING.` (Later).
+- **DeferredQueue compliant (07_deferred_queue.md):** writes still only on APPLY ALL;
+  toggle clicks only queue. No parallel mechanism. WU / HEADSHOT / supercombo-lock /
+  revmap paths untouched; no auto-restart or force-close anything.
+- Files: `Views/BackgroundCfgTab.xaml.cs` (`TamperActiveDialog` code-only Window,
+  `MarkDefenderTpBlock`, `ShowTamperActivePopup`, apply-batch re-seed + per-session flag),
+  `version.json` (1.6.1 / build 24).
+- Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/.
 ### [1.6.1] (WU semantics alignment — wu_os inversion + MissingMeansOn) - 2026-08-25 (BUILD OK, b23)
 
 - **BUG FIX — `wu_os` (`NoAutoUpdate`) semantics were inverted relative to the toggle.**

@@ -1,6 +1,20 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-25
+> Last Updated: 2026-08-26
+- [x] **TP auto-open popup — Defender OFF blocked by Tamper Prot. self-defense** — v1.6.1 b24 (BUILD OK)
+  - [x] APPLY ALL: `defender` OFF write blocked by "TP self-defense ACTIVE" → modal
+    once per session: Title "Tamper Protection Active", [Open Windows Security] →
+    `ms-settings:windowsdefender` (fallback `windowsdefender://Threats`), [Later]
+  - [x] Reuses `ClassifyWriteFailure` message; never fires on "Defender engine
+    still active" branch; no auto-restart / force-close
+  - [x] Later/close → toggle STAYS PENDING (re-queued OFF in `_systemPendingStates` +
+    `_hasSystemPending`) → next APPLY ALL retries after manual TP disable
+  - [x] Log: `[POPUP] TP self-defense detected, opened Windows Security.` /
+    `[POPUP] TP self-defense detected — user chose Later; Defender toggle stays PENDING.`
+  - [x] Only on APPLY ALL (DeferredQueue compliant); WU / HEADSHOT / lock / revmap untouched
+  - [x] Build 0; deployed Portable/ + OUTPUT_READY/Portable/ (identical, b24)
+  - [ ] Owner runtime test on live Win11: popup auto-opens once, Open button works,
+    Later keeps PENDING, retry-after-manual-disable; uac_off / wu_os regression green
 - [x] **WU semantics alignment — wu_os inversion + MissingMeansOn** — v1.6.1 b23 (BUILD OK)
   - [x] `wu_os` INVERTED: ON = updates enabled = write `NoAutoUpdate=0` (or absent), IsOn when
     registry==0/absent; OFF = updates blocked = write 1; `MissingMeansOn=true`
