@@ -1,5 +1,22 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.4] (DeadEnd ON color → neutral dark gray) - 2026-08-27 (BUILD OK, b30)
+
+- **DeadEnd ON color fixed (owner request):** extreme-active card label +
+  locked-row hint text in `RenderWuUi()` HEADSHOT cards now use
+  `new SolidColorBrush(Colors.DarkGray)` (#FFA9A9A9, frozen per render pass)
+  instead of `AccentBrush` (theme teal/green). Whole locked board now reads
+  dead/inactive gray/black like the OFF state — no teal/green, no ShockingPink.
+- BLOCKED chips (~line 420) intentionally untouched — that chip reports
+  write-blocking (TP/admin), not DeadEnd state. ShockingPink/NeonGreen
+  definitions KEPT in Styles.xaml for future use.
+- Guardrails intact: DeferredQueue/apply paths, WU/HEADSHOT macro logic,
+  reverse-mapping, Thai tsundere texts unchanged. UTF-16 LE BOM preserved (FF FE).
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`.
+- Build `dotnet build -c Release` (obj/bin wiped): 0 warnings / 0 errors;
+  PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+  Live visual verify pending owner run (DeadEnd ON → gray/black, not green/pink).
+
 ### [1.6.4] (TP popup URI → threatsettings page) - 2026-08-27 (BUILD OK, b29)
 
 - **TP popup URI round two:** b28's `windowsdefender://threat` still landed on the

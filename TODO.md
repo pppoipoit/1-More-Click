@@ -1,6 +1,11 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-27
+- [x] **Fix: DeadEnd ON color → neutral dark gray** — v1.6.4 b30 (BUILD OK)
+  - [x] DeadEnd/Paradise7 active card label + locked-row hint → `Colors.DarkGray` (#FFA9A9A9 frozen); AccentBrush teal removed; BLOCKED chips (~L420) untouched
+  - [x] ShockingPink/NeonGreen definitions kept in Styles.xaml (future use)
+  - [x] Build 0 warnings / 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ via PostBuildCopyPortable
+  - [ ] Owner runtime verify: DeadEnd ON shows gray/black (not teal/green/pink)
 - [x] **Fix: TP popup URI to threatsettings page** — v1.6.4 b29 (BUILD OK)
   - [x] All TP-popup launch paths ([DEP] + [POPUP] + legacy dialog) chain windowsdefender://threatsettings → ms-settings:windowsdefender → windowsdefender:// root; success log "[POPUP] Opened Virus & threat protection settings page"
   - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256
