@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-26
+> Last Updated: 2026-08-27
+- [x] **Fix: TP popup URI + DeadEnd color revert** — v1.6.4 b28 (BUILD OK)
+  - [x] TP popup opens `windowsdefender://threat` directly — [DEP] + [POPUP] + legacy dialog paths; ms-settings fallback intact
+  - [x] DeadEnd/Paradise7 active card label + locked-row hint → `AccentBrush` (theme teal/green default); BLOCKED chips (~L414) untouched
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256
+        7018C0002F63F1EFA1B098F9E93113460468E9B4F011870414EA23C1AF821C68, 250,368 bytes @ 2026-08-27 16:11:52, b28)
+  - [ ] Owner runtime verify: TP popup lands on Virus & threat protection page; DeadEnd ON glows teal/green (not pink)
 - [x] **Title bar versioning + popup palette revert** — v1.6.4 b27 (BUILD OK)
   - [x] MainWindow Title reads version+build_number from version.json ("1 More Click v1.6.4 (b27)") — hardcoded "v5.7" removed
   - [x] Popups use theme defaults only (CloseGuard apply btn, TP glyph, MessageDialog glyph/fallback, Info/Error/Confirm accents)

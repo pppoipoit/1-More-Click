@@ -1,5 +1,28 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.4] (TP popup URI fix + DeadEnd ON color revert) - 2026-08-27 (BUILD OK, b28)
+
+- **TP popup URI:** all three launch paths ([DEP] toggle-time, [POPUP] APPLY ALL,
+  legacy `ShowTamperProtectionDialog`) now open `windowsdefender://threat` —
+  the "Virus & threat protection settings" page DIRECTLY. Was
+  `windowsdefender://Threats` (+ `threat/` variant on legacy path);
+  fallback `ms-settings:windowsdefender` unchanged.
+- **DeadEnd ON color reverted to theme default (teal/green):** extreme-active
+  card label + locked-row hint text in `RenderWuUi()` HEADSHOT cards use
+  `AccentBrush` (teal/green per active theme) instead of ShockingPink.
+  BLOCKED chips (~line 414) intentionally untouched — that chip reports
+  write-blocking (TP/admin), not DeadEnd state. ShockingPink/NeonGreen
+  definitions kept in Styles.xaml.
+- Guardrails: DeferredQueue/apply paths, WU/HEADSHOT macro logic, Thai tsundere
+  texts, ModernDialogBase chrome unchanged. UTF-16 LE BOM preserved (FF FE).
+- Build `dotnet build -c Release` (obj/bin wiped): 0 errors / 0 warnings final pass;
+  deployed Portable/ + OUTPUT_READY/Portable/
+  (identical exe: 250,368 bytes @ 2026-08-27 16:11:52,
+  SHA256 7018C0002F63F1EFA1B098F9E93113460468E9B4F011870414EA23C1AF821C68,
+  version.json b28 embedded in both packages).
+- Files: `Views/BackgroundCfgTab.xaml.cs`, `version.json`,
+  `Portable/{1MoreClick.exe,version.json}`, `OUTPUT_READY/Portable/*`.
+
 ### [1.6.4] (Title bar versioning + popup palette revert) - 2026-08-26 (BUILD OK, b27)
 
 - **Title bar version fix:** `MainWindow.xaml` hardcoded `v5.7` removed;
