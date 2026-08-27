@@ -1,5 +1,17 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.4] (TP popup URI → threatsettings page) - 2026-08-27 (BUILD OK, b29)
+
+- **TP popup URI round two:** b28's `windowsdefender://threat` still landed on the
+  MAIN "Virus & threat protection" page — owner needs the SETTINGS page (where
+  "Manage settings" lives). All three launch paths ([DEP] toggle-time, [POPUP]
+  APPLY ALL, legacy `ShowTamperProtectionDialog`) now chain three tiers:
+  `windowsdefender://threatsettings` FIRST → `ms-settings:windowsdefender`
+  fallback → last resort `windowsdefender://` root.
+- **Log line:** primary success emits `[POPUP] Opened Virus & threat protection
+  settings page` on every path ([DEP]/legacy paths keep their banner prefixes);
+  per-tier fallback logs unchanged in style.
+
 ### [1.6.4] (TP popup URI fix + DeadEnd ON color revert) - 2026-08-27 (BUILD OK, b28)
 
 - **TP popup URI:** all three launch paths ([DEP] toggle-time, [POPUP] APPLY ALL,

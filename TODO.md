@@ -1,6 +1,11 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-27
+- [x] **Fix: TP popup URI to threatsettings page** — v1.6.4 b29 (BUILD OK)
+  - [x] All TP-popup launch paths ([DEP] + [POPUP] + legacy dialog) chain windowsdefender://threatsettings → ms-settings:windowsdefender → windowsdefender:// root; success log "[POPUP] Opened Virus & threat protection settings page"
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (identical SHA256
+        5AC8632680E88FFF0EEB98337901B724C71D36A0A6C8B61593DF4606FC2F3F9D, 250,880 bytes @ 2026-08-27 16:50:33, b29)
+  - [ ] Owner runtime verify: button opens the "Virus & threat protection SETTINGS" page with "Manage settings" visible
 - [x] **Fix: TP popup URI + DeadEnd color revert** — v1.6.4 b28 (BUILD OK)
   - [x] TP popup opens `windowsdefender://threat` directly — [DEP] + [POPUP] + legacy dialog paths; ms-settings fallback intact
   - [x] DeadEnd/Paradise7 active card label + locked-row hint → `AccentBrush` (theme teal/green default); BLOCKED chips (~L414) untouched
