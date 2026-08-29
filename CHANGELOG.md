@@ -1,5 +1,41 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.5] (WYSIWYG export: pending-queue overlay on live state) - 2026-08-29 (BUILD OK, b32)
+
+- **Export is now WYSIWYG (what you see is what gets exported):** b31 read LIVE
+  registry state per item, so toggled-but-unapplied items exported their OLD
+  (live) values while the UI showed the toggled positions. `ExportCfg_Click`
+  still reads LIVE state per item first (B31 `ComputeLiveIsOnForExport()`,
+  read-only), then OVERLAYS the deferred queue: every item with a pending
+  (unapplied) state exports its PENDING value as `IsOn` (and the matching
+  `Value` = CfgValue/DefaultValue of the exported position). Toggle positions
+  in the UI == exported JSON values.
+- **Per-item log format changed (B32 spec):** `[EXPORT] <id>: live=<bool>, pending=<bool|none>, exported=<bool>`
+  — `pending=none` when the item has no queue entry, otherwise the pending
+  bool; `exported` is the value actually written into the JSON.
+- **WARNING banner replaced:** the old
+  `[EXPORT] WARNING: N pending (unapplied) queue entries — export captures LIVE...`
+  banner is gone. New banner (only when N > 0):
+  `>> Export includes N pending (unapplied) toggle(s) as their pending state.`
+- **Import path unchanged:** wrapper/legacy parsing and the deferred-queue
+  import (Id/IsOn → pending → APPLY ALL) untouched. `profileVersion` stays
+  `1.2.0` (item shape `{Id, Category, IsOn, Value}` unchanged).
+- Guardrails intact: DeferredQueue/apply paths untouched (export is still a
+  strictly read-only pass — overlay happens in the serialization list only).
+  UTF-16 LE BOM preserved (FF FE).
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`
+  (1.6.5 / build 32), `tests/export_roundtrip_test.cs` (new backend test).
+- Build `dotnet build -c Release` (obj/bin wiped, restore split): 0 errors
+  (4 pre-existing CS0414 warnings); PostBuildCopyPortable deployed `Portable/`
+  + `OUTPUT_READY/Portable/` (254,464 bytes @ 2026-08-29 19:03, b32 —
+  version.json b32 in both). New `[EXPORT] ... live=/pending=/exported=`
+  strings verified inside the deployed exe binary. Backend round-trip test
+  with the shipped Newtonsoft.Json.dll (tests/export_roundtrip_test.cs):
+  wrapper serialize→parse OK / legacy root-list OK → RESULT: PASS.
+- Owner runtime verify pending: toggle 3 items WITHOUT APPLY → Export → JSON
+  shows the 3 toggled values + `[EXPORT]` triples; APPLY → Export again →
+  same values (live now matches).
+
 ### [1.6.5] (Export/Import integrity: live-state export + round-trip fix) - 2026-08-29 (BUILD OK, b31)
 
 - **Stale export root cause fixed:** `ExportCfg_Click` previously read the cached

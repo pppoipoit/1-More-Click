@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-29
+- [x] **Fix: WYSIWYG export overlays pending queue** — v1.6.5 b32 (BUILD OK)
+  - [x] Export reads LIVE state per item, then OVERLAYS deferred queue — items with a pending state export their PENDING value (IsOn + Value) so toggle positions == exported JSON
+  - [x] Per-item log format: `[EXPORT] <id>: live=<bool>, pending=<bool|none>, exported=<bool>`
+  - [x] Old WARNING banner replaced by `>> Export includes N pending (unapplied) toggle(s) as their pending state.` (only when N > 0)
+  - [x] Import path unchanged (wrapper + legacy root-list); profileVersion stays 1.2.0
+  - [x] Build 0 errors (4 pre-existing CS0414 warnings); deployed Portable/ + OUTPUT_READY/Portable/ (254,464 bytes @ 2026-08-29 19:03, b32)
+  - [x] New export log strings verified inside deployed exe binary
+  - [x] Backend round-trip test with shipped Newtonsoft.Json.dll (tests/export_roundtrip_test.cs): wrapper serialize→parse OK + legacy root-list OK → PASS
+  - [ ] Owner runtime verify: toggle 3 items WITHOUT APPLY → Export → JSON shows the 3 toggled values + [EXPORT] live/pending/exported triples; after APPLY → Export again → same values (live matches)
 - [x] **Fix: Export/Import integrity (stale export + round-trip)** — v1.6.5 b31 (BUILD OK)
   - [x] Export reads LIVE state per item (new ComputeLiveIsOnForExport — mirrors LoadRegistryStates READ branches, read-only); stale cached i.IsOn removed
   - [x] Safe live cmd queries: bcdedit /timeout (bcd_timeout), powercfg idle min (monitor/sleep_timeoff); sec_devdrive/sec_exclusion last-applied + type=cmd logged
