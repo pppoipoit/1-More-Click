@@ -1,5 +1,55 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.5] (Export/Import integrity: live-state export + round-trip fix) - 2026-08-29 (BUILD OK, b31)
+
+- **Stale export root cause fixed:** `ExportCfg_Click` previously read the cached
+  UI ViewModel (`i.IsOn`), which can be stale/dirty (toggle clicks only QUEUE
+  until APPLY ALL; UI state never re-syncs with the machine). Export now reads
+  LIVE state per item via new `ComputeLiveIsOnForExport()` — a strictly
+  read-only mirror of `LoadRegistryStates` READ semantics:
+  generic `RegistryHelper.ReadValue` + `ComputeIsOn`, explorer rows via
+  `ComputeExplorerIsOn`, UAC multi-value via `ComputeUacIsOn(EnableLUA,...)`,
+  actctr via `ComputeActctrIsOn()` (Checks blob scan), shortcut-arrow
+  (IsShortcut exists) / classic ctx (InprocServer32 key exists),
+  sys_protect (Win32_ShadowStorage + DisableSR fallback), best_appear
+  (VisualFXSetting==2), and safe read-only cmd queries
+  (bcdedit /timeout parse, powercfg idle minutes) for bcd_timeout /
+  monitor_timeoff / sleep_timeoff; sec_devdrive / sec_exclusion keep
+  last-applied state and are flagged `type=cmd` in the log (no safe query).
+- **Per-item export logging (required format):** every item now logs
+  `[EXPORT] <id>: registry=<val>, IsOn=<bool>, type=<reg|cmd>` (read failures
+  fall back to VM state with an explicit `[EXPORT] ... falling back` line —
+  never silent). A `[EXPORT] WARNING: N pending (unapplied)` banner appears
+  when the deferred queue is non-empty (export = LIVE committed state).
+- **Profile format version bumped to 1.2.0:** payload now carries
+  `profileVersion: "1.2.0"` alongside legacy `appVersion` + `timestamp`
+  (item entry shape `{Id, Category, IsOn, Value}` unchanged — old consumers
+  of the items array unaffected).
+- **Export round-trip fixed (root-level bug):** `ImportCfg_Click` used to
+  `DeserializeObject<List<...>>` on the ROOT, but b30's export writes a wrapper
+  object — importing your OWN export threw and logged "Import failed". Import
+  now accepts BOTH the wrapper (`{ ... items:[...] }` → parses `items`) and
+  legacy root-list profiles; legacy semantics preserved. The deferred-queue
+  import path (Id/IsOn → pending → APPLY ALL) is untouched.
+- **File verification:** after save, export logs file size + LastWriteTime and
+  verifies the timestamp is within 5s (`[EXPORT] File timestamp verified: ...`
+  / `WARNING: timestamp NOT verified`).
+- **Coverage table (audit, unchanged by this patch):** all 37 catalog
+  `RegistryEntry` rows export AND import (incl. cmd rows and hidden
+  `sec_smartscreen`; merged-row virtual parents excluded as before); the 13
+  `SecurityMaintenance` check-blob entries are sub-mechanisms of `actctr_off`
+  and ride along under that id.
+- Guardrails intact: DeferredQueue/apply paths untouched (export/import only
+  read/queue), WU/HEADSHOT macros, reverse-mapping, Thai tsundere texts
+  unchanged. UTF-16 LE BOM preserved (FF FE).
+- Files: `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs`, `version.json`.
+- Build `dotnet build -c Release` (obj/bin wiped): 0 errors (2 pre-existing
+  CS0414 warnings); PostBuildCopyPortable deployed `Portable/` +
+  `OUTPUT_READY/Portable/` (255,488 bytes @ 2026-08-29 17:37:17, b31).
+  Backend round-trip test with the shipped Newtonsoft.Json.dll: wrapper parse
+  OK / legacy parse OK / serialize→parse→ToObject OK. Owner runtime verify
+  pending: toggle 3 items → APPLY → Export → JSON matches live registry.
+
 ### [1.6.4] (DeadEnd ON color → neutral dark gray) - 2026-08-27 (BUILD OK, b30)
 
 - **DeadEnd ON color fixed (owner request):** extreme-active card label +

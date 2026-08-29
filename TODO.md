@@ -1,6 +1,16 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-27
+> Last Updated: 2026-08-29
+- [x] **Fix: Export/Import integrity (stale export + round-trip)** — v1.6.5 b31 (BUILD OK)
+  - [x] Export reads LIVE state per item (new ComputeLiveIsOnForExport — mirrors LoadRegistryStates READ branches, read-only); stale cached i.IsOn removed
+  - [x] Safe live cmd queries: bcdedit /timeout (bcd_timeout), powercfg idle min (monitor/sleep_timeoff); sec_devdrive/sec_exclusion last-applied + type=cmd logged
+  - [x] Per-item log `[EXPORT] <id>: registry=<val>, IsOn=<bool>, type=<reg|cmd>` + pending-queue WARNING banner
+  - [x] profileVersion bumped to 1.2.0 (item shape {Id, Category, IsOn, Value} unchanged)
+  - [x] Import round-trip fixed: accepts wrapper {items:[...]} AND legacy root-list; deferred-queue import path untouched
+  - [x] Export file verify: size + LastWriteTime within 5s logged
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (255,488 bytes @ 2026-08-29 17:37:17, b31)
+  - [x] Backend round-trip test (shipped Newtonsoft.dll): wrapper/legacy/serialize→parse all OK
+  - [ ] Owner runtime verify: toggle 3 items → APPLY → Export → JSON matches live registry; Export→Import→APPLY restores profile
 - [x] **Fix: DeadEnd ON color → neutral dark gray** — v1.6.4 b30 (BUILD OK)
   - [x] DeadEnd/Paradise7 active card label + locked-row hint → `Colors.DarkGray` (#FFA9A9A9 frozen); AccentBrush teal removed; BLOCKED chips (~L420) untouched
   - [x] ShockingPink/NeonGreen definitions kept in Styles.xaml (future use)
