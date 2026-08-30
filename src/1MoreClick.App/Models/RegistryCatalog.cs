@@ -212,7 +212,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="no_remote", Category="system",
                 Label="Remote Assistance",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\Remote Assistance",
-                ValueName="fAllowToGetHelp", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false,
+                ValueName="fAllowToGetHelp", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false, MicrosoftDefault=1, // B33: MS factory = Remote Assistance ON (fAllowToGetHelp=1)
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="best_appear", Category="system",
                 Label="Adjust for Appearance",
@@ -222,7 +222,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="no_autoreboot", Category="system",
                 Label="Reboot on Failure",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\CrashControl",
-                ValueName="AutoReboot", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false,
+                ValueName="AutoReboot", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false, MicrosoftDefault=1, // B33: OriDef must WRITE AutoReboot=1 explicitly (factory = item OFF; item-ON = AutoReboot 0)
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="no_logevent", Category="system",
                 Label="Startup & Recovery Setting - Time to display recovery options",
@@ -333,7 +333,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="sec_tamper", Category="security",
                 Label="Tamper Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows Defender\Features",
-                ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true, MicrosoftDefault=4,
+                ValueName="TamperProtection", ValueType="DWORD", CfgValue=5, DefaultValue=0, OnValue=5, MissingMeansOn=true, MicrosoftDefault=5, // B33: TP factory = ON value (5), NOT 4 [PM-verified: TP ON by default for consumer devices]
                 RequiresAclBypass=true,
                 SupportedOS=new[]{"win10","win11"} },
             // B-3 P7 R3: Dev Drive Protection is now a WORKING toggle on supported OS

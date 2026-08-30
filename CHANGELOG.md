@@ -1,5 +1,43 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.6] (OriDef factory corrections + dialog button order) - 2026-08-30 (BUILD OK, b33)
+
+- **B1 sec_tamper:** `MicrosoftDefault` corrected 4 → **5** (Tamper Protection ON
+  is the Microsoft factory for consumer devices — PM-verified). OriDef now
+  writes 5 instead of 4.
+- **B2 sys_protect OriDef:** factory restore now `Enable-ComputerRestore` on the
+  system drive (C:) ONLY + `Disable-ComputerRestore` on every other fixed drive
+  (per-drive try/catch, partial failure → chip BLOCKED, truthful).
+  Log: `[ORIDEF] sys_protect: C:=ON (factory), others=OFF`.
+- **B3 no_remote:** `MicrosoftDefault=1` added (factory = Remote Assistance ON,
+  fAllowToGetHelp=1 — was falling through to DELETE).
+- **B4 no_autoreboot:** `MicrosoftDefault=1` added — OriDef now WRITES
+  AutoReboot=1 explicitly (item semantics unchanged: item-ON = AutoReboot 0;
+  factory = item-OFF).
+- **B5 bcd_timeout:** unchanged — OriDef keeps `bcdedit /timeout 30`.
+- **B6 POST-ORIDEF LIVE RE-QUERY:** after the OriDef batch, command-type items
+  (`sys_protect`, `bcd_timeout`, `sec_devdrive`, `sec_exclusion`) are re-queried
+  via the read-only `ComputeLiveIsOnForExport()` path and toggle `IsOn`
+  refreshed truthfully. Log: `[ORIDEF-REFRESH] <id>: IsOn=<bool>`.
+- **Dialog button order (all ModernDialogBase dialogs):** two-button dialogs now
+  render [ตกลง/primary] LEFT, [ยกเลิก/secondary] RIGHT — `Array.Reverse` removed
+  from `ModernMessageDialog` (affects all confirms/info/error popups + Tamper
+  Block + CloseGuard). Three-button CloseGuard order unchanged
+  ([Apply now] … [Cancel] rightmost). Position/margin only — no text/color/style
+  changes. `MakeButtonRow` normalizes margins (gap BETWEEN buttons).
+- Guardrails intact: export/import, WU mapping, HEADSHOT/lock/revmap,
+  DeferredQueue, SysDef snapshot restore untouched.
+- Files: `src/1MoreClick.App/Models/RegistryCatalog.cs` (B1/B3/B4),
+  `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (B2/B6/button order,
+  UTF-16 LE BOM FF FE preserved, Thai strings verified intact),
+  `version.json` (1.6.6 / build 33).
+- Build `dotnet build -c Debug` (obj/bin wiped): **0 errors** (2 pre-existing
+  CS0414 warnings); PostBuildCopyPortable deployed `Portable/` +
+  `OUTPUT_READY/Portable/` (283,648 bytes @ 2026-08-30 15:43, both).
+- Owner runtime verify pending: run OriDef on Win11 → check
+  `[ORIDEF-REFRESH]` lines + TP=5 / fAllowToGetHelp=1 / AutoReboot=1 /
+  timeout=30 via Get-ItemProperty; open any confirm popup → OK is LEFT.
+
 ### [1.6.5] (WYSIWYG export: pending-queue overlay on live state) - 2026-08-29 (BUILD OK, b32)
 
 - **Export is now WYSIWYG (what you see is what gets exported):** b31 read LIVE
