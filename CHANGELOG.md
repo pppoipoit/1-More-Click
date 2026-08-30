@@ -1,5 +1,48 @@
 # CHANGELOG — 1MoreClick
 
+
+### [1.6.7] (b35: System Restore direct registry + UI sync + crash handler) - 2026-08-30 (BUILD OK, b35)
+
+- **BUG FIX — System Restore (`sys_protect`) did nothing on Win11:** the
+  `Enable-ComputerRestore`/`Disable-ComputerRestore` cmdlets run without error but
+  the registry never changes (PM-verified Win11 bug).
+- **Fix — direct registry write** of `DisableSR`
+  (`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`):
+  - ON = DisableSR 0 (factory, C: protected) / OFF = DisableSR 1 — C: system drive only,
+    other drives stay disabled. Write via `RegistryHelper.WriteValueWithAclBypass`
+    (plain write first, SeTakeOwnershipPrivilege fallback per rule 06).
+  - Post-write proof: `Get-ItemProperty` re-query logged (`[SYSPROTECT]` lines);
+    verify mismatch → sys_protect chip BLOCKED (truthful reporting, H1 hardening kept).
+  - `IsSystemDriveProtected()` now reads DisableSR FIRST (authoritative — the app writes
+    it), Win32_ShadowStorage query demoted to fallback (value absent only).
+  - OriDef `sys_protect` site simplified: routes through `ApplySystemRestore(true)`.
+- **FIX — UI not syncing after OriDef-REFRESH:** new `UpdateToggleUI(id, isOn)` helper
+  forces the `IsOn` PropertyChanged notification even when the value is unchanged
+  (two-step write) + clears PENDING + resyncs merged-row parent link. The OriDef
+  post-batch loop (sys_protect / bcd_timeout / sec_devdrive / sec_exclusion) now routes
+  through it → `[UI-SYNC] <id> refreshed to IsOn=<bool>` logged per item.
+- **Crash investigation (PM request):** global exception handlers in `App.xaml.cs`
+  (`DispatcherUnhandledException` + `AppDomain.CurrentDomain.UnhandledException`) log the
+  full stack trace to `crash.log` next to the exe and show a user-friendly dialog
+  (UI-thread exceptions keep the app alive; terminating ones exit after logging).
+  Command-correlation logs added: `[BCDEDIT] Executing bcdedit /timeout <n>` before every
+  bcdedit write (3 sites) and `[SYSPROTECT] Executing direct registry write...` before
+  the DisableSR write — if a crash happens, crash.log + the last in-app log line show
+  which command preceded it.
+- **Problem 3 (Tamper Protection self-defense) = correct behavior, no code change** (PM).
+- Guardrails intact: DeferredQueue untouched (toggle = queue only, write on Apply All),
+  uac_off/actctr_off paths untouched, WU HEADSHOT mapping, Export/Import, snapshot.json.
+- Files: `Views/BackgroundCfgTab.xaml.cs` (R1–R7 + ACL-bypass write),
+  `App.xaml.cs` (crash handlers), `version.json` (1.6.7 / build 35).
+- Build (obj/bin wiped): **0 errors** (4 pre-existing CS0414 warnings); deployed
+  `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable.
+- Backend proof run (elevated shell): DisableSR write + Get-ItemProperty re-read = OK
+  (`DisableSR=0` verified). Owner runtime verify pending:
+  1. OriDef → System Restore = ON (C:, DisableSR=0) + `[SYSPROTECT] verified` log.
+  2. OriDef → System Startup = ON, UI shows ON, timeout=30 + `[UI-SYNC]` lines.
+  3. Force-crash scenario → crash.log created with full stack trace.
+
+
 ### [1.6.7] (label-truth flip: no_remote / no_autoreboot) - 2026-08-30 (BUILD OK, b34)
 
 - **BUG FIX — `no_remote` (Remote Assistance) and `no_autoreboot` (Reboot on Failure)

@@ -1,6 +1,18 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-30
+- [x] **Fix: System Restore direct registry + UI sync + crash handler** — v1.6.7 b35 (BUILD OK)
+  - [x] sys_protect: Enable-ComputerReplace cmdlet has Win11 bug (runs, no registry change) → replaced with direct DisableSR write via WriteValueWithAclBypass (ON=0 factory, OFF=1; C: only, other drives stay disabled)
+  - [x] Post-write Get-ItemProperty verify logged ([SYSPROTECT] lines); mismatch → chip BLOCKED (truthful)
+  - [x] IsSystemDriveProtected: DisableSR read FIRST (authoritative), ShadowStorage demoted to fallback
+  - [x] OriDef sys_protect → ApplySystemRestore(true) (single code path)
+  - [x] UpdateToggleUI helper: forces PropertyChanged even when value unchanged + clears PENDING + merged-row resync; OriDef-REFRESH loop routes through it → [UI-SYNC] logs
+  - [x] Crash handler: App.xaml.cs global Dispatcher/AppDomain handlers → crash.log full stack trace + user dialog; [BCDEDIT]/[SYSPROTECT] correlation logs before each command
+  - [x] TP self-defense blocking = correct behavior, no change (PM)
+  - [x] Guardrails: DeferredQueue untouched, uac_off regression-safe (same queue path, zero code touched)
+  - [x] Build 0 errors (4 pre-existing CS0414 warnings); deployed Portable/ + OUTPUT_READY/Portable/ (b35)
+  - [x] Backend proof: elevated PowerShell DisableSR=0 write + Get-ItemProperty verify OK (non-elevated shell correctly denied)
+  - [ ] Owner runtime verify: OriDef → System Restore ON (DisableSR=0) + System Startup ON (timeout=30) + [UI-SYNC] lines; crash.log created on forced crash
 - [x] **Fix: label-truth flip for no_remote / no_autoreboot** — v1.6.7 b34 (BUILD OK)
   - [x] Both items had POSITIVE labels but NEGATIVE mappings (OnValue=0) → factory registry=1 displayed OFF = UI lied
   - [x] Catalog flipped: OnValue=1, CfgValue=1, DefaultValue=0, MissingMeansOn=true; MicrosoftDefault=1 kept
