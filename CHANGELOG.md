@@ -1,5 +1,36 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (label-truth flip: no_remote / no_autoreboot) - 2026-08-30 (BUILD OK, b34)
+
+- **BUG FIX — `no_remote` (Remote Assistance) and `no_autoreboot` (Reboot on Failure)
+  had POSITIVE labels but NEGATIVE mappings** (`OnValue=0`, `MissingMeansOn=false`,
+  `CfgValue=0`, `DefaultValue=1`). At Microsoft factory (registry=1) both toggles
+  displayed OFF while the labels read as enabled features = UI lied.
+- **Fix — align semantics to the labels (dev phase, IsOn meaning flipped for these
+  2 ids):**
+  - `no_remote`: `OnValue=1, CfgValue=1, DefaultValue=0, MissingMeansOn=true,
+    MicrosoftDefault=1 (unchanged)` — toggle ON = Remote Assistance Allowed
+    (fAllowToGetHelp=1); missing value = ON.
+  - `no_autoreboot`: `OnValue=1, CfgValue=1, DefaultValue=0, MissingMeansOn=true,
+    MicrosoftDefault=1 (unchanged)` — toggle ON = automatically restart ON
+    (AutoReboot=1); missing value = ON.
+- **Labels and ids unchanged.** Log strings in `ApplyNoRemote`/`ApplyNoAutoReboot`
+  already said "Allowed/ON" / "Automatically restart ON" for value 1 — write paths
+  (`isOn ? 1 : 0`) now agree with the READ path (`ComputeIsOn`: `current == OnValue`).
+- **OriDef writes 1 for both** (MicrosoftDefault already 1, unchanged) → after OriDef
+  both toggles display ON truthfully, `[VERIFY] <id>: desired=1, actual=1`.
+- **SysDef snapshot restore unaffected** — raw values via `RestoreRegistryValue`
+  (registry RAW values, not catalog semantics).
+- Guardrails intact: DeferredQueue (toggle = queue only, write on Apply All),
+  WU HEADSHOT mapping, Export/Import, snapshot.json untouched.
+- Files: `src/1MoreClick.App/Models/RegistryCatalog.cs` (2 rows), `version.json`
+  (1.6.7 / build 34).
+- Build (obj/bin wiped): **0 errors**; deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify (single round) pending:
+  1. Fresh load with registry=1 → both toggles ON.
+  2. Run OriDef → both ON, registry both =1, `[VERIFY]` logs actual=1.
+  3. Toggle OFF → APPLY ALL → registry=0, toggle OFF; toggle ON → APPLY ALL → registry=1.
+
 ### [1.6.6] (OriDef factory corrections + dialog button order) - 2026-08-30 (BUILD OK, b33)
 
 - **B1 sec_tamper:** `MicrosoftDefault` corrected 4 → **5** (Tamper Protection ON

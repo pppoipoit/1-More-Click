@@ -1,6 +1,13 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-29
+> Last Updated: 2026-08-30
+- [x] **Fix: label-truth flip for no_remote / no_autoreboot** — v1.6.7 b34 (BUILD OK)
+  - [x] Both items had POSITIVE labels but NEGATIVE mappings (OnValue=0) → factory registry=1 displayed OFF = UI lied
+  - [x] Catalog flipped: OnValue=1, CfgValue=1, DefaultValue=0, MissingMeansOn=true; MicrosoftDefault=1 kept
+  - [x] Labels/ids unchanged; ApplyNoRemote/ApplyNoAutoReboot write paths already isOn?1:0 (consistent)
+  - [x] OriDef writes 1 for both → toggles display ON after OriDef; SysDef raw-value restore unaffected
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (b34)
+  - [ ] Owner runtime verify (single round): fresh load registry=1 → both ON; post-OriDef both ON + [VERIFY] actual=1
 - [x] **Fix: WYSIWYG export overlays pending queue** — v1.6.5 b32 (BUILD OK)
   - [x] Export reads LIVE state per item, then OVERLAYS deferred queue — items with a pending state export their PENDING value (IsOn + Value) so toggle positions == exported JSON
   - [x] Per-item log format: `[EXPORT] <id>: live=<bool>, pending=<bool|none>, exported=<bool>`

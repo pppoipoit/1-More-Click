@@ -212,7 +212,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="no_remote", Category="system",
                 Label="Remote Assistance",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\Remote Assistance",
-                ValueName="fAllowToGetHelp", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false, MicrosoftDefault=1, // B33: MS factory = Remote Assistance ON (fAllowToGetHelp=1)
+                ValueName="fAllowToGetHelp", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true, MicrosoftDefault=1, // B34: label-truth — toggle ON = Remote Assistance Allowed (fAllowToGetHelp=1, also the MS factory); missing value = ON
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="best_appear", Category="system",
                 Label="Adjust for Appearance",
@@ -222,7 +222,7 @@ namespace OneMoreClick.Models
             new RegistryEntry { Id="no_autoreboot", Category="system",
                 Label="Reboot on Failure",
                 Hive="HKLM", Key=@"SYSTEM\CurrentControlSet\Control\CrashControl",
-                ValueName="AutoReboot", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false, MicrosoftDefault=1, // B33: OriDef must WRITE AutoReboot=1 explicitly (factory = item OFF; item-ON = AutoReboot 0)
+                ValueName="AutoReboot", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=true, MicrosoftDefault=1, // B34: label-truth — toggle ON = automatically restart ON (AutoReboot=1, also the MS factory); missing value = ON
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="no_logevent", Category="system",
                 Label="Startup & Recovery Setting - Time to display recovery options",
