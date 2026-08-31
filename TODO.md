@@ -1,6 +1,11 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-31
+- [x] **Fix: bcd_timeout live query at LOAD phase (LoadRegistryStates)** — v1.6.7 b39 (BUILD OK)
+  - [x] Root cause: b37/b38 QueryBcdTimeout was wired into snapshot-restore loop / ORIDEF-REFRESH / EXPORT only — LoadRegistryStates had no bcd_timeout branch → generic cmd fallback "(command type, assumed off)"
+  - [x] LoadRegistryStates: bcd_timeout branch BEFORE `if (!item.IsCmdType)` → QueryBcdTimeout() live, IsOn = timeout > 0, logs `[LOAD] bcd_timeout: live=<bool> (timeout=<int>)` + `[ERROR]` on null (never silent)
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/ (b39); DeferredQueue + uac_off/actctr_off untouched
+  - [ ] Owner: fresh-boot log — LOAD section shows [BCDEDIT-QUERY] Executing/ok/length + `[LOAD] bcd_timeout: live=True (timeout=30)`; OriDef → System Startup stays ON; uac_off regression pass
 - [x] **Fix: debug QueryBcdTimeout — bcdedit /enum live query works at LOAD + post-OriDef** — v1.6.7 b38 (BUILD OK)
   - [x] Root cause proven: `bcdedit /timeout` (no value) is SET-only → always errors → query null; not an env-var or capture bug (but both hardened anyway)
   - [x] QueryBcdTimeout: expanded path + `bcdedit /enum` + full-output `ProcessHelper.RunCommandFull` (RunCommand 150-char truncation would also break /enum parsing) + dual-format parse (/enum `timeout 30` + display-text fallback)

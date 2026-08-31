@@ -1,6 +1,22 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (b39: bcd_timeout live query at LOAD phase — System Startup reads real timeout on startup) - 2026-08-31 (BUILD OK, b39)
+
+- **BUG FIX — LOAD phase ignored the b38 `QueryBcdTimeout()` fix:** b37/b38 added the live `bcdedit /enum` query, but it was only wired into the snapshot-restore loop, ORIDEF-REFRESH, and EXPORT. `LoadRegistryStates()` (the actual startup LOAD path) had NO `bcd_timeout` branch, so it fell into the generic `else` for command-type items → `[LOAD] bcd_timeout: (command type, assumed off)` with no `[BCDEDIT-QUERY]` logs. Meanwhile the same b38 query DID work at OriDef refresh (`[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)` — owner log), proving the query itself is fine.
+- **Fix:** `LoadRegistryStates()` now has an explicit `bcd_timeout` branch BEFORE the `if (!item.IsCmdType)` / command-type fallback:
+  - `var timeoutVal = QueryBcdTimeout();` → `item.IsOn = timeoutVal.HasValue && timeoutVal.Value > 0;`
+  - Logs `[LOAD] bcd_timeout: live=<bool> (timeout=<int>)`; on query failure logs `[ERROR] bcd_timeout query failed - using assumed off` (never silent, parity with the restore-loop site).
+  - ON = boot-menu timeout > 0 (same semantics as LOAD restore-loop, ORIDEF-REFRESH, EXPORT, ApplySystemStartupDelay).
+- Guardrails intact: DeferredQueue untouched (toggle = queue only, write on Apply All), uac_off/actctr_off paths untouched, WU HEADSHOT mapping, snapshot.json untouched (snapshot seed for bcd_timeout no longer force-written as 0 at LOAD; existing snapshot.json keeps its stored value, TakeIfNotExists semantics unchanged).
+- Files: `Views/BackgroundCfgTab.xaml.cs` (LoadRegistryStates only), `version.json` (1.6.7 / build 39). Backup: `backups/v20260831_1856/` (full src snapshot).
+- Build (obj/bin wiped, Release): **0 errors** (4 pre-existing CS0414 warnings); deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable (exe 263,680 bytes @ 19:04, version.json b39 both).
+- Owner runtime verify pending (fresh boot, elevated) — DoD:
+  1. `[BCDEDIT-QUERY] Executing: C:\Windows\System32\bcdedit.exe /enum` + `ok=True, output length=1243` in the LOAD section.
+  2. `[LOAD] bcd_timeout: live=True (timeout=30)` → System Startup toggle = ON at load on machine with timeout=30.
+  3. OriDef → System Startup stays ON (no regression to b38 behavior).
+  4. Regression: uac_off toggle → queue → Apply All still passes (07_deferred_queue).
+
 ### [1.6.7] (b38: QueryBcdTimeout fixed — bcdedit /enum live query + BCDEDIT-QUERY debug logs) - 2026-08-31 (BUILD OK, b38)
 
 - **BUG FIX — `QueryBcdTimeout()` returned null at both LOAD and post-OriDef refresh:** `bcdedit /timeout` with NO value is a SET-only command — it errors with "The timeout value is not valid as specified" / "The parameter is incorrect" (exit code != 0), so the query got `ok=false` → null every time. That is why APPLY (`bcdedit /timeout 30`) always worked while the READ path never did. Live-proven on the owner machine via `cmd /c bcdedit /timeout`.
