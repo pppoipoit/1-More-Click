@@ -1,6 +1,13 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-30
+> Last Updated: 2026-08-31
+- [x] **Fix: TP popup both directions + dequeue gate + bcdedit path + crash log** — v1.6.7 b36 (BUILD OK)
+  - [x] ShowTamperEnablePopup() wired into FlagTamperEnableBlocked() (line 2310) — popup fires on CASE B
+  - [x] item.IsPending gate at line 4147 prevents dequeue of blocked TP items during re-apply
+  - [x] bcdedit full paths at all 4 sites (lines 1569, 3002, 3171, 3449)
+  - [x] App.xaml.cs crash handlers + [BOOT] crash.log detection (line 659)
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/
+  - [x] Backup created at backups/BackgroundCfgTab.xaml.cs_20260830_0000.bak
 - [x] **Fix: System Restore direct registry + UI sync + crash handler** — v1.6.7 b35 (BUILD OK)
   - [x] sys_protect: Enable-ComputerReplace cmdlet has Win11 bug (runs, no registry change) → replaced with direct DisableSR write via WriteValueWithAclBypass (ON=0 factory, OFF=1; C: only, other drives stay disabled)
   - [x] Post-write Get-ItemProperty verify logged ([SYSPROTECT] lines); mismatch → chip BLOCKED (truthful)

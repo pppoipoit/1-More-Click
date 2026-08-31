@@ -1,6 +1,25 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (B36: TP popup both directions + dequeue gate + bcdedit path + crash log) - 2026-08-31 (BUILD OK, b36)
+
+- **BUG FIX** — `ShowTamperEnablePopup()` was defined but never called.** The method existed (line 2270, opens `TamperEnableDialog`) but `FlagTamperEnableBlocked()` (line 2308) only logged cleanup — the dialog never fired on the CASE B path (apply/re-apply of `sec_tamper` while TP self-defense is active).
+- **Fix — wire the popup into both CASE B call sites:**
+  - `FlagTamperEnableBlocked(item)` now calls `ShowTamperEnablePopup();` first (line 2310) before the cleanup log.
+  - Both `ApplyAll` (line 3288) and re-apply (line 3296) CASE B branches call `FlagTamperEnableBlocked(item)` → popup fires once per session.
+  - Session guard `_tpEnableSessionPopupShown` (bool) prevents duplicate popups across multiple blocked attempts in the same run.
+- **Fix — `item.IsPending` gate at line 4147:** the re-apply pass used to call `FlagTamperEnableBlocked(item)` unconditionally for every `sec_tamper` item, which could unblock/dequeue an item that was intentionally blocked. Added `&& item.IsPending` so the popup/cleanup only fires for items still in the pending queue (the re-apply pass skips non-pending items via the same gate at line 4146).
+- **Fix — bcdedit full path at all 4 sites** (`%SystemRoot%\System32\bcdedit.exe`): lines 1569, 3002, 3171, 3449. Previously line 3002 (SysDef) and 3171 (OriDef) used bare `bcdedit` — on systems where PATH is not set or the binary moved, these would fail silently. All sites now use the full path; line 3449 (Export query) already had it.
+- **Crash log detection on boot:** `App.xaml.cs` now checks for `crash.log` next to the exe at startup (line 658-659) and logs `[BOOT] previous crash.log detected.` so a prior crash is visible in the next session's log.
+- Guardrails intact: `uac_off`/`actctr_off` paths untouched, DeferredQueue untouched (toggle = queue only, write on Apply All), WU HEADSHOT mapping, Export/Import, snapshot.json.
+- Files: `Views/BackgroundCfgTab.xaml.cs` (popup wire + IsPending gate + bcdedit paths), `App.xaml.cs` (boot crash.log check), `version.json` (1.6.7 / build 36).
+- Build (obj/bin wiped): **0 errors** (4 pre-existing CS0414 warnings); deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable.
+- Owner runtime verify pending:
+  1. TP ON → toggle sec_tamper OFF → Apply All → CASE B fires, `TamperEnableDialog` shown once, cleanup logged, item stays BLOCKED.
+  2. Second Apply All (same session) → popup does NOT re-fire (session guard).
+  3. Re-apply pass with a non-pending sec_tamper item → no popup, no dequeue (IsPending gate).
+  4. SysDef / OriDef bcdedit writes succeed with full path even when PATH is unset.
+
 ### [1.6.7] (b35: System Restore direct registry + UI sync + crash handler) - 2026-08-30 (BUILD OK, b35)
 
 - **BUG FIX — System Restore (`sys_protect`) did nothing on Win11:** the
