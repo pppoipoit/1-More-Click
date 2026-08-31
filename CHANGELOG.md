@@ -1,6 +1,29 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (b40: merged parent row visual sync at LOAD + OriDef + APPLY ALL — System Startup Delay shows real timeout state) - 2026-08-31 (BUILD OK, b40)
+
+- **BUG FIX — merged parent row "System Startup Delay" showed OFF at LOAD and right after OriDef even though child `bcd_timeout` logged live=True (`[LOAD] bcd_timeout: live=True (timeout=30)` / `[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)`):** parent IsOn was never recomputed from children.
+- **Root cause (2 layers):**
+  - Parent rows are VIRTUAL VMs (created fresh in `RenderList()` from `MergedRowDefs`; not stored in `_allItems`) — child-only writes (`LoadRegistryStates` / `UpdateToggleUI`, which fan-out to `_allItems` only) never propagated to the displayed parent row, so its checkbox never repainted.
+
+  - Truth semantics bug: parent used `children.All(c => c.IsOn)` but `ApplySystemStartupDelay` writes only the `bcdedit /timeout` command and merely flips `no_logevent`'s VM flag (`LogEvent` registry stays at the Windows default, OnValue=0) → on a fresh machine `no_logevent=False` + `bcd_timeout=True` → `All()` = **False** → visible row OFF forever despite timeout=30. `Any()` matches the real behavior (children are always queued together, so the deferred-queue path is unaffected).
+- **Fix:** merged parent truth = ANY child live ON (`children.Any(c => c.IsOn)`, plus new `RefreshMergedParentRows()` recomputes EVERY merged parent row (System Startup Delay + Sleep Mode) from children live states, forces PropertyChanged via two-step write (same technique as `UpdateToggleUI`), syncs PENDING chip, and logs `[UI-SYNC] <parentId> merged row refreshed to IsOn=<bool> (children: <id>=<state>, ...)`:
+  1. After `LoadRegistryStates()` completes (bcd_timeout live query included) — so the row is ON at fresh boot with timeout=30, no manual toggle.
+
+  2. After the OriDef-REFRESH loop (bcd_timeout just went live-true via `UpdateToggleUI`→ row flips ON immediately, no second render needed)。
+  3. After APPLY ALL's post-apply `RenderList()` — verify recompute happens from post-apply child states。
+
+`SetItemOnOff` in `ApplySystemStartupDelay` remains unchanged — manual toggle OFF→APPLY / ON→APPLY unchanged (toggle = queue only, write on Apply All, 07_deferred_queue intact; uac_off/actctr_off paths untouched)。
+- Files: `Views/BackgroundCfgTab.xaml.cs` (MergedRowDefs/RenderList/LoadRegistryStates/UpdateToggleUI/ApplyAll_Click), `version.json` (1.6.7 / build  ​40)。 Backup: `backups/v20260831_1947/` (full src snapshot)。
+- Build (obj/bin wiped, Release via dotnet SDK): **0 errors / 0 warnings**; deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable (exe 265,216 bytes, timestamp 20:00:27, SHA256=8F70D3AE82AF3E00, version.json b40 both identical)。
+- Owner runtime verify pending (fresh boot, elevated) — DoD:
+  1. Fresh boot (timeout=30): merged row「System Startup Delay」= ON at load, no manual toggle, log `[LOAD] bcd_timeout: live=True (timeout=30)` + `[UI-SYNC] system_startup_delay merged row refreshed to IsOn=True (children: no_logevent=False, bcd_timeout=True)`。
+
+  2. Press OriDef: merged row stays ON immediately (`[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)` + `[UI-SYNC] system_startup_delay ... IsOn=True`)。 
+  3. Manual toggle OFF→APPLY / ON→APPLY still works (no regression; DeferredQueue + uac_off/actctr_off untouched)。
+  4. Regression: uac_off toggle → queue → Apply All still passes (07_deferred_queue)。
+
 ### [1.6.7] (b39: bcd_timeout live query at LOAD phase — System Startup reads real timeout on startup) - 2026-08-31 (BUILD OK, b39)
 
 - **BUG FIX — LOAD phase ignored the b38 `QueryBcdTimeout()` fix:** b37/b38 added the live `bcdedit /enum` query, but it was only wired into the snapshot-restore loop, ORIDEF-REFRESH, and EXPORT. `LoadRegistryStates()` (the actual startup LOAD path) had NO `bcd_timeout` branch, so it fell into the generic `else` for command-type items → `[LOAD] bcd_timeout: (command type, assumed off)` with no `[BCDEDIT-QUERY]` logs. Meanwhile the same b38 query DID work at OriDef refresh (`[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)` — owner log), proving the query itself is fine.

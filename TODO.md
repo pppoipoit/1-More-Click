@@ -1,6 +1,13 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-31
+- [x] **Fix: merged parent row visual sync at LOAD + OriDef + APPLY ALL** — v1.6.7 b40 (BUILD OK)
+  - [x] Root cause: merged parent rows are virtual VMs (created fresh in RenderList from MergedRowDefs) — child-only writes never propagated → visible " System Startup Delay" stays OFF despite bcd_timeout live=True
+  - [x] Truth semantics: parent used children.All() แต่ ApplySystemStartupDelay เขียนเฉพาะ bcdedit /timeout + พลิก VM flag ของ no_logevent (LogEvent registry คง default) → All()=False เสมอ → เปลี่ยนเป็น children.Any() (children ถูก queue พร้อมกันเสมอ; queue path ไม่กระทบ)
+  - [x] new RefreshMergedParentRows() — recompute merged rows จาก children live states + two-step write force PropertyChanged + [UI-SYNC] log; wired 3 จุด:  หลัง LoadRegistryStates() /  หลัง OriDef-REFRESH loop /  หลัง APPLY ALL post-apply RenderList()
+  - [x] DeferredQueue + uac_off/actctr_off untouched (toggle = queue only, write on Apply All); manual OFF→APPLY / ON→APPLY ไม่ regression)
+  - [x] Build 0 errors/0 warnings (dotnet SDK, clean obj/bin); deployed Portable/ + OUTPUT_READY/Portable/ (exe 265,216 bytes identical, version.json b40 both)
+  - [ ] Owner: fresh-boot log — LOAD section merged row ON (timeout=30) + [UI-SYNC] parent log; OriDef → row stays ON immediately; uac_off regression pass
 - [x] **Fix: bcd_timeout live query at LOAD phase (LoadRegistryStates)** — v1.6.7 b39 (BUILD OK)
   - [x] Root cause: b37/b38 QueryBcdTimeout was wired into snapshot-restore loop / ORIDEF-REFRESH / EXPORT only — LoadRegistryStates had no bcd_timeout branch → generic cmd fallback "(command type, assumed off)"
   - [x] LoadRegistryStates: bcd_timeout branch BEFORE `if (!item.IsCmdType)` → QueryBcdTimeout() live, IsOn = timeout > 0, logs `[LOAD] bcd_timeout: live=<bool> (timeout=<int>)` + `[ERROR]` on null (never silent)
