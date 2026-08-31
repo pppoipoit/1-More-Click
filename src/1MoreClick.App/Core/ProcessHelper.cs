@@ -597,5 +597,34 @@ namespace OneMoreClick.Core
             }
             catch (Exception ex) { return (false, $"ERROR: {ex.Message}"); }
         }
+
+        /// <summary>
+        /// B38: รัน shell command แล้วคืน output เต็ม (ไม่ truncate เหมือน RunCommand)
+        /// ใช้กับคำสั่ง query ที่ต้อง parse ผลลัพธ์ (เช่น bcdedit /enum)
+        /// %VAR% ใน cmd ถูก expand ด้วย Environment.ExpandEnvironmentVariables ก่อนรันเสมอ
+        /// </summary>
+        public static (bool ok, string output) RunCommandFull(string cmd)
+        {
+            try
+            {
+                var expanded = Environment.ExpandEnvironmentVariables(cmd);
+                var psi = new ProcessStartInfo("cmd.exe", $"/c {expanded}")
+                {
+                    UseShellExecute        = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError  = true,
+                    CreateNoWindow         = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding  = System.Text.Encoding.UTF8
+                };
+                using var p = Process.Start(psi);
+                string stdout = p.StandardOutput.ReadToEnd();
+                string stderr = p.StandardError.ReadToEnd();
+                p.WaitForExit(10000);
+                string output = (stdout + stderr).Trim();
+                return (p.ExitCode == 0, output);
+            }
+            catch (Exception ex) { return (false, $"ERROR: {ex.Message}"); }
+        }
     }
 }

@@ -1,6 +1,13 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-08-31
+- [x] **Fix: debug QueryBcdTimeout — bcdedit /enum live query works at LOAD + post-OriDef** — v1.6.7 b38 (BUILD OK)
+  - [x] Root cause proven: `bcdedit /timeout` (no value) is SET-only → always errors → query null; not an env-var or capture bug (but both hardened anyway)
+  - [x] QueryBcdTimeout: expanded path + `bcdedit /enum` + full-output `ProcessHelper.RunCommandFull` (RunCommand 150-char truncation would also break /enum parsing) + dual-format parse (/enum `timeout 30` + display-text fallback)
+  - [x] Debug logs: [BCDEDIT-QUERY] Executing/ok/length/raw output + [ERROR] bcd_timeout query failed at LOAD
+  - [x] EXPORT bcd_timeout branch routed through QueryBcdTimeout (same broken query before); live semantics aligned: ON = timeout > 0
+  - [x] Build 0 errors; deployed Portable/ + OUTPUT_READY/Portable/; DeferredQueue + uac_off untouched
+  - [ ] Owner: paste fresh-boot log with FULL [BCDEDIT-QUERY] raw output + [LOAD] + post-OriDef [ORIDEF-REFRESH] lines
 - [x] **Fix: TP popup both directions + dequeue gate + bcdedit path + crash log** — v1.6.7 b36 (BUILD OK)
   - [x] ShowTamperEnablePopup() wired into FlagTamperEnableBlocked() (line 2310) — popup fires on CASE B
   - [x] item.IsPending gate at line 4147 prevents dequeue of blocked TP items during re-apply

@@ -1,6 +1,25 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (b38: QueryBcdTimeout fixed — bcdedit /enum live query + BCDEDIT-QUERY debug logs) - 2026-08-31 (BUILD OK, b38)
+
+- **BUG FIX — `QueryBcdTimeout()` returned null at both LOAD and post-OriDef refresh:** `bcdedit /timeout` with NO value is a SET-only command — it errors with "The timeout value is not valid as specified" / "The parameter is incorrect" (exit code != 0), so the query got `ok=false` → null every time. That is why APPLY (`bcdedit /timeout 30`) always worked while the READ path never did. Live-proven on the owner machine via `cmd /c bcdedit /timeout`.
+- **Fix — read-only live query via `bcdedit /enum`:** `QueryBcdTimeout()` (now instance, uses `Log`) expands `%SystemRoot%` via `Environment.ExpandEnvironmentVariables`, runs `"C:\Windows\System32\bcdedit.exe" /enum` through the NEW `ProcessHelper.RunCommandFull()` and parses both formats:
+  - Format 1 `/enum`: `timeout                 30` (BCD element id is not localized) — primary.
+  - Format 2 `/timeout` display text: last bare integer 0..9999 — fallback.
+- **Fix — full-output capture:** old `RunCommand` truncates output to 150 chars, which also would have cut the `timeout` line sitting deeper than 150 chars in `/enum` output. New `RunCommandFull(cmd)` expands env vars, runs via `cmd.exe /c`, and returns untruncated `(ok, output)`. `RunCommand` itself is UNCHANGED for all other callers.
+- **Debug logs (PM-requested):** `[BCDEDIT-QUERY] Executing: <expanded path> /enum` → `[BCDEDIT-QUERY] ok=<bool>, output length=<n>` → `[BCDEDIT-QUERY] raw output:\n<full bcdedit output>` (plus `[BCDEDIT-QUERY] exception: ...` on crash).
+- **LOAD error log:** query failure now logs `[ERROR] bcd_timeout query failed - using assumed off` before falling back (never silent).
+- **EXPORT case aligned:** `ComputeLiveIsOnForExport` `bcd_timeout` branch routed through the same `QueryBcdTimeout()` (it had the same broken `/timeout` query + dead regex). Live semantics now consistent everywhere: **ON = boot-menu timeout > 0** (matches LOAD, ORIDEF-REFRESH, and ApplySystemStartupDelay ON = show menu 30s / OFF = hide 0).
+- Guardrails intact: DeferredQueue untouched (toggle = queue only, write on Apply All), uac_off/actctr_off paths untouched, WU HEADSHOT mapping, snapshot.json untouched.
+- Files: `Views/BackgroundCfgTab.xaml.cs`, `Core/ProcessHelper.cs` (new `RunCommandFull`), `version.json` (1.6.7 / build 38). Backup: `backups/v20260831_1720/` (full src snapshot).
+- Build (obj/bin wiped + restore): **0 errors** (2 pre-existing CS0414 warnings); deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable.
+- Owner runtime verify pending (fresh boot, elevated — raw `[BCDEDIT-QUERY]` logs must be pasted):
+  1. `[BCDEDIT-QUERY] Executing: C:\Windows\System32\bcdedit.exe /enum` + `ok=True` + full raw output in log.
+  2. `[LOAD] bcd_timeout: live=True (timeout=30)`.
+  3. OriDef → `bcdedit /timeout 30` succeeds → `[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)` → System Startup toggle = ON immediately.
+  4. Regression: uac_off toggle → queue → Apply All still passes (07_deferred_queue).
+
 ### [1.6.7] (B36: TP popup both directions + dequeue gate + bcdedit path + crash log) - 2026-08-31 (BUILD OK, b36)
 
 - **BUG FIX** — `ShowTamperEnablePopup()` was defined but never called.** The method existed (line 2270, opens `TamperEnableDialog`) but `FlagTamperEnableBlocked()` (line 2308) only logged cleanup — the dialog never fired on the CASE B path (apply/re-apply of `sec_tamper` while TP self-defense is active).
