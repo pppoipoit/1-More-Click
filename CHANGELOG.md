@@ -1,6 +1,18 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (b42: lock vertical thumb direction to Explorer-standard) - 2026-09-01 (BUILD OK, b42)
+
+- **UI — Vertical ScrollBar thumb direction locked to Explorer-standard** — the `CustomScrollBar` `Track` in `Styles.xaml` had `IsDirectionReversed="false"` on the vertical `PART_Track`, causing the thumb to move opposite to content scroll (wheel-down ⇒ thumb up instead of down). For WPF vertical `Track`, `IsDirectionReversed="True"` is required so thumb and content move in the correct Explorer-standard relation: wheel-down ⇒ thumb moves DOWN + content moves UP; drag thumb down ⇒ content moves UP.
+  - **Vertical Track** (`PART_Track`, Orientation=Vertical): `IsDirectionReversed` changed `false` → `True`.
+  - **Horizontal Track** (`PART_TrackH`, Orientation=Horizontal): `IsDirectionReversed` stays `false` (correct for horizontal — wheel-right ⇒ thumb right + content left).
+  - **Content scroll direction unchanged** — wheel-down still scrolls content up (was already correct at b41); no `PreviewMouseWheel` inversion code added or modified.
+  - Colors, shape, opacity, widths, RepeatButton arrows, triggers — all unchanged from b41.
+  - Same behavior in toggle lists (BackgroundCfgTab checklists) AND pipeline log (TerminalBox panel) — implicit `Style TargetType="ScrollBar"` themes all scrollable surfaces.
+- **Files:** `src/1MoreClick.App/Resources/Styles.xaml` (1 line changed: vertical Track `IsDirectionReversed`). Backup: `backups/v20260901_1554/`.
+- **Build** (clean obj/bin, Release via dotnet SDK): **0 errors / 4 pre-existing CS0414 warnings**; deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable (exe 266,752 bytes; version.json b42 in both locations + root).
+
+
 ### [1.6.7] (b41: global semi-transparent themed scrollbar — Explorer-standard) - 2026-09-01 (BUILD OK, b41)
 
 - **UI — Global semi-transparent themed scrollbar (CustomScrollBar)** — `Styles.xaml` now has an implicit `Style TargetType="ScrollBar"` with a custom `ControlTemplate` that themes EVERY scrollable surface: default `ScrollViewer` lists, combo-box popups, and the pipeline log panel (`CustomScrollViewer` + `TerminalBox`).

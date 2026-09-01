@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-01
+- [x] **Fix: vertical thumb direction lock (Explorer-standard)** — v1.6.7 b42 (BUILD OK)
+  - [x] Vertical Track PART_Track: IsDirectionReversed false → True (wheel down => thumb DOWN + content UP; drag thumb down => content UP)
+  - [x] Horizontal Track PART_TrackH: IsDirectionReversed=false (unchanged, correct for horizontal)
+  - [x] Content scroll direction unchanged; colors/shape/opacity unchanged from b41
+  - [x] Same behavior in toggle lists (BackgroundCfgTab) AND pipeline log (TerminalBox)
+  - [x] Build 0 errors / 4 pre-existing warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b42 x3
 - [x] **Global semi-transparent themed scrollbar (Explorer-standard)** — v1.6.7 b41 (BUILD OK)
   - [x] CustomScrollBar style in Styles.xaml: arrow RepeatButtons → Path ▲/▼, rounded Thumb CornerRadius 4, Width 12
   - [x] Thumb Opacity 0.5 / hover 0.7 / drag 0.9 via DynamicResource AccentBrush
