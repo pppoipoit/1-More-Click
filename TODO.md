@@ -1,6 +1,14 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-08-31
+> Last Updated: 2026-09-01
+- [x] **Global semi-transparent themed scrollbar (Explorer-standard)** — v1.6.7 b41 (BUILD OK)
+  - [x] CustomScrollBar style in Styles.xaml: arrow RepeatButtons → Path ▲/▼, rounded Thumb CornerRadius 4, Width 12
+  - [x] Thumb Opacity 0.5 / hover 0.7 / drag 0.9 via DynamicResource AccentBrush
+  - [x] Track: light semi-transparent BgSurfaceBrush Opacity 0.5 (#99555B61 base)
+  - [x] Implicit Style TargetType="ScrollBar" themes ALL scrollable surfaces (ScrollViewer, combo popups, log panel)
+  - [x] Wheel direction: standard Explorer (IsDirectionReversed=false); no invert code found in codebase
+  - [x] Build 0 errors / 4 pre-existing warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b41 x3
+  - [x] verify.ps1: all 13 markers pass (__INC__, __DOWN__, __HORZ__, __TRIG__, __IMPLICIT__, CustomScrollBar: Win11, #99555B61, Width="12", LineUpCommand, LineDownCommand, PART_TrackH, BasedOn, no old Width="6")
 - [x] **Fix: merged parent row visual sync at LOAD + OriDef + APPLY ALL** — v1.6.7 b40 (BUILD OK)
   - [x] Root cause: merged parent rows are virtual VMs (created fresh in RenderList from MergedRowDefs) — child-only writes never propagated → visible " System Startup Delay" stays OFF despite bcd_timeout live=True
   - [x] Truth semantics: parent used children.All() แต่ ApplySystemStartupDelay เขียนเฉพาะ bcdedit /timeout + พลิก VM flag ของ no_logevent (LogEvent registry คง default) → All()=False เสมอ → เปลี่ยนเป็น children.Any() (children ถูก queue พร้อมกันเสมอ; queue path ไม่กระทบ)

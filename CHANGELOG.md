@@ -1,6 +1,16 @@
 # CHANGELOG — 1MoreClick
 
 
+### [1.6.7] (b41: global semi-transparent themed scrollbar — Explorer-standard) - 2026-09-01 (BUILD OK, b41)
+
+- **UI — Global semi-transparent themed scrollbar (CustomScrollBar)** — `Styles.xaml` now has an implicit `Style TargetType="ScrollBar"` with a custom `ControlTemplate` that themes EVERY scrollable surface: default `ScrollViewer` lists, combo-box popups, and the pipeline log panel (`CustomScrollViewer` + `TerminalBox`).
+  - **Shape:** classic Explorer-style — up/down `RepeatButton` arrow buttons (▲/▼ via `Path` geometry) + rounded `Thumb` (CornerRadius 4, Width 12).
+  - **Color:** `Thumb.Fill` = `{DynamicResource AccentBrush}`, Opacity 0.5 → hover 0.7 → dragging 0.9; `Track` background light semi-transparent (`{DynamicResource BgSurfaceBrush}` Opacity 0.5, `#99555B61` base). All colors via DynamicResource → theme switch recolors live.
+  - **Direction:** standard Windows Explorer — `IsDirectionReversed="false"`; wheel down / drag down ⇒ content moves up. Scanned codebase: no `PreviewMouseWheel` inversion code found.
+  - **Hover-wheel:** WPF default routes wheel to hovered `ScrollViewer` without prior click; verified `CanContentScroll` + ScrollViewer nesting does not swallow wheel input.
+- **Files:** `src/1MoreClick.App/Resources/Styles.xaml` — added `CustomScrollBar` ControlTemplate (arrow RepeatButtons with `Path` arrows, `Track` + rounded `Thumb` with opacity triggers, horizontal fallback layout, `Orientation` trigger) + implicit `<Style TargetType="ScrollBar" BasedOn="{StaticResource CustomScrollBar}"/>`. Backup: `backups/v20260901_1501/`.
+- **Build** (clean obj/bin, Release via dotnet SDK): **0 errors / 4 pre-existing CS0414 warnings**; deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable (exe 266,752 bytes; version.json b41 identical in all 3 locations).
+
 ### [1.6.7] (b40: merged parent row visual sync at LOAD + OriDef + APPLY ALL — System Startup Delay shows real timeout state) - 2026-08-31 (BUILD OK, b40)
 
 - **BUG FIX — merged parent row "System Startup Delay" showed OFF at LOAD and right after OriDef even though child `bcd_timeout` logged live=True (`[LOAD] bcd_timeout: live=True (timeout=30)` / `[ORIDEF-REFRESH] bcd_timeout: IsOn=True (timeout=30)`):** parent IsOn was never recomputed from children.
