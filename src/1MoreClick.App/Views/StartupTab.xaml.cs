@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 using OneMoreClick.Core;
+using OneMoreClick.Theme;
 
 namespace OneMoreClick.Views
 {
@@ -10,6 +11,10 @@ namespace OneMoreClick.Views
     {
         private readonly MainWindow _main;
         private string _currentThemeMode = "Light";
+
+        // T2 — mood/tone selector state (ยังไม่ apply palette — รอ T3)
+        private string _currentMood = "smooth";
+        private int _currentToneIndex = 0;
 
         public StartupTab(MainWindow main)
         {
@@ -20,6 +25,9 @@ namespace OneMoreClick.Views
             _currentThemeMode = DetectWindowsSystemTheme();
             ApplyThemeMode(_currentThemeMode);
             UpdateThemeButtonStates();
+
+            // T2 — render tone swatches ครั้งแรก (mood="smooth", toneIndex=0)
+            RefreshToneSwatches();
         }
 
         /// <summary>อ่าน Registry เพื่อดูว่า Windows กำลังใช้ธีมอะไร</summary>
@@ -112,6 +120,61 @@ namespace OneMoreClick.Views
             {
                 ThemeManager.SetAccent(btn.Tag?.ToString() ?? "Teal");
                 UpdateThemeButtonStates();
+                RefreshToneSwatches();  // ขอบ selected ใช้ AccentBrush → ต้อง refresh สีขอบ
+            }
+        }
+
+        // ── T2 — Mood / Tone selectors ──────────────────────────────────
+
+        /// <summary>ผู้ใช้เปลี่ยน mood → เก็บ state แล้ว render swatches ของ mood ใหม่</summary>
+        private void Mood_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is RadioButton rb && rb.Tag is string mood)
+            {
+                _currentMood = mood;
+                RefreshToneSwatches();
+            }
+        }
+
+        /// <summary>ผู้ใช้คลิก tone swatch → ย้ายขอบ selected ไปที่ swatch นั้น</summary>
+        private void ToneSwatch_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out int idx))
+            {
+                _currentToneIndex = idx;
+                RefreshToneSwatches();
+            }
+        }
+
+        /// <summary>
+        /// T2 — render row 4 swatches จาก ThemeLibrary.GetPalette(mood, toneIdx, isDark)
+        /// selected = ขอบ accent 2px, อื่น = ไม่มีขอบ (แค่ render ยังไม่ apply ธีมจริง)
+        /// </summary>
+        private void RefreshToneSwatches()
+        {
+            // Mood_Checked ยิงระหว่าง InitializeComponent (IsChecked="True" ใน markup)
+            // ก่อน ToneSwatch0..3 ถูกสร้าง → ข้ามไปก่อน constructor จะเรียกซ้ำเอง
+            if (ToneSwatch0 == null) return;
+
+            bool isDark = ThemeManager.IsDark;
+            Button[] swatches = { ToneSwatch0, ToneSwatch1, ToneSwatch2, ToneSwatch3 };
+            var accentBrush = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
+
+            for (int i = 0; i < swatches.Length; i++)
+            {
+                var palette = ThemeLibrary.GetPalette(_currentMood, i, isDark);
+                var color = (Color)ColorConverter.ConvertFromString(palette.Accent);
+                swatches[i].Background = new SolidColorBrush(color);
+
+                if (i == _currentToneIndex)
+                {
+                    swatches[i].BorderBrush = accentBrush;
+                    swatches[i].BorderThickness = new System.Windows.Thickness(2);
+                }
+                else
+                {
+                    swatches[i].BorderThickness = new System.Windows.Thickness(0);
+                }
             }
         }
     }

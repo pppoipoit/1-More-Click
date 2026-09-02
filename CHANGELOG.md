@@ -1,5 +1,16 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T2: render mood+tone selectors) - 2026-09-02 (BUILD OK, 0 err)
+
+- **UI — Mood (row 3) + Tone (row 4) selector rows in theme panel** (StartupTab NeoCard, below Light/Dark/System row + accent swatch row) — render only, palette NOT applied yet (T3), config NOT saved yet (T4).
+  - **Row 3 "Mood":** Label + 4 grouped RadioButtons (smooth/neon/earth/ocean, GroupName=MoodGroup) — only one active; default `smooth`.
+  - **Row 4 "Tone":** Label + 4 clickable 24x24 swatches; fill = `ThemeLibrary.GetPalette(_currentMood, i, ThemeManager.IsDark).Accent`; selected = 2px `AccentBrush` border, unselected = no border; default toneIndex `0`.
+  - **Wiring:** `_currentMood` (string) / `_currentToneIndex` (int) private fields; `Mood_Checked` → refresh swatches; `ToneSwatch_Click` → move border; `RefreshToneSwatches()` also called from `Accent_Click` (border color) and after mode detect at load; null-guard for the XAML-parsed `IsChecked=True` firing before swatches exist.
+  - Panel lives in **StartupTab** (PM-confirmed), so handlers are in `StartupTab.xaml.cs` — not MainWindow as the original T2 brief assumed.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (rows 3-4 inserted after accent swatch StackPanel), `src/1MoreClick.App/Views/StartupTab.xaml.cs` (using OneMoreClick.Theme + fields + handlers). Backup: `backups/v20260902_1929/`.
+- **Build** (clean obj/bin, Release via dotnet SDK): **0 errors / 2 pre-existing CS0414 warnings**; deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable. Runtime visual verify (radios switch swatch colors, border moves) pending PM manual test — agent shell cannot elevate for UAC launch.
+
+
 
 ### [1.6.7] (b42: lock vertical thumb direction to Explorer-standard) - 2026-09-01 (BUILD OK, b42)
 

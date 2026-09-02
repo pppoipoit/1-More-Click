@@ -141,6 +141,78 @@
                             </Button.Template>
                         </Button>
                     </StackPanel>
+                    <!-- ═══ Mood selector (T2 — row 3) ═══ -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <TextBlock Text="Mood" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0"/>
+                        <RadioButton x:Name="MoodSmooth" GroupName="MoodGroup" Content="smooth"
+                                     IsChecked="True" Tag="smooth" Checked="Mood_Checked"
+                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <RadioButton x:Name="MoodNeon" GroupName="MoodGroup" Content="neon"
+                                     Tag="neon" Checked="Mood_Checked"
+                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <RadioButton x:Name="MoodEarth" GroupName="MoodGroup" Content="earth"
+                                     Tag="earth" Checked="Mood_Checked"
+                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <RadioButton x:Name="MoodOcean" GroupName="MoodGroup" Content="ocean"
+                                     Tag="ocean" Checked="Mood_Checked"
+                                     FontSize="13" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+
+                    <!-- ═══ Tone selector (T2 — row 4) ═══ -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <TextBlock Text="Tone" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0"/>
+                        <Button x:Name="ToneSwatch0" Width="28" Height="28" Margin="0,0,8,0"
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Rectangle Width="24" Height="24"
+                                               Fill="{TemplateBinding Background}"
+                                               Stroke="{TemplateBinding BorderBrush}"
+                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="ToneSwatch1" Width="28" Height="28" Margin="0,0,8,0"
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="1">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Rectangle Width="24" Height="24"
+                                               Fill="{TemplateBinding Background}"
+                                               Stroke="{TemplateBinding BorderBrush}"
+                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="ToneSwatch2" Width="28" Height="28" Margin="0,0,8,0"
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="2">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Rectangle Width="24" Height="24"
+                                               Fill="{TemplateBinding Background}"
+                                               Stroke="{TemplateBinding BorderBrush}"
+                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="ToneSwatch3" Width="28" Height="28"
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="3">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Rectangle Width="24" Height="24"
+                                               Fill="{TemplateBinding Background}"
+                                               Stroke="{TemplateBinding BorderBrush}"
+                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+
 
                 </StackPanel>
             </Border>
