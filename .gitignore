@@ -46,6 +46,9 @@ update_todo.py
 tmp/
 unlocked
 
+# Local temp scripts
+scripts/_tmp/
+
 # OS
 Thumbs.db
 Desktop.ini
