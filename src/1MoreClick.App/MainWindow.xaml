@@ -38,7 +38,7 @@
                                  ToolTip="Utilities">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0" >
                             <TextBlock Text="🔧" FontSize="14"/>
-                            <TextBlock Text="Utilities" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="iamgroot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="TabLoc"
@@ -47,7 +47,7 @@
                                  ToolTip="Locations">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
                             <TextBlock Text="📂" FontSize="14"/>
-                            <TextBlock Text="Locations" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="jumper" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="TabCfg"
@@ -56,7 +56,7 @@
                                  ToolTip="Background CFG">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
                             <TextBlock Text="⚙️" FontSize="14"/>
-                            <TextBlock Text="Background CFG" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="puzzle" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="TabFg"
@@ -65,7 +65,7 @@
                                  ToolTip="Foreground App">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
                             <TextBlock Text="👻" FontSize="14"/>
-                            <TextBlock Text="Foreground App" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="autopilot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
