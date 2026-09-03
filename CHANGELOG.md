@@ -1,5 +1,21 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3b b49: theme state machine + SET2 live apply, StartupTab only) - 2026-09-03 (BUILD OK, 0 err / 0 warn)
+
+- **StartupTab.xaml.cs — theme state machine (T3b):**
+  - State: `_activeSet` (1=set1 row1/row2, 2=set2 mood/tone), `_currentMood`, `_currentToneIndex`, `_toneSelected`, `_activeAccentHex` (first accent green `#FF0D9488`)
+  - **Behavior 1 — load:** activeSet=set1 → เขียน keys ผ่าน `ApplySet1Palette()`: `BgMainBrush/BgBarBrush/BgLogBrush/TextPrimaryBrush = GetSet1Palette(ThemeManager.IsDark)` + `AccentBrush = #FF0D9488` + `OnAccentBrush = #FFFFFF`; mood buttons + tone swatches ทุกตัว Opacity=0.7
+  - **Behavior 2 — row1 (mode) / row2 (accent) click:** activeSet=set1 → เขียน SET1 palette (resolved isDark ตาม mode ปัจจุบัน) + accent hex (จาก swatch background) + `OnAccentBrush=#FFFFFF`; row1 highlight logic คงเดิม; mood+tone rows กลับ 0.7 ทั้งแถว
+  - **Behavior 3 — mood click:** activeSet=set2 + `_toneSelected=false` → CLEAR row1 highlight (ทั้ง 3 ไอคอน unselected) **โดยไม่แตะ AccentBrush / ไม่เขียน app color**; selected mood Opacity=1, อื่น 0.7; tone swatches ทุกวง 0.7
+  - **Behavior 4 — tone click:** apply ทันที (live) ผ่าน `ApplySet2Palette()`: `AccentBrush = tone hex`, `OnAccentBrush = palette.OnAccent`, `BgMainBrush/BgBarBrush/BgLogBrush/TextPrimaryBrush = GetPalette(mood, toneIndex, mood=="neon")`; selected tone 1.0 / อื่น 0.7; mood คง 1.0
+  - **SET2 RULE:** mood defines its own luminance — neon → TextPrimary `#898989`, mood อื่น dark text (light path ของ GetPalette)
+  - **Keys written:** `AccentBrush`, `OnAccentBrush`, `BgMainBrush`, `BgBarBrush`, `BgLogBrush`, `TextPrimaryBrush` (direct Application.Current.Resources — ชนะ merged dicts เสมอ)
+- **StartupTab.xaml:** ลบ `SelRing` (วงแหวน selected tone) ออกจาก template ทั้ง 4 swatch; เอา inner `Opacity=0.6` ออก (คุมที่ Button.Opacity 0.7/1.0); mood buttons + tone swatches เริ่มต้น Opacity=0.7
+- **Opacity rule (global):** non-selected = 0.7 / selected = 1.0
+- **Not touched (as instructed):** ThemeLibrary.cs, Styles.xaml, other tabs, popups, banner, logic files (ThemeManager/Core)
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `Views/StartupTab.xaml.cs`, `version.json` (b49 ×3), `scripts/_tmp/bump49.ps1`. Backup: `backups/v20260903_1926/`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 0 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T3a2 b48: vivid neon orange + OnAccent hard-coded contrast table, data only) - 2026-09-03 (BUILD OK, 0 err)
 
 - **ThemeLibrary.cs — T3a2 (DATA ONLY, no UI/XAML touched):**

@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T3b: theme state machine + SET2 live apply (StartupTab only)** — v1.6.7 b49 (BUILD OK, 0 err / 0 warn)
+  - [x] Keys: AccentBrush / OnAccentBrush / BgMainBrush / BgBarBrush / BgLogBrush / TextPrimaryBrush (direct app-resources override)
+  - [x] Behavior 1 load: set1 + first accent `#FF0D9488` + OnAccentBrush #FFFFFF; mood/tone ทุกตัว 0.7
+  - [x] Behavior 2 row1/row2: set1 palette (resolved isDark) + accent hex + OnAccentBrush #FFFFFF; highlight logic คงเดิม
+  - [x] Behavior 3 mood: set2 + clear row1 highlight + no app color change; selected mood 1.0 / อื่น 0.7; tone ทุกวง 0.7
+  - [x] Behavior 4 tone: apply ทันที `GetPalette(mood, tone, mood=="neon")` (SET2 RULE); selected tone 1.0; mood คง 1.0
+  - [x] SelRing ลบทิ้งทั้ง template 4 จุด; opacity rule global 0.7/1.0
+  - [x] Build Release 0 errors / 0 warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b49 ×3
+  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (click path: load → mood → tone → row1 → row2 → mood → tone)
 - [x] **T3a2: ThemeLibrary data fix (DATA ONLY, no UI)** — v1.6.7 b48 (BUILD OK, 0 err)
   - [x] neon tone3 `#FF8C00` → `#FF6D00` (vivid orange)
   - [x] OnAccent REPLACE เป็นตาราง hard-coded (no formula): smooth `FFFFFF/363636/363636/363636`, neon `363636/363636/FFFFFF/363636`, earth `FFFFFF/363636/363636/363636`, ocean `FFFFFF/363636/363636/FFFFFF`
