@@ -1,6 +1,14 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T3a: ThemeLibrary tokens v2 (DATA ONLY, no UI)** — v1.6.7 b47 (BUILD OK, 0 err)
+  - [x] neon tone3 `#9D00FF` → `#FF8C00`
+  - [x] OnAccent per tone: default `#FFFFFF`; neon tone0 + tone1 → `#363636` (`Palette.OnAccent`)
+  - [x] SET1 surfaces (fixed): light `#E9ECF0/#F5F7F9/#F8FAFB` + TextPrimary `#363636`; dark `#363636/#404040/#2A2A2A` + TextPrimary `#898989` — `GetSet1Palette(isDark)`
+  - [x] SET2 surfaces (per mood, BgMain = Base): smooth `#F8F2E6/#FAF7F0`, neon `#454545/#2E2E2E`, earth `#D6D3CC/#EFEAE2`, ocean `#8FB0C2/#EAF2F6` — `Palette.BgBar`/`BgLog`
+  - [x] GetPalette signature unchanged, returns BgMain/BgBar/BgLog/Accent/AccentSoft/OnAccent/TextPrimary/Base (+legacy BgSurface/TextSecondary)
+  - [x] CLI harness verify 39/39 PASS (scripts/_tmp/T3a_harness.cs); XAML + other .cs untouched
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b47 ×3
 - [x] **T2-FIX2: owner visual feedback round (b46)** — v1.6.7 b46 (BUILD OK, 0 err)
   - [x] FIX 1: header "Mood & Tone" SignPainter FontSize 20→28
   - [x] FIX 3: row 2 accent circles → UniformGrid Columns=4 Width=232 (same plane as rows 3-4), buttons centered

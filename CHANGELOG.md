@@ -1,5 +1,19 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3a b47: theme tokens v2 — surface tokens + OnAccent, data only) - 2026-09-03 (BUILD OK, 0 err)
+
+- **ThemeLibrary.cs — tokens v2 (DATA ONLY, no UI/XAML touched):**
+  - **Neon tone3:** `#9D00FF` → **`#FF8C00`** (orange)
+  - **OnAccent per tone added:** default `#FFFFFF`; neon tone0 (`#39FF14`) + tone1 (`#00FFFF`) → `#363636` (พื้นสว่างจัด ตัวขาวมองไม่เห็น) — exposed as `Palette.OnAccent` via `GetOnAccent()` helper
+  - **SET1 surface tokens (fixed, not mood-bound):** light BgMain `#E9ECF0` / BgBar `#F5F7F9` / BgLog `#F8FAFB` / TextPrimary = ตัวหนังสือเข้มเดิม `#363636`; dark BgMain `#363636` / BgBar `#404040` / BgLog `#2A2A2A` / TextPrimary `#898989` — exposed via new `GetSet1Palette(isDark)` returning `Set1Palette { BgMain, BgBar, BgLog, TextPrimary }`
+  - **SET2 surface tokens (per mood, BgMain = Base):** smooth BgBar `#F8F2E6` / BgLog `#FAF7F0`; neon `#454545` / `#2E2E2E`; earth `#D6D3CC` / `#EFEAE2`; ocean `#8FB0C2` / `#EAF2F6` — exposed as `Palette.BgBar` / `Palette.BgLog`; `GetPalette().BgMain` now = mood Base per SET2 spec
+  - **GetPalette signature unchanged:** `Palette GetPalette(string mood, int toneIndex, bool isDark)` — now returns BgMain, BgBar, BgLog, Accent, AccentSoft, OnAccent, TextPrimary, Base (+ legacy BgSurface/TextSecondary kept, derive rules untouched)
+  - All other existing values untouched (tones, Base, LightBg, DarkBg, Mix derives)
+- **Not touched (as instructed):** XAML, other .cs files, version logic beyond bump
+- **Verify:** CLI harness (csc + reference built exe) — 39/39 PASS: neon tone3, OnAccent per tone ×7, SET2 BgMain/BgBar/BgLog ×12, SET1 ×8, TextPrimary/Base regression, fallback regression
+- **Files:** `src/1MoreClick.App/Theme/ThemeLibrary.cs`, `version.json` (b47 ×3), `scripts/_tmp/T3a_harness.cs` + runner. Backup: `backups/v20260903_1815/`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T2-fix2 b46: theme panel owner visual feedback round) - 2026-09-03 (BUILD OK, 0 err)
 
 - **Visuals only — StartupTab theme panel per owner feedback (T2-FIX2):**

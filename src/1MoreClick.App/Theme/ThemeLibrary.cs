@@ -41,7 +41,7 @@ namespace OneMoreClick.Theme
         private const string NeonTone0     = "#39FF14";
         private const string NeonTone1     = "#00FFFF";
         private const string NeonTone2     = "#FF1493";
-        private const string NeonTone3     = "#9D00FF";
+        private const string NeonTone3     = "#FF8C00";
 
         // --- MOOD earth ---
         private const string EarthLightBg  = "#F3EAD9";
@@ -65,6 +65,35 @@ namespace OneMoreClick.Theme
         private const string DarkTextPrimary = "#898989";
 
         // ================================================================
+        // ===== T3a — SURFACE TOKENS (owner-verified — ห้ามแก้ค่า ห้ามเดา) =====
+        // ================================================================
+
+        // --- ON ACCENT (สีตัวหนังสือ/ไอคอนที่วางบนพื้นสี accent) ---
+        // default ทุก tone = #FFFFFF / ยกเว้น neon tone0 (#39FF14) + tone1 (#00FFFF)
+        // ที่สว่างจัดจนขาวมองไม่เห็น -> ใช้ #363636
+        private const string OnAccentDefault = "#FFFFFF";
+        private const string OnAccentNeon0   = "#363636";
+        private const string OnAccentNeon1   = "#363636";
+
+        // --- SET1 — surface tokens คงที่ (ไม่ผูก mood) light/dark คู่เดียว ---
+        private const string Set1LightBgMain = "#E9ECF0";
+        private const string Set1LightBgBar  = "#F5F7F9";
+        private const string Set1LightBgLog  = "#F8FAFB";
+        private const string Set1DarkBgMain  = "#363636";
+        private const string Set1DarkBgBar   = "#404040";
+        private const string Set1DarkBgLog   = "#2A2A2A";
+
+        // --- SET2 — surface tokens ต่อ mood (BgMain = mood Base) ---
+        private const string SmoothBgBar = "#F8F2E6";
+        private const string SmoothBgLog = "#FAF7F0";
+        private const string NeonBgBar   = "#454545";
+        private const string NeonBgLog   = "#2E2E2E";
+        private const string EarthBgBar  = "#D6D3CC";
+        private const string EarthBgLog  = "#EFEAE2";
+        private const string OceanBgBar  = "#8FB0C2";
+        private const string OceanBgLog  = "#EAF2F6";
+
+        // ================================================================
         // ===== END EDITABLE COLOR TABLE =====
         // ================================================================
 
@@ -77,35 +106,44 @@ namespace OneMoreClick.Theme
             public readonly string DarkBg;
             public readonly string Base;
             public readonly string[] Tones;
+            public readonly string BgBar;   // SET2 surface (owner-verified)
+            public readonly string BgLog;   // SET2 surface (owner-verified)
 
-            public MoodPalette(string lightBg, string darkBg, string baseColor, string[] tones)
+            public MoodPalette(string lightBg, string darkBg, string baseColor,
+                               string[] tones, string bgBar, string bgLog)
             {
                 LightBg = lightBg;
                 DarkBg = darkBg;
                 Base = baseColor;
                 Tones = tones;
+                BgBar = bgBar;
+                BgLog = bgLog;
             }
         }
 
         private static readonly MoodPalette Smooth = new MoodPalette(
             SmoothLightBg, DarkBgShared,
             SmoothBase,
-            new[] { SmoothTone0, SmoothTone1, SmoothTone2, SmoothTone3 });
+            new[] { SmoothTone0, SmoothTone1, SmoothTone2, SmoothTone3 },
+            SmoothBgBar, SmoothBgLog);
 
         private static readonly MoodPalette Neon = new MoodPalette(
             NeonLightBg, DarkBgShared,
             NeonBase,
-            new[] { NeonTone0, NeonTone1, NeonTone2, NeonTone3 });
+            new[] { NeonTone0, NeonTone1, NeonTone2, NeonTone3 },
+            NeonBgBar, NeonBgLog);
 
         private static readonly MoodPalette Earth = new MoodPalette(
             EarthLightBg, DarkBgShared,
             EarthBase,
-            new[] { EarthTone0, EarthTone1, EarthTone2, EarthTone3 });
+            new[] { EarthTone0, EarthTone1, EarthTone2, EarthTone3 },
+            EarthBgBar, EarthBgLog);
 
         private static readonly MoodPalette Ocean = new MoodPalette(
             OceanLightBg, DarkBgShared,
             OceanBase,
-            new[] { OceanTone0, OceanTone1, OceanTone2, OceanTone3 });
+            new[] { OceanTone0, OceanTone1, OceanTone2, OceanTone3 },
+            OceanBgBar, OceanBgLog);
 
         /// <summary>
         /// ผลลัพธ์ palette หนึ่งชุด — ทุกค่าเป็น hex string แบบ #RRGGBB
@@ -113,36 +151,54 @@ namespace OneMoreClick.Theme
         public sealed class Palette
         {
             public string BgMain { get; internal set; }
+            public string BgBar { get; internal set; }      // T3a SET2 surface
+            public string BgLog { get; internal set; }      // T3a SET2 surface
             public string BgSurface { get; internal set; }
             public string TextPrimary { get; internal set; }
             public string TextSecondary { get; internal set; }
             public string Accent { get; internal set; }
             public string AccentSoft { get; internal set; }
+            public string OnAccent { get; internal set; }   // T3a per-tone on-accent text
             public string Base { get; internal set; }
         }
 
         /// <summary>
-        /// ดึง palette ตาม mood + tone + mode (FINAL table)
+        /// ผลลัพธ์ SET1 surface palette — คงที่ ไม่ผูก mood (T3a)
+        /// BgMain / BgBar / BgLog / TextPrimary เป็น hex string แบบ #RRGGBB
+        /// </summary>
+        public sealed class Set1Palette
+        {
+            public string BgMain { get; internal set; }
+            public string BgBar { get; internal set; }
+            public string BgLog { get; internal set; }
+            public string TextPrimary { get; internal set; }
+        }
+
+        /// <summary>
+        /// ดึง palette ตาม mood + tone + mode (FINAL table + T3a surface tokens)
         ///
         /// กฎการ derive (คงที่ทั้งหมด — Mix() ผสมสี 2 สีตามน้ำหนัก):
         ///
+        /// [ทั้งสอง mode — SET2 surfaces]
+        ///   BgMain        = mood Base (T3a: SET2 กำหนด BgMain = Base)
+        ///   BgBar         = SET2 BgBar ต่อ mood
+        ///   BgLog         = SET2 BgLog ต่อ mood
+        ///   Accent        = Tones[toneIndex]
+        ///   OnAccent      = ค่า on-accent ต่อ tone (default #FFFFFF /
+        ///                   neon tone0 + tone1 = #363636)
+        ///   Base          = mood Base (swatch ครึ่งซ้าย + ring)
+        ///
         /// [Light mode]
-        ///   BgMain        = LightBg
         ///   BgSurface     = Mix(LightBg, #FFFFFF, 0.50)
         ///   TextPrimary   = DarkBg (#363636 — ตัวหนังสือเข้ม)
         ///   TextSecondary = Mix(DarkBg, LightBg, 0.50)
-        ///   Accent        = Tones[toneIndex]
         ///   AccentSoft    = Mix(tone, LightBg, 0.50)
-        ///   Base          = mood Base (swatch ครึ่งซ้าย + ring)
         ///
         /// [Dark mode]
-        ///   BgMain        = DarkBg (#363636 ทุก mood)
         ///   BgSurface     = Mix(DarkBg, #FFFFFF, 0.88)
         ///   TextPrimary   = #898989 (owner-verified)
         ///   TextSecondary = Mix(#898989, DarkBg, 0.50)
-        ///   Accent        = Tones[toneIndex]
         ///   AccentSoft    = Mix(tone, DarkBg, 0.65)
-        ///   Base          = mood Base
         ///
         /// Fallback: mood ไม่รู้จัก -> smooth, toneIndex เกินช่วง -> clamp 0..3
         /// </summary>
@@ -151,11 +207,10 @@ namespace OneMoreClick.Theme
             MoodPalette m = ResolveMood(mood);
             string tone = m.Tones[ClampTone(toneIndex)];
 
-            string bgMain, bgSurface, textPrimary, textSecondary, accentSoft;
+            string bgSurface, textPrimary, textSecondary, accentSoft;
 
             if (isDark)
             {
-                bgMain = m.DarkBg;
                 bgSurface = Mix(m.DarkBg, "#FFFFFF", 0.88); // DarkBg 88% + ขาว 12%
                 textPrimary = DarkTextPrimary;
                 textSecondary = Mix(DarkTextPrimary, m.DarkBg, 0.50);
@@ -163,7 +218,6 @@ namespace OneMoreClick.Theme
             }
             else
             {
-                bgMain = m.LightBg;
                 bgSurface = Mix(m.LightBg, "#FFFFFF", 0.50);
                 textPrimary = m.DarkBg;
                 textSecondary = Mix(m.DarkBg, m.LightBg, 0.50);
@@ -172,14 +226,41 @@ namespace OneMoreClick.Theme
 
             return new Palette
             {
-                BgMain = bgMain,
+                BgMain = m.Base,          // T3a SET2: BgMain = Base
+                BgBar = m.BgBar,          // T3a SET2 per-mood
+                BgLog = m.BgLog,          // T3a SET2 per-mood
                 BgSurface = bgSurface,
                 TextPrimary = textPrimary,
                 TextSecondary = textSecondary,
                 Accent = tone,
                 AccentSoft = accentSoft,
+                OnAccent = GetOnAccent(mood, toneIndex), // T3a per-tone
                 Base = m.Base
             };
+        }
+
+        /// <summary>
+        /// T3a — SET1 surface palette (คงที่ ไม่ผูก mood):
+        /// light: BgMain #E9ECF0 / BgBar #F5F7F9 / BgLog #F8FAFB / TextPrimary = ตัวหนังสือเข้มเดิม (#363636)
+        /// dark:  BgMain #363636 / BgBar #404040 / BgLog #2A2A2A / TextPrimary = #898989
+        /// </summary>
+        public static Set1Palette GetSet1Palette(bool isDark)
+        {
+            return isDark
+                ? new Set1Palette
+                {
+                    BgMain = Set1DarkBgMain,
+                    BgBar = Set1DarkBgBar,
+                    BgLog = Set1DarkBgLog,
+                    TextPrimary = DarkTextPrimary
+                }
+                : new Set1Palette
+                {
+                    BgMain = Set1LightBgMain,
+                    BgBar = Set1LightBgBar,
+                    BgLog = Set1LightBgLog,
+                    TextPrimary = DarkBgShared
+                };
         }
 
         /// <summary>ตรวจว่า mood ใช้ได้หรือไม่ (case-insensitive)</summary>
@@ -209,6 +290,19 @@ namespace OneMoreClick.Theme
             if (toneIndex < 0) return 0;
             if (toneIndex > 3) return 3;
             return toneIndex;
+        }
+
+        /// <summary>
+        /// T3a — สี OnAccent ต่อ tone: default #FFFFFF
+        /// ยกเว้น neon tone0 (#39FF14) + tone1 (#00FFFF) = #363636 (สีพื้นสว่างจัด)
+        /// </summary>
+        private static string GetOnAccent(string mood, int toneIndex)
+        {
+            string m = (mood ?? "").Trim().ToLowerInvariant();
+            int t = ClampTone(toneIndex);
+            if (m == "neon" && t == 0) return OnAccentNeon0;
+            if (m == "neon" && t == 1) return OnAccentNeon1;
+            return OnAccentDefault;
         }
 
         /// <summary>
