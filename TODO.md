@@ -1,6 +1,11 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-09-01
+> Last Updated: 2026-09-03
+- [x] **Fix: Mood/Tone rows (T2) not visible at runtime** — v1.6.7 b44 (BUILD OK)
+  - [x] Root cause proven: deployed exe's `views/startuptab.baml` lacked T2 rows — pre-T2 compiled BAML = 4,125 bytes vs T2 = 5,411 bytes (identical blob between old deployed exe and clean rebuild)
+  - [x] Container walk: rows 3-4 inside NeoCard StackPanel; StartupTab/card/MainWindow all auto-height, no fixed Height/MaxHeight/Clip/Visibility/Grid-row clamp; code-behind doesn't hide rows
+  - [x] Force-clean rebuild + redeploy Portable/ + OUTPUT_READY/Portable/ (identical SHA, 273,408 B); version.json b43→b44 ×3
+  - [ ] Owner: run Portable/1MoreClick.exe elevated → confirm Mood (row 3) radios + Tone (row 4) swatches visible under accent swatches in theme panel
 - [x] **Fix: vertical thumb direction lock (Explorer-standard)** — v1.6.7 b42 (BUILD OK)
   - [x] Vertical Track PART_Track: IsDirectionReversed false → True (wheel down => thumb DOWN + content UP; drag thumb down => content UP)
   - [x] Horizontal Track PART_TrackH: IsDirectionReversed=false (unchanged, correct for horizontal)

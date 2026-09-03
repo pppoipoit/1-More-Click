@@ -1,5 +1,13 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T2-fix b44: mood+tone rows visible at runtime) - 2026-09-03 (BUILD OK, b44)
+
+- **Root cause (proven, not guessed):** rows 3-4 (Mood/Tone) are structurally inside the NeoCard StackPanel in source (StartupTab.xaml lines 144-214) — but the exe the owner ran was a stale compilation whose shipped `views/startuptab.baml` did NOT contain the T2 rows. Evidence via compiled-BAML size: pre-T2 build = 4,125 bytes vs T2 build = 5,411 bytes (exact byte-identical between the old deployed exe `c1b293e5…` and a force-clean rebuild of the tagged source).
+- **Container walk (no code change required):** StartupTab root Grid (`Margin=36`) → right StackPanel (`VerticalAlignment=Center`) → NeoCard Border (`Width=320 MaxWidth=360`, style = Background/CornerRadius/BorderThickness/BorderBrush/Effect only) → inner StackPanel → MainWindow `ContentControl` (`Grid.Row=1 Height="*"`). No fixed Height, MaxHeight, Clip, Visibility=Collapsed, or fixed Grid row anywhere. `StartupTab.xaml.cs` also verified: no row-hiding code, no `Children.Clear()` on load.
+- **Fix applied:** force-clean rebuild (obj/bin wiped, rule 03_force_clean) + Release via dotnet SDK (0 errors / 2 pre-existing CS0414 warnings) → PostBuildCopyPortable redeployed to `Portable/` + `OUTPUT_READY/Portable/` (identical 273,408-byte exes). New `startuptab.baml` confirmed to carry T2 rows (5,411 bytes).
+- **Files:** `version.json` b43 → b44 (root + `Portable/` + `OUTPUT_READY/Portable/`). No `src/` edits (markup verified correct). Backup: `backups/v20260903_1319/`.
+- **Runtime verify:** agent shell not elevated (UAC manifest `requireAdministrator`) — cannot launch from shell. Owner to run `Portable\1MoreClick.exe` elevated and confirm Mood (row 3) + Tone (row 4) render below accent swatches inside the theme card.
+
 ### [1.6.7] (T2: render mood+tone selectors) - 2026-09-02 (BUILD OK, 0 err)
 
 - **UI — Mood (row 3) + Tone (row 4) selector rows in theme panel** (StartupTab NeoCard, below Light/Dark/System row + accent swatch row) — render only, palette NOT applied yet (T3), config NOT saved yet (T4).
