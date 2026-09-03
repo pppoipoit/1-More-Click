@@ -60,7 +60,7 @@
         </ScrollViewer>
 
         <!-- ═══ RIGHT: Sidebar ════════════════════════════════════════════ -->
-        <Border Grid.Column="1" Background="{DynamicResource BgAltBrush}"
+        <Border Grid.Column="1" Background="{DynamicResource BgBarBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}"
                 Padding="20">
             <StackPanel>

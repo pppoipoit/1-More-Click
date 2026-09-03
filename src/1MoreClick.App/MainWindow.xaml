@@ -15,7 +15,7 @@
 
         <!-- ═══ TOP TAB BAR ══════════════════════════════════════════════ -->
         <Border Grid.Row="0"
-                Background="{DynamicResource BgAltBrush}"
+                Background="{DynamicResource BgBarBrush}"
                 BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource BorderBrush}">
             <Grid Margin="24,12">

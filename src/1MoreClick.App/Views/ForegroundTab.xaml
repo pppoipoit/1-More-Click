@@ -65,7 +65,7 @@
                         <ItemsControl x:Name="QueueList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{DynamicResource BgAltBrush}"
+                                    <Border Background="{DynamicResource BgBarBrush}"
                                             CornerRadius="12" Padding="14,10" Margin="0,0,0,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -101,7 +101,7 @@
         </Grid>
 
         <!-- ═══ RIGHT: Log + Somsri comment ═══════════════════════════════ -->
-        <Border Grid.Column="1" Background="{DynamicResource BgAltBrush}"
+        <Border Grid.Column="1" Background="{DynamicResource BgBarBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}"
                 Padding="18">
             <Grid>
@@ -133,7 +133,7 @@
 
                 <ScrollViewer Grid.Row="1" x:Name="LogScroll"
                               Style="{StaticResource TerminalBox}">
-                    <TextBlock x:Name="LogText" Foreground="{DynamicResource TerminalFgBrush}"
+                    <TextBlock x:Name="LogText" Foreground="{DynamicResource TextPrimaryBrush}"
                                FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
                 </ScrollViewer>
 

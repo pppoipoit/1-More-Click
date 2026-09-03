@@ -10,7 +10,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- LEFT: OS + Category -->
-<Border Grid.Column="0" Background="{DynamicResource BgAltBrush}"
+<Border Grid.Column="0" Background="{DynamicResource BgBarBrush}"
                 BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}"
                 Padding="12,20">
             <StackPanel>
@@ -164,7 +164,7 @@
         </ScrollViewer>
 
         <!-- RIGHT: Controls + Log -->
-<Border Grid.Column="2" Background="{DynamicResource BgAltBrush}"
+<Border Grid.Column="2" Background="{DynamicResource BgBarBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}"
                 Padding="18">
             <Grid>
@@ -237,8 +237,8 @@
                               Style="{StaticResource TerminalBox}" Margin="0,4,0,0">
                     <TextBox x:Name="LogText"
                              IsReadOnly="True"
-                             Foreground="{DynamicResource TerminalFgBrush}"
-                             Background="{DynamicResource TerminalBgBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Background="{DynamicResource BgLogBrush}"
                              FontFamily="Consolas" FontSize="11"
                              BorderThickness="0"
                              TextWrapping="Wrap"

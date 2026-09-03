@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3c b50: app-wide theme token wiring — XAML only) - 2026-09-03 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **XAML-only wiring ของ SET1/SET2 palette keys ที่ StartupTab.xaml.cs เขียนแบบ dynamic — ไม่แก้ .cs เลย:**
+  - **STEP 1 — Styles.xaml fallback brushes (SET1 light):** `BgMainBrush #E9ECF0` / `BgBarBrush #F5F7F9` / `BgLogBrush #F8FAFB` (TextPrimaryBrush/AccentBrush มีอยู่แล้ว; OnAccentBrush เขียน dynamic ใน ctor ก่อน render)
+  - **STEP 2 — cards/panels/tab bars → `DynamicResource BgBarBrush`:** MainWindow top tab bar; sidebars/panels ทั้ง 4 tabs (BackgroundCfgTab L/R, ForegroundTab log sidebar, UtilitiesTab/LocationsTab sidebar); StartupTab BUILD_STATUS chip; ForegroundTab queue item card; `NeoCard` + `ItemRow` styles (เดิม `BgMainBrush`/`BgAltBrush` — ทำให้ panel ตอบสนอง SET1/SET2 palette จริง)
+  - **STEP 3 — pipeline log → `BgLogBrush` + `TextPrimaryBrush`:** `TerminalBox` style (Styles.xaml) Background เดิม `TerminalBgBrush` → `BgLogBrush`; BackgroundCfgTab `LogText` (TextBox) Foreground/Background → `TextPrimaryBrush`/`BgLogBrush`; ForegroundTab `LogText` (TextBlock) Foreground → `TextPrimaryBrush` — ตัวหนังสือ #363636 บน #F8FAFB (light) / #898989 บน #2A2A2A (dark) อ่านชัดทั้งสองโหมด
+  - **STEP 4 — row-1 highlight icon:** Path icon ทั้ง 3 ปุ่ม theme (Light/Dark/System) ได้ `Path.Style` + DataTrigger `Foreground.Color == #FFFFFFFF` (state selected ที่ .cs เขียนอยู่เดิม) → `Fill = {DynamicResource OnAccentBrush}`; unselected คง Fill=Foreground (TextPrimary) — XAML-only, ไม่แตะ selection logic
+- **ห้ามพลาดตาม spec:** hard-coded accent circles `#FF0D9488/#FF0078D4/#FFDC2626/#FF7C3AED` (row 2 swatches) และ PENDING `#FFB347` / BLOCKED `#FF4C4C` (Foreground text) **ไม่แตะ** — เป็น data swatches/สี text ตามงาน T3b/B-3; popups/banner/fonts/layout/ThemeLibrary/StartupTab.xaml.cs คงเดิม 100%
+- **Files:** `Resources/Styles.xaml` (UTF-16 round-trip ผ่าน scripts/_tmp), `MainWindow.xaml`, `Views/StartupTab.xaml`, `Views/BackgroundCfgTab.xaml`, `Views/ForegroundTab.xaml`, `Views/UtilitiesTab.xaml`, `Views/LocationsTab.xaml`, `version.json` (b50 ×3). Backup: `backups/v20260903_1941/`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+- [ ] Owner: runtime verify via Portable/1MoreClick.exe (แถว theme panel → พื้น tabs/panels/log เปลี่ยนตาม SET1/SET2; icon ปุ่ม theme ที่เลือกขาวบน accent)
+
+
 ### [1.6.7] (T3b b49: theme state machine + SET2 live apply, StartupTab only) - 2026-09-03 (BUILD OK, 0 err / 0 warn)
 
 - **StartupTab.xaml.cs — theme state machine (T3b):**

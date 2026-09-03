@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T3c: app-wide theme token wiring (XAML only)** — v1.6.7 b50 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] STEP 1: Styles.xaml SET1 light fallback `BgMainBrush #E9ECF0` / `BgBarBrush #F5F7F9` / `BgLogBrush #F8FAFB`
+  - [x] STEP 2: tab bar + panels/cards → `DynamicResource BgBarBrush` (MainWindow, 4 tabs' sidebars/panels, queue item card, BUILD_STATUS chip, NeoCard + ItemRow styles)
+  - [x] STEP 3: pipeline log (BackgroundCfgTab + ForegroundTab) → `BgLogBrush` bg + `TextPrimaryBrush` fg; TerminalBox style rewired
+  - [x] STEP 4: row-1 selected theme button icon `Fill = {DynamicResource OnAccentBrush}` ผ่าน Path.Style DataTrigger (XAML-only, .cs คงเดิม)
+  - [x] ไม่แตะ: accent circles row2, PENDING/BLOCKED text colors, popups, banner, fonts, layout, ThemeLibrary, StartupTab logic
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b50 ×3
+  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (SET1/SET2 palette ต้อง recolor พื้น tabs/panels/log ทั้งแอป)
+
 - [x] **T3b: theme state machine + SET2 live apply (StartupTab only)** — v1.6.7 b49 (BUILD OK, 0 err / 0 warn)
   - [x] Keys: AccentBrush / OnAccentBrush / BgMainBrush / BgBarBrush / BgLogBrush / TextPrimaryBrush (direct app-resources override)
   - [x] Behavior 1 load: set1 + first accent `#FF0D9488` + OnAccentBrush #FFFFFF; mood/tone ทุกตัว 0.7
