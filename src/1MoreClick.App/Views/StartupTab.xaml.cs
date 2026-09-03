@@ -28,6 +28,7 @@ namespace OneMoreClick.Views
 
             // T2 — render tone swatches ครั้งแรก (mood="smooth", toneIndex=0)
             RefreshToneSwatches();
+            UpdateMoodButtonStates();
         }
 
         /// <summary>อ่าน Registry เพื่อดูว่า Windows กำลังใช้ธีมอะไร</summary>
@@ -85,15 +86,14 @@ namespace OneMoreClick.Views
         private void UpdateThemeButtonStates()
         {
             var accentBrush = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
-            var bgMainBrush = (SolidColorBrush)Application.Current.Resources["BgMainBrush"];
             var textBrush   = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"];
 
-            // Reset all buttons to unselected style
-            LightThemeBtn.Background   = bgMainBrush;
+            // Reset all buttons to unselected style (T2-redo: ไม่มีพื้นหลัง + icon TextPrimary)
+            LightThemeBtn.Background   = Brushes.Transparent;
             LightThemeBtn.Foreground   = textBrush;
-            DarkThemeBtn.Background    = bgMainBrush;
+            DarkThemeBtn.Background    = Brushes.Transparent;
             DarkThemeBtn.Foreground    = textBrush;
-            SystemThemeBtn.Background  = bgMainBrush;
+            SystemThemeBtn.Background  = Brushes.Transparent;
             SystemThemeBtn.Foreground  = textBrush;
 
             // Highlight selected button with accent fill + white text
@@ -127,16 +127,26 @@ namespace OneMoreClick.Views
         // ── T2 — Mood / Tone selectors ──────────────────────────────────
 
         /// <summary>ผู้ใช้เปลี่ยน mood → เก็บ state แล้ว render swatches ของ mood ใหม่</summary>
-        private void Mood_Checked(object sender, RoutedEventArgs e)
+        private void Mood_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is RadioButton rb && rb.Tag is string mood)
+            if (sender is Button btn && btn.Tag is string mood)
             {
                 _currentMood = mood;
+                UpdateMoodButtonStates();
                 RefreshToneSwatches();
             }
         }
 
         /// <summary>ผู้ใช้คลิก tone swatch → ย้ายขอบ selected ไปที่ swatch นั้น</summary>
+        /// <summary>selected mood ภาพปุ่ม = opacity 1.0, ที่เหลือ=  ⁠0.55</summary>
+        private void UpdateMoodButtonStates()
+        {
+            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? 1.0 :  0.55;
+            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? 1.0 :  0.55;
+            MoodEarthBtn.Opacity  = _currentMood == "earth"    ? 1.0 :  0.55;
+            MoodOceanBtn.Opacity  = _currentMood == "ocean"    ? 1.0 :  0.55;
+        }
+
         private void ToneSwatch_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out int idx))
@@ -147,34 +157,48 @@ namespace OneMoreClick.Views
         }
 
         /// <summary>
-        /// T2 — render row 4 swatches จาก ThemeLibrary.GetPalette(mood, toneIdx, isDark)
-        /// selected = ขอบ accent 2px, อื่น = ไม่มีขอบ (แค่ render ยังไม่ apply ธีมจริง)
+        /// T2-redo — render row 4 swatches จาก ThemeLibrary.GetPalette(mood, toneIdx, isDark)
+        /// วงแหวน 2px = Base (Background) / วงใน = gradient ผ่าครึ่งทแยง Base→tone (hard stops @0.5)
+        /// selected = วงแหวนนอกเพิ่มอีกชั้น 1.5px TextPrimary (SelRing ใน template)
         /// </summary>
         private void RefreshToneSwatches()
         {
-            // Mood_Checked ยิงระหว่าง InitializeComponent (IsChecked="True" ใน markup)
-            // ก่อน ToneSwatch0..3 ถูกสร้าง → ข้ามไปก่อน constructor จะเรียกซ้ำเอง
+            // ToneSwatch0 ยังไม่ถูกสร้างระหว่าง InitializeComponent → ข้าม
+            // (constructor จะเรียกซ้ำอีกครั้งหลัง InitializeComponent เสร็จ)
             if (ToneSwatch0 == null) return;
 
             bool isDark = ThemeManager.IsDark;
             Button[] swatches = { ToneSwatch0, ToneSwatch1, ToneSwatch2, ToneSwatch3 };
-            var accentBrush = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
 
             for (int i = 0; i < swatches.Length; i++)
             {
                 var palette = ThemeLibrary.GetPalette(_currentMood, i, isDark);
-                var color = (Color)ColorConverter.ConvertFromString(palette.Accent);
-                swatches[i].Background = new SolidColorBrush(color);
+                var baseColor = (Color)ColorConverter.ConvertFromString(palette.Base);
+                var toneColor = (Color)ColorConverter.ConvertFromString(palette.Accent);
 
-                if (i == _currentToneIndex)
+                // วงแหวนรอบนอก 2px = Base (template: Stroke="{TemplateBinding Background}")
+                swatches[i].Background = new SolidColorBrush(baseColor);
+
+                // วงใน = LinearGradientBrush ผ่าครึ่งทแยง Base→tone (hard stop @0.5)
+                var grad = new LinearGradientBrush
                 {
-                    swatches[i].BorderBrush = accentBrush;
-                    swatches[i].BorderThickness = new System.Windows.Thickness(2);
-                }
-                else
-                {
-                    swatches[i].BorderThickness = new System.Windows.Thickness(0);
-                }
+                    StartPoint = new System.Windows.Point(0, 1),
+                    EndPoint   = new System.Windows.Point(1, 0)
+                };
+                grad.GradientStops.Add(new GradientStop(baseColor, 0.5));
+                grad.GradientStops.Add(new GradientStop(toneColor, 0.5));
+                swatches[i].Foreground = grad;
+
+                // วงแหวน selected 1.5px = TextPrimary (template: Stroke="{TemplateBinding BorderBrush}")
+                swatches[i].BorderBrush = (Brush)Application.Current.Resources["TextPrimaryBrush"];
+
+                swatches[i].ApplyTemplate();
+                var ring = swatches[i].Template.FindName("SelRing", swatches[i])
+                           as System.Windows.Shapes.Ellipse;
+                if (ring != null)
+                    ring.Visibility = (i == _currentToneIndex)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
             }
         }
     }

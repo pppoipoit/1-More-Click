@@ -51,6 +51,11 @@
             <Border Style="{StaticResource NeoCard}" Padding="24" Width="320" MaxWidth="360">
                 <StackPanel>
                     
+                    <!-- ═══ Header — Mood & Tone ═══ -->
+                    <TextBlock Text="Mood &amp; Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
+                               FontSize="20" Foreground="{DynamicResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,0,0,18"/>
+
                     <!-- Light / Dark / System Theme Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
@@ -68,10 +73,10 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
-                            <TextBlock x:Name="LightIcon" Text="☀️" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Path x:Name="LightIcon" Width="22" Height="22" Stretch="Uniform" Data="M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                         <Button x:Name="DarkThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
-                                Background="{DynamicResource BgMainBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Dark">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -85,10 +90,10 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
-                            <TextBlock x:Name="DarkIcon" Text="🌙" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Path x:Name="DarkIcon" Width="22" Height="22" Stretch="Uniform" Data="M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                         <Button x:Name="SystemThemeBtn" Width="72" Height="56"
-                                Background="{DynamicResource BgMainBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="System">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -102,116 +107,148 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
-                            <TextBlock x:Name="SystemIcon" Text="⚙️" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Path x:Name="SystemIcon" Width="22" Height="22" Stretch="Uniform" Data="M6,2C4.89,2 4,2.89 4,4V12C4,13.11 4.89,14 6,14H18C19.11,14 20,13.11 20,12V4C20,2.89 19.11,2 18,2H6M6,4H18V12H6V4M4,15C2.89,15 2,15.89 2,17V20C2,21.11 2.89,22 4,22H20C21.11,22 22,21.11 22,20V17C22,15.89 21.11,15 20,15H4M8,17H20V20H8V17M9,17.75V19.25H13V17.75H9M15,17.75V19.25H19V17.75H15Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                     </StackPanel>
 
-                    <!-- Color Palette -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
-                        <Button Width="16" Height="16" Margin="0,0,8,0" Background="#FF0D9488" 
+                    <!-- ═══ Accent circles (T2-redo — row 2: UniformGrid 4 คอลัมน์) ═══ -->
+                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="144" Margin="0,0,0,16">
+                        <Button Width="24" Height="24" Margin="6" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
+                                    <Ellipse Fill="{TemplateBinding Background}"/>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="16" Height="16" Margin="0,0,8,0" Background="#FF0078D4" 
+                        <Button Width="24" Height="24" Margin="6" Background="#FF0078D4"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Blue">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
+                                    <Ellipse Fill="{TemplateBinding Background}"/>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="16" Height="16" Margin="0,0,8,0" Background="#FFDC2626" 
+                        <Button Width="24" Height="24" Margin="6" Background="#FFDC2626"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Red">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
+                                    <Ellipse Fill="{TemplateBinding Background}"/>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="16" Height="16" Background="#FF7C3AED" 
+                        <Button Width="24" Height="24" Margin="6" Background="#FF7C3AED"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Purple">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
+                                    <Ellipse Fill="{TemplateBinding Background}"/>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                    </StackPanel>
-                    <!-- ═══ Mood selector (T2 — row 3) ═══ -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                        <TextBlock Text="Mood" FontSize="13" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0"/>
-                        <RadioButton x:Name="MoodSmooth" GroupName="MoodGroup" Content="smooth"
-                                     IsChecked="True" Tag="smooth" Checked="Mood_Checked"
-                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <RadioButton x:Name="MoodNeon" GroupName="MoodGroup" Content="neon"
-                                     Tag="neon" Checked="Mood_Checked"
-                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <RadioButton x:Name="MoodEarth" GroupName="MoodGroup" Content="earth"
-                                     Tag="earth" Checked="Mood_Checked"
-                                     FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <RadioButton x:Name="MoodOcean" GroupName="MoodGroup" Content="ocean"
-                                     Tag="ocean" Checked="Mood_Checked"
-                                     FontSize="13" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    </StackPanel>
+                    </UniformGrid>
+                    <!-- ═══ Mood selector (T2-redo — row  ️3: ภาพปุ่ม 48px) ═══ -->
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="1">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent">
+                                        <Image Source="/1MoreClick;component/Resources/MoodIcons/smooth.png" Width="48" Height="48" Stretch="Uniform"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="MoodNeonBtn" Width="48" Height="48" Margin="0"
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="neon" Opacity="0.55">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent">
+                                        <Image Source="/1MoreClick;component/Resources/MoodIcons/NEON.png" Width="48" Height="48" Stretch="Uniform"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="MoodEarthBtn" Width="48" Height="48" Margin="0"
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="earth" Opacity="0.55">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent">
+                                        <Image Source="/1MoreClick;component/Resources/MoodIcons/earth.png" Width="48" Height="48" Stretch="Uniform"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button x:Name="MoodOceanBtn" Width="48" Height="48"
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="ocean" Opacity="0.55">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent">
+                                        <Image Source="/1MoreClick;component/Resources/MoodIcons/ocean.png" Width="48" Height="48" Stretch="Uniform"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </UniformGrid>
 
-                    <!-- ═══ Tone selector (T2 — row 4) ═══ -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
-                        <TextBlock Text="Tone" FontSize="13" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0"/>
-                        <Button x:Name="ToneSwatch0" Width="28" Height="28" Margin="0,0,8,0"
+                    <!-- ═══ Tone selector (T2-redo — row  ️4: วงกลม 32px ผ่าครึ่งทแยง AccentSoft→Accent, selected = วงแหวนนอก TextPrimary 1.5px) ═══ -->
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Button x:Name="ToneSwatch0" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Rectangle Width="24" Height="24"
-                                               Fill="{TemplateBinding Background}"
-                                               Stroke="{TemplateBinding BorderBrush}"
-                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                    <Grid>
+                                        <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
+                                                 Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
+                                                 Visibility="Collapsed"/>
+                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
+                                                 Fill="{TemplateBinding Foreground}"/>
+                                    </Grid>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button x:Name="ToneSwatch1" Width="28" Height="28" Margin="0,0,8,0"
+                        <Button x:Name="ToneSwatch1" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="1">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Rectangle Width="24" Height="24"
-                                               Fill="{TemplateBinding Background}"
-                                               Stroke="{TemplateBinding BorderBrush}"
-                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                    <Grid>
+                                        <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
+                                                 Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
+                                                 Visibility="Collapsed"/>
+                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
+                                                 Fill="{TemplateBinding Foreground}"/>
+                                    </Grid>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button x:Name="ToneSwatch2" Width="28" Height="28" Margin="0,0,8,0"
+                        <Button x:Name="ToneSwatch2" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="2">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Rectangle Width="24" Height="24"
-                                               Fill="{TemplateBinding Background}"
-                                               Stroke="{TemplateBinding BorderBrush}"
-                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                    <Grid>
+                                        <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
+                                                 Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
+                                                 Visibility="Collapsed"/>
+                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
+                                                 Fill="{TemplateBinding Foreground}"/>
+                                    </Grid>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button x:Name="ToneSwatch3" Width="28" Height="28"
+                        <Button x:Name="ToneSwatch3" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="3">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Rectangle Width="24" Height="24"
-                                               Fill="{TemplateBinding Background}"
-                                               Stroke="{TemplateBinding BorderBrush}"
-                                               StrokeThickness="{TemplateBinding BorderThickness}"/>
+                                    <Grid>
+                                        <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
+                                                 Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
+                                                 Visibility="Collapsed"/>
+                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
+                                                 Fill="{TemplateBinding Foreground}"/>
+                                    </Grid>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                    </StackPanel>
+                    </UniformGrid>
 
 
                 </StackPanel>

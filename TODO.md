@@ -1,6 +1,17 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T2-REDO v3: theme panel redesign + FINAL color table** — v1.6.7 b45 (BUILD OK, 0 err)
+  - [x] STEP 0: ThemeLibrary FINAL table — TONES (owner-verified), BASE exposed (`Palette.Base`), DarkBg all moods #363636, dark TextPrimary #898989, GetPalette Accent=Tones[toneIndex]
+  - [x] STEP 1: MoodIcons png ×4 + SignPainter ttf → Resources/<Resource>; family resolved "SignPainter HouseScript" via GlyphTypeface — no FONT-DEBT
+  - [x] STEP 2: header "Mood & Tone" SignPainter 20px top-center
+  - [x] STEP 3: row 1 MDI icons weather-sunny/weather-night/desktop-classic (@mdi/svg, never guessed); selected = AccentBrush highlight + white icon, unselected = transparent + TextPrimary
+  - [x] STEP 4: accent circles 24px UniformGrid 4 col — Accent_Click kept
+  - [x] STEP 5: mood row = 48px image buttons UniformGrid 4 col (radios removed), selected Opacity 1 / others 0.55
+  - [x] STEP 6: tone row = 32px circles UniformGrid 4 col Width=232 (aligned with row 3); ring 2px Base + gradient hard stops Base@0.5→tone@0.5; selected outer ring 1.5px TextPrimary
+  - [x] Fixed undeclared `accentBrush` compile error in RefreshToneSwatches (in-progress state)
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b45 ×3
+  - [ ] Owner: runtime verify (font render + mockup match) via Portable/1MoreClick.exe
 - [x] **Fix: Mood/Tone rows (T2) not visible at runtime** — v1.6.7 b44 (BUILD OK)
   - [x] Root cause proven: deployed exe's `views/startuptab.baml` lacked T2 rows — pre-T2 compiled BAML = 4,125 bytes vs T2 = 5,411 bytes (identical blob between old deployed exe and clean rebuild)
   - [x] Container walk: rows 3-4 inside NeoCard StackPanel; StartupTab/card/MainWindow all auto-height, no fixed Height/MaxHeight/Clip/Visibility/Grid-row clamp; code-behind doesn't hide rows

@@ -20,37 +20,49 @@ namespace OneMoreClick.Theme
         // MOOD smooth / neon / earth / ocean — LightBg, DarkBg, Tones[4]
         // ================================================================
 
+        // ================================================================
+        // ===== FINAL COLOR TABLE (owner-verified — ห้ามแก้ค่า ห้ามเดา) =====
+        // TONES ตรงตาม PM / BASE = swatch ครึ่งซ้าย + วงแหวน ring
+        // BG: LightBg ค่าเดิม T1 / DarkBg ทุก mood = #363636
+        // TEXT: light theme = ตัวหนังสือเข้ม (DarkBg) / dark theme TextPrimary = #898989
+        // ================================================================
+
         // --- MOOD smooth ---
         private const string SmoothLightBg = "#F7F3EC";
-        private const string SmoothDarkBg  = "#2B2B33";
-        private const string SmoothTone0   = "#A8D5BA";
-        private const string SmoothTone1   = "#E6A4A4";
-        private const string SmoothTone2   = "#C3AED6";
-        private const string SmoothTone3   = "#EFD58E";
+        private const string SmoothBase    = "#F2EBDD";
+        private const string SmoothTone0   = "#98D8C8";
+        private const string SmoothTone1   = "#FFB5A7";
+        private const string SmoothTone2   = "#C9B2FF";
+        private const string SmoothTone3   = "#F7DC6F";
 
         // --- MOOD neon ---
         private const string NeonLightBg   = "#F2F2F5";
-        private const string NeonDarkBg    = "#0D0F1A";
+        private const string NeonBase      = "#363636";
         private const string NeonTone0     = "#39FF14";
-        private const string NeonTone1     = "#00E5FF";
-        private const string NeonTone2     = "#FF4FD8";
-        private const string NeonTone3     = "#B026FF";
+        private const string NeonTone1     = "#00FFFF";
+        private const string NeonTone2     = "#FF1493";
+        private const string NeonTone3     = "#9D00FF";
 
         // --- MOOD earth ---
         private const string EarthLightBg  = "#F3EAD9";
-        private const string EarthDarkBg   = "#2E2419";
-        private const string EarthTone0    = "#6B4A2F";
-        private const string EarthTone1    = "#B08968";
-        private const string EarthTone2    = "#F2E8CF";
-        private const string EarthTone3    = "#E07A2F";
+        private const string EarthBase     = "#C9C5BD";
+        private const string EarthTone0    = "#8B7355";
+        private const string EarthTone1    = "#D4A574";
+        private const string EarthTone2    = "#F5EBE0";
+        private const string EarthTone3    = "#E6B89C";
 
         // --- MOOD ocean ---
         private const string OceanLightBg  = "#EAF4F4";
-        private const string OceanDarkBg   = "#0E2A33";
-        private const string OceanTone0    = "#2E8B74";
-        private const string OceanTone1    = "#F4A261";
-        private const string OceanTone2    = "#FFF3E0";
-        private const string OceanTone3    = "#1D5C8F";
+        private const string OceanBase     = "#7FA3B8";
+        private const string OceanTone0    = "#006080";
+        private const string OceanTone1    = "#FF6B6B";
+        private const string OceanTone2    = "#F4D4A8";
+        private const string OceanTone3    = "#2C3E50";
+
+        // DarkBg ทุก mood = #363636 (owner-verified)
+        private const string DarkBgShared  = "#363636";
+        // TextPrimary ของ dark theme (owner-verified)
+        private const string DarkTextPrimary = "#898989";
 
         // ================================================================
         // ===== END EDITABLE COLOR TABLE =====
@@ -63,30 +75,36 @@ namespace OneMoreClick.Theme
         {
             public readonly string LightBg;
             public readonly string DarkBg;
+            public readonly string Base;
             public readonly string[] Tones;
 
-            public MoodPalette(string lightBg, string darkBg, string[] tones)
+            public MoodPalette(string lightBg, string darkBg, string baseColor, string[] tones)
             {
                 LightBg = lightBg;
                 DarkBg = darkBg;
+                Base = baseColor;
                 Tones = tones;
             }
         }
 
         private static readonly MoodPalette Smooth = new MoodPalette(
-            SmoothLightBg, SmoothDarkBg,
+            SmoothLightBg, DarkBgShared,
+            SmoothBase,
             new[] { SmoothTone0, SmoothTone1, SmoothTone2, SmoothTone3 });
 
         private static readonly MoodPalette Neon = new MoodPalette(
-            NeonLightBg, NeonDarkBg,
+            NeonLightBg, DarkBgShared,
+            NeonBase,
             new[] { NeonTone0, NeonTone1, NeonTone2, NeonTone3 });
 
         private static readonly MoodPalette Earth = new MoodPalette(
-            EarthLightBg, EarthDarkBg,
+            EarthLightBg, DarkBgShared,
+            EarthBase,
             new[] { EarthTone0, EarthTone1, EarthTone2, EarthTone3 });
 
         private static readonly MoodPalette Ocean = new MoodPalette(
-            OceanLightBg, OceanDarkBg,
+            OceanLightBg, DarkBgShared,
+            OceanBase,
             new[] { OceanTone0, OceanTone1, OceanTone2, OceanTone3 });
 
         /// <summary>
@@ -100,28 +118,31 @@ namespace OneMoreClick.Theme
             public string TextSecondary { get; internal set; }
             public string Accent { get; internal set; }
             public string AccentSoft { get; internal set; }
+            public string Base { get; internal set; }
         }
 
         /// <summary>
-        /// ดึง palette ตาม mood + tone + mode
+        /// ดึง palette ตาม mood + tone + mode (FINAL table)
         ///
         /// กฎการ derive (คงที่ทั้งหมด — Mix() ผสมสี 2 สีตามน้ำหนัก):
         ///
         /// [Light mode]
         ///   BgMain        = LightBg
-        ///   BgSurface     = Mix(LightBg, #FFFFFF, 0.50)   (พื้นรองสว่างขึ้นครึ่งสเต็ป)
-        ///   TextPrimary   = DarkBg                        (ตัวหนังสือเข้มสุด = สีพื้นมืดของ mood)
-        ///   TextSecondary = Mix(DarkBg, LightBg, 0.50)    (ตัวหนังสือรอง = จางลง)
-        ///   Accent        = tone
-        ///   AccentSoft    = Mix(tone, LightBg, 0.50)      (accent ฉายบนพื้นสว่าง)
+        ///   BgSurface     = Mix(LightBg, #FFFFFF, 0.50)
+        ///   TextPrimary   = DarkBg (#363636 — ตัวหนังสือเข้ม)
+        ///   TextSecondary = Mix(DarkBg, LightBg, 0.50)
+        ///   Accent        = Tones[toneIndex]
+        ///   AccentSoft    = Mix(tone, LightBg, 0.50)
+        ///   Base          = mood Base (swatch ครึ่งซ้าย + ring)
         ///
         /// [Dark mode]
-        ///   BgMain        = DarkBg
-        ///   BgSurface     = Mix(DarkBg, #FFFFFF, 0.88)    (DarkBg 88% + ขาว 12% = สว่างขึ้นเล็กน้อย)
-        ///   TextPrimary   = LightBg
-        ///   TextSecondary = Mix(LightBg, DarkBg, 0.50)
-        ///   Accent        = tone
-        ///   AccentSoft    = Mix(tone, DarkBg, 0.65)       (accent ฉายบนพื้นมืด)
+        ///   BgMain        = DarkBg (#363636 ทุก mood)
+        ///   BgSurface     = Mix(DarkBg, #FFFFFF, 0.88)
+        ///   TextPrimary   = #898989 (owner-verified)
+        ///   TextSecondary = Mix(#898989, DarkBg, 0.50)
+        ///   Accent        = Tones[toneIndex]
+        ///   AccentSoft    = Mix(tone, DarkBg, 0.65)
+        ///   Base          = mood Base
         ///
         /// Fallback: mood ไม่รู้จัก -> smooth, toneIndex เกินช่วง -> clamp 0..3
         /// </summary>
@@ -136,8 +157,8 @@ namespace OneMoreClick.Theme
             {
                 bgMain = m.DarkBg;
                 bgSurface = Mix(m.DarkBg, "#FFFFFF", 0.88); // DarkBg 88% + ขาว 12%
-                textPrimary = m.LightBg;
-                textSecondary = Mix(m.LightBg, m.DarkBg, 0.50);
+                textPrimary = DarkTextPrimary;
+                textSecondary = Mix(DarkTextPrimary, m.DarkBg, 0.50);
                 accentSoft = Mix(tone, m.DarkBg, 0.65);
             }
             else
@@ -156,7 +177,8 @@ namespace OneMoreClick.Theme
                 TextPrimary = textPrimary,
                 TextSecondary = textSecondary,
                 Accent = tone,
-                AccentSoft = accentSoft
+                AccentSoft = accentSoft,
+                Base = m.Base
             };
         }
 

@@ -1,5 +1,24 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T2-redo b45: theme panel redesign per mockup + FINAL color table) - 2026-09-03 (BUILD OK, b45)
+
+- **STEP 0 — ThemeLibrary.cs: replaced editable table with FINAL owner-verified values:**
+  - TONES: smooth `#98D8C8 #FFB5A7 #C9B2FF #F7DC6F` / neon `#39FF14 #00FFFF #FF1493 #9D00FF` / earth `#8B7355 #D4A574 #F5EBE0 #E6B89C` / ocean `#006080 #FF6B6B #F4D4A8 #2C3E50`
+  - BASE (swatch left half + ring): smooth `#F2EBDD` / neon `#363636` / earth `#C9C5BD` / ocean `#7FA3B8` — exposed as `Palette.Base`
+  - BG: LightBg kept T1 values; **DarkBg ALL moods = `#363636`**
+  - TEXT: light theme TextPrimary = DarkBg (#363636, dark text kept); dark theme TextPrimary = `#898989`
+  - `GetPalette`: Accent = Tones[toneIndex] (unchanged) + Base property added
+- **STEP 1 — Assets:** `assets/icon/{smooth,NEON,earth,ocean}.png` → `Resources/MoodIcons/` + `SignPainter HouseScript Regular.ttf` → `Resources/Fonts/` (all `<Resource>` in csproj). Font family resolved via PowerShell GlyphTypeface: **"SignPainter HouseScript"** (en-US) — matches XAML reference, NO fallback needed → **no FONT-DEBT**.
+- **STEP 2 — Header:** "Mood & Tone" TextBlock, SignPainter 20px, top-center (kept from in-progress state).
+- **STEP 3 — Row 1 theme buttons:** MDI icons from @mdi/svg (downloaded, never guessed): `weather-sunny` (d=645 chars, fixed corrupted data in previous in-progress state) / `weather-night` (d=632) / `desktop-classic` (d=287). Selected = rounded-rect highlight AccentBrush + icon White; unselected = NO background + icon TextPrimary (XAML default + `UpdateThemeButtonStates` now use `Brushes.Transparent`). Handlers kept.
+- **STEP 4 — Row 2:** accent circles 24px UniformGrid Columns=4 kept, `Accent_Click` kept.
+- **STEP 5 — Row 3 mood:** radios REMOVED — Image buttons 48px in **UniformGrid Columns=4 (Width=232)**, selected Opacity=1 / others 0.55, Click → `_currentMood` + refresh row 4 (`Mood_Click` kept).
+- **STEP 6 — Row 4 tone:** 32px circle swatches in UniformGrid Columns=4 **Width=232 (same plane as row 3)**; ring 2px = Base; inner Ellipse LinearGradientBrush StartPoint=(0,1) EndPoint=(1,0) with hard stops Base@0.5 → tone@0.5; selected = extra outer ring 1.5px TextPrimary (`SelRing` in template, toggled in `RefreshToneSwatches()` — rewritten, also fixed the undeclared `accentBrush` compile error left in the in-progress state). Click → `_currentToneIndex`.
+- **Removed:** old mood RadioButtons + old 36px square swatch style. **Not touched (as instructed):** palette app-wide (T3), persistence (T4), panel hiding (T5), banner (T6), logic files, Styles.xaml app brushes, tabs, BUILD_STATUS chip. Panel stays visible.
+- **Files:** `src/1MoreClick.App/Theme/ThemeLibrary.cs`, `Views/StartupTab.xaml`, `Views/StartupTab.xaml.cs`, `1MoreClick.App.csproj`, `Resources/MoodIcons/{smooth,NEON,earth,ocean}.png`, `Resources/Fonts/SignPainter HouseScript Regular.ttf`, `version.json` (b45 ×3). Backup: `backups/v20260903_1609/`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings** (BackgroundCfgTab fields, unrelated); deployed via PostBuildCopy to `Portable/` + `OUTPUT_READY/Portable/`.
+- **Runtime verify pending owner:** run `Portable\1MoreClick.exe` elevated → header font + row 1 icons + mood/tone rows per mockup.
+
 ### [1.6.7] (T2-fix b44: mood+tone rows visible at runtime) - 2026-09-03 (BUILD OK, b44)
 
 - **Root cause (proven, not guessed):** rows 3-4 (Mood/Tone) are structurally inside the NeoCard StackPanel in source (StartupTab.xaml lines 144-214) — but the exe the owner ran was a stale compilation whose shipped `views/startuptab.baml` did NOT contain the T2 rows. Evidence via compiled-BAML size: pre-T2 build = 4,125 bytes vs T2 build = 5,411 bytes (exact byte-identical between the old deployed exe `c1b293e5…` and a force-clean rebuild of the tagged source).
