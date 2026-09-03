@@ -1,6 +1,15 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T2-FIX2: owner visual feedback round (b46)** — v1.6.7 b46 (BUILD OK, 0 err)
+  - [x] FIX 1: header "Mood & Tone" SignPainter FontSize 20→28
+  - [x] FIX 3: row 2 accent circles → UniformGrid Columns=4 Width=232 (same plane as rows 3-4), buttons centered
+  - [x] FIX 4: mood tentative state — after mood click selected Opacity=0.7, after tone click =1.0 (`_moodConfirmed`)
+  - [x] FIX 5: swatch gradient "/" direction StartPoint(0,0)→EndPoint(1,1), hard stops Base@0.5 tone@0.5
+  - [x] FIX 5.1: removed permanent 2px Base ring; swatch opacity 0.6; selected keeps outer ring 1.5px TextPrimary
+  - [x] FIX 8: mood click → clear row-1 highlight (no AccentBrush change); tone click → AccentBrush = tone hex + restore highlight
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b46 ×3
+  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (tentative mood opacity + split direction + header size)
 - [x] **T2-REDO v3: theme panel redesign + FINAL color table** — v1.6.7 b45 (BUILD OK, 0 err)
   - [x] STEP 0: ThemeLibrary FINAL table — TONES (owner-verified), BASE exposed (`Palette.Base`), DarkBg all moods #363636, dark TextPrimary #898989, GetPalette Accent=Tones[toneIndex]
   - [x] STEP 1: MoodIcons png ×4 + SignPainter ttf → Resources/<Resource>; family resolved "SignPainter HouseScript" via GlyphTypeface — no FONT-DEBT

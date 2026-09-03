@@ -53,7 +53,7 @@
                     
                     <!-- ═══ Header — Mood & Tone ═══ -->
                     <TextBlock Text="Mood &amp; Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                               FontSize="20" Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontSize="28" Foreground="{DynamicResource TextPrimaryBrush}"
                                HorizontalAlignment="Center" Margin="0,0,0,18"/>
 
                     <!-- Light / Dark / System Theme Buttons -->
@@ -112,8 +112,8 @@
                     </StackPanel>
 
                     <!-- ═══ Accent circles (T2-redo — row 2: UniformGrid 4 คอลัมน์) ═══ -->
-                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="144" Margin="0,0,0,16">
-                        <Button Width="24" Height="24" Margin="6" Background="#FF0D9488"
+                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,16">
+                        <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -121,7 +121,7 @@
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="24" Height="24" Margin="6" Background="#FF0078D4"
+                        <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0078D4"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Blue">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -129,7 +129,7 @@
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="24" Height="24" Margin="6" Background="#FFDC2626"
+                        <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FFDC2626"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Red">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -137,7 +137,7 @@
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button Width="24" Height="24" Margin="6" Background="#FF7C3AED"
+                        <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF7C3AED"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Purple">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -190,7 +190,7 @@
                         </Button>
                     </UniformGrid>
 
-                    <!-- ═══ Tone selector (T2-redo — row  ️4: วงกลม 32px ผ่าครึ่งทแยง AccentSoft→Accent, selected = วงแหวนนอก TextPrimary 1.5px) ═══ -->
+                    <!-- ═══ Tone selector (T2-fix2 — row 4: วงกลม 32px ผ่าครึ่งทแยง "/" Base(บนซ้าย)→tone(ล่างขวา), opacity 0.6, ไม่มี ring Base ถาวร, selected = วงแหวนนอก TextPrimary 1.5px) ═══ -->
                     <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="ToneSwatch0" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0">
@@ -200,8 +200,7 @@
                                         <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
                                                  Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
                                                  Visibility="Collapsed"/>
-                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
-                                                 Fill="{TemplateBinding Foreground}"/>
+                                        <Ellipse Fill="{TemplateBinding Foreground}" Opacity="0.6"/>
                                     </Grid>
                                 </ControlTemplate>
                             </Button.Template>
@@ -214,8 +213,7 @@
                                         <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
                                                  Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
                                                  Visibility="Collapsed"/>
-                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
-                                                 Fill="{TemplateBinding Foreground}"/>
+                                        <Ellipse Fill="{TemplateBinding Foreground}" Opacity="0.6"/>
                                     </Grid>
                                 </ControlTemplate>
                             </Button.Template>
@@ -228,8 +226,7 @@
                                         <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
                                                  Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
                                                  Visibility="Collapsed"/>
-                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
-                                                 Fill="{TemplateBinding Foreground}"/>
+                                        <Ellipse Fill="{TemplateBinding Foreground}" Opacity="0.6"/>
                                     </Grid>
                                 </ControlTemplate>
                             </Button.Template>
@@ -242,8 +239,7 @@
                                         <Ellipse x:Name="SelRing" Width="38" Height="38" Fill="Transparent"
                                                  Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"
                                                  Visibility="Collapsed"/>
-                                        <Ellipse Stroke="{TemplateBinding Background}" StrokeThickness="2"
-                                                 Fill="{TemplateBinding Foreground}"/>
+                                        <Ellipse Fill="{TemplateBinding Foreground}" Opacity="0.6"/>
                                     </Grid>
                                 </ControlTemplate>
                             </Button.Template>

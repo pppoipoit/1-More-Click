@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T2-fix2 b46: theme panel owner visual feedback round) - 2026-09-03 (BUILD OK, 0 err)
+
+- **Visuals only — StartupTab theme panel per owner feedback (T2-FIX2):**
+  - **FIX 1 — Header:** "Mood & Tone" FontSize 20 → **28** (SignPainter kept)
+  - **FIX 3 — Row 2 spacing:** accent circles moved into UniformGrid Columns=4 **Width=232** (same plane as rows 3-4); per-button Margin 6→0 + centered (kept 24px circles perfectly round in 58px cells)
+  - **FIX 4 — Mood tentative state:** after MOOD click selected mood Opacity=0.7 / others 0.55 (`_moodConfirmed` flag); only after TONE click selected becomes 1.0
+  - **FIX 5 — Split direction "/":** swatch gradient StartPoint(0,0)→EndPoint(1,1) — top-left = Base, bottom-right = tone, hard stops @0.5 (was (0,1)→(1,0))
+  - **FIX 5.1 — removed permanent 2px Base ring** from tone swatch template; both halves at Opacity=0.6 (inner Ellipse); selected keeps extra outer ring 1.5px TextPrimary (SelRing)
+  - **FIX 8 — feedback split:** MOOD click → clear row-1 highlight (all 3 theme icons unselected look, icon TextPrimary) WITHOUT touching AccentBrush (`ClearThemeButtonHighlight()`); TONE click → AccentBrush = selected tone hex (app-level override, `ApplyAccentFromTone()`) + restore row-1 highlight on active mode with new accent
+- **Not touched (as instructed):** T4/T5/T6, logic files, tabs, BUILD_STATUS chip, rows alignment, neon tones
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `Views/StartupTab.xaml.cs`, `version.json` (b46 ×3). Backup: `backups/v20260903_1639/`.
+- **Build:** dotnet build Release — 0 errors / 4 pre-existing CS0414; auto-deployed Portable/ + OUTPUT_READY/Portable/
+
 ### [1.6.7] (T2-redo b45: theme panel redesign per mockup + FINAL color table) - 2026-09-03 (BUILD OK, b45)
 
 - **STEP 0 — ThemeLibrary.cs: replaced editable table with FINAL owner-verified values:**

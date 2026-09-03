@@ -15,6 +15,8 @@ namespace OneMoreClick.Views
         // T2 — mood/tone selector state (ยังไม่ apply palette — รอ T3)
         private string _currentMood = "smooth";
         private int _currentToneIndex = 0;
+        // T2-fix2 (FIX 4) — mood ยัง tentative อยู่ไหม: true = ยืนยันแล้ว (opacity 1), false = รอ tone click (opacity 0.7)
+        private bool _moodConfirmed = true;
 
         public StartupTab(MainWindow main)
         {
@@ -126,25 +128,48 @@ namespace OneMoreClick.Views
 
         // ── T2 — Mood / Tone selectors ──────────────────────────────────
 
-        /// <summary>ผู้ใช้เปลี่ยน mood → เก็บ state แล้ว render swatches ของ mood ใหม่</summary>
+        /// <summary>ผู้ใช้เปลี่ยน mood → เก็บ state (tentative) แล้ว render swatches ของ mood ใหม่</summary>
         private void Mood_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is string mood)
             {
                 _currentMood = mood;
+                _moodConfirmed = false;      // T2-fix2 (FIX 4) — ยังไม่ยืนยันจนกว่าจะคลิก tone
                 UpdateMoodButtonStates();
+                ClearThemeButtonHighlight(); // T2-fix2 (FIX 8) — เคลียร์ไฮไลต์ row-1 (ห้ามแตะ AccentBrush)
                 RefreshToneSwatches();
             }
         }
 
-        /// <summary>ผู้ใช้คลิก tone swatch → ย้ายขอบ selected ไปที่ swatch นั้น</summary>
-        /// <summary>selected mood ภาพปุ่ม = opacity 1.0, ที่เหลือ=  ⁠0.55</summary>
+        /// <summary>T2-fix2 (FIX 4) — mood ยืนยันแล้ว = opacity 1.0 / tentative = 0.7 / ที่เหลือ = 0.55</summary>
         private void UpdateMoodButtonStates()
         {
-            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? 1.0 :  0.55;
-            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? 1.0 :  0.55;
-            MoodEarthBtn.Opacity  = _currentMood == "earth"    ? 1.0 :  0.55;
-            MoodOceanBtn.Opacity  = _currentMood == "ocean"    ? 1.0 :  0.55;
+            double selectedOpacity = _moodConfirmed ? 1.0 : 0.7;
+            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? selectedOpacity : 0.55;
+            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? selectedOpacity : 0.55;
+            MoodEarthBtn.Opacity  = _currentMood == "earth"   ? selectedOpacity : 0.55;
+            MoodOceanBtn.Opacity  = _currentMood == "ocean"   ? selectedOpacity : 0.55;
+        }
+
+        /// <summary>T2-fix2 (FIX 8) — เคลียร์ไฮไลต์ row-1: ทั้ง 3 ไอคอนเป็น look ไม่ถูกเลือก (icon TextPrimary) โดยไม่แตะ AccentBrush</summary>
+        private void ClearThemeButtonHighlight()
+        {
+            var textBrush = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"];
+            LightThemeBtn.Background   = Brushes.Transparent;
+            LightThemeBtn.Foreground   = textBrush;
+            DarkThemeBtn.Background    = Brushes.Transparent;
+            DarkThemeBtn.Foreground    = textBrush;
+            SystemThemeBtn.Background  = Brushes.Transparent;
+            SystemThemeBtn.Foreground  = textBrush;
+        }
+
+        /// <summary>T2-fix2 (FIX 8) — ตั้ง AccentBrush = hex ของ tone ที่เลือก (override ระดับ App resources)</summary>
+        private void ApplyAccentFromTone()
+        {
+            bool isDark = ThemeManager.IsDark;
+            var palette = ThemeLibrary.GetPalette(_currentMood, _currentToneIndex, isDark);
+            var toneColor = (Color)ColorConverter.ConvertFromString(palette.Accent);
+            Application.Current.Resources["AccentBrush"] = new SolidColorBrush(toneColor);
         }
 
         private void ToneSwatch_Click(object sender, RoutedEventArgs e)
@@ -153,12 +178,18 @@ namespace OneMoreClick.Views
             {
                 _currentToneIndex = idx;
                 RefreshToneSwatches();
+
+                // T2-fix2 (FIX 8) — tone click = ยืนยัน: set AccentBrush = tone hex + คืนไฮไลต์ row-1
+                _moodConfirmed = true;
+                ApplyAccentFromTone();
+                UpdateThemeButtonStates();
+                UpdateMoodButtonStates();
             }
         }
 
         /// <summary>
         /// T2-redo — render row 4 swatches จาก ThemeLibrary.GetPalette(mood, toneIdx, isDark)
-        /// วงแหวน 2px = Base (Background) / วงใน = gradient ผ่าครึ่งทแยง Base→tone (hard stops @0.5)
+        /// T2-fix2 (FIX 5.1) — ไม่มีวงแหวน Base ถาวรแล้ว; วงใน gradient ทั้งวง opacity 0.6 (ใน template)
         /// selected = วงแหวนนอกเพิ่มอีกชั้น 1.5px TextPrimary (SelRing ใน template)
         /// </summary>
         private void RefreshToneSwatches()
@@ -176,14 +207,12 @@ namespace OneMoreClick.Views
                 var baseColor = (Color)ColorConverter.ConvertFromString(palette.Base);
                 var toneColor = (Color)ColorConverter.ConvertFromString(palette.Accent);
 
-                // วงแหวนรอบนอก 2px = Base (template: Stroke="{TemplateBinding Background}")
-                swatches[i].Background = new SolidColorBrush(baseColor);
-
-                // วงใน = LinearGradientBrush ผ่าครึ่งทแยง Base→tone (hard stop @0.5)
+                // T2-fix2 (FIX 5) — วงใน = LinearGradientBrush ผ่าครึ่งทแยง "/" 
+                // StartPoint(0,0)→EndPoint(1,1): บนซ้าย = Base, ล่างขวา = tone (hard stop @0.5)
                 var grad = new LinearGradientBrush
                 {
-                    StartPoint = new System.Windows.Point(0, 1),
-                    EndPoint   = new System.Windows.Point(1, 0)
+                    StartPoint = new System.Windows.Point(0, 0),
+                    EndPoint   = new System.Windows.Point(1, 1)
                 };
                 grad.GradientStops.Add(new GradientStop(baseColor, 0.5));
                 grad.GradientStops.Add(new GradientStop(toneColor, 0.5));
