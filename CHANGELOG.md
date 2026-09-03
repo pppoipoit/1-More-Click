@@ -1,5 +1,22 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3a2 b48: vivid neon orange + OnAccent hard-coded contrast table, data only) - 2026-09-03 (BUILD OK, 0 err)
+
+- **ThemeLibrary.cs — T3a2 (DATA ONLY, no UI/XAML touched):**
+  - **Neon tone3:** `#FF8C00` → **`#FF6D00`** (vivid orange)
+  - **OnAccent logic REPLACED with hard-coded table (no formula):** เดิมเป็น rule "default #FFFFFF + neon tone0/tone1 exception" — ตอนนี้เป็นตารางตายตัวต่อ mood ต่อ tone:
+    - smooth: `#FFFFFF #363636 #363636 #363636`
+    - neon:   `#363636 #363636 #FFFFFF #363636`
+    - earth:  `#FFFFFF #363636 #363636 #363636`
+    - ocean:  `#FFFFFF #363636 #363636 #FFFFFF`
+  - **SET1 OnAccent:** `Set1Palette` เพิ่ม property `OnAccent` = `#FFFFFF` คงที่ทั้ง light/dark — exposed via `GetSet1Palette(isDark)`
+  - **GetPalette signature unchanged:** `Palette GetPalette(string mood, int toneIndex, bool isDark)` — OnAccent ดึงจากตาราง hard-coded ผ่าน `GetOnAccent()` (clamp 0..3, fallback = smooth ตามกฎ 06)
+  - All other values untouched (tones, Base, LightBg, DarkBg, SET1/SET2 surfaces, Mix derives)
+- **Not touched (as instructed):** XAML, other .cs files, UI wiring, version logic beyond bump
+- **Verify:** CLI harness (csc + reference built exe) — **52/52 PASS**: neon tone3 ×2, OnAccent table ×32 (light+dark), SET1 OnAccent ×2, regression tones/Base/BgBar/BgLog/SET1/fallback ×16
+- **Files:** `src/1MoreClick.App/Theme/ThemeLibrary.cs`, `version.json` (b48 ×3), `scripts/_tmp/T3a2_harness.cs` + runner. Backup: `backups/v20260903_1907/`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T3a b47: theme tokens v2 — surface tokens + OnAccent, data only) - 2026-09-03 (BUILD OK, 0 err)
 
 - **ThemeLibrary.cs — tokens v2 (DATA ONLY, no UI/XAML touched):**

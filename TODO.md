@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
 > Last Updated: 2026-09-03
+- [x] **T3a2: ThemeLibrary data fix (DATA ONLY, no UI)** — v1.6.7 b48 (BUILD OK, 0 err)
+  - [x] neon tone3 `#FF8C00` → `#FF6D00` (vivid orange)
+  - [x] OnAccent REPLACE เป็นตาราง hard-coded (no formula): smooth `FFFFFF/363636/363636/363636`, neon `363636/363636/FFFFFF/363636`, earth `FFFFFF/363636/363636/363636`, ocean `FFFFFF/363636/363636/FFFFFF`
+  - [x] SET1 OnAccent = `#FFFFFF` ×4 exposed via `GetSet1Palette(isDark)` (property เพิ่มใน Set1Palette)
+  - [x] CLI harness verify 52/52 PASS (scripts/_tmp/T3a2_harness.cs); XAML + other .cs + UI wiring untouched
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b48 ×3
 - [x] **T3a: ThemeLibrary tokens v2 (DATA ONLY, no UI)** — v1.6.7 b47 (BUILD OK, 0 err)
   - [x] neon tone3 `#9D00FF` → `#FF8C00`
   - [x] OnAccent per tone: default `#FFFFFF`; neon tone0 + tone1 → `#363636` (`Palette.OnAccent`)
