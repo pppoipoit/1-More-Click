@@ -70,7 +70,8 @@ namespace OneMoreClick.Theme
 
         // --- ON ACCENT — T3a2 HARD-CODED TABLE (no formula — ห้ามคำนวณเอง) ---
         // สีตัวหนังสือ/ไอคอนที่วางบนพื้นสี accent — ต่อ mood ต่อ tone (index 0..3)
-        private static readonly string[] SmoothOnAccent = { "#FFFFFF", "#363636", "#363636", "#363636" };
+        private static readonly string[] SmoothOnAccent =
+            { "#0F766E", "#9F1239", "#5B21B6", "#78350F" };
         private static readonly string[] NeonOnAccent   = { "#363636", "#363636", "#FFFFFF", "#363636" };
         private static readonly string[] EarthOnAccent  = { "#FFFFFF", "#363636", "#363636", "#363636" };
         private static readonly string[] OceanOnAccent  = { "#FFFFFF", "#363636", "#363636", "#FFFFFF" };
@@ -300,7 +301,7 @@ namespace OneMoreClick.Theme
 
         /// <summary>
         /// T3a2 — สี OnAccent ต่อ tone จากตาราง hard-coded (no formula)
-        /// smooth: #FFFFFF #363636 #363636 #363636
+        /// smooth: #0F766E #9F1239 #5B21B6 #78350F
         /// neon:   #363636 #363636 #FFFFFF #363636
         /// earth:  #FFFFFF #363636 #363636 #363636
         /// ocean:  #FFFFFF #363636 #363636 #FFFFFF
