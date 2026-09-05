@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (b51: swap smooth mood icon to vivid artwork — assets only) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Asset-only swap ของ "smooth" mood icon เป็น artwork ใหม่ที่ owner ส่งมอบ (`assets/icon/smooth 2.png`):** overwrite-copy byte-identical ลง 3 ไฟล์:
+  - `assets/icon/smooth.png`
+  - `assets/logo/smooth.png`
+  - `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (embedded WPF Resource — จัดการผ่าน csproj `<Resource>` เดิม ไม่แก้ csproj)
+  - SHA256 ทั้ง 4 ไฟล์ (รวม owner file) ตรงกัน: `C2C8AB14A4955B33DAB629E37740B7A44C3242FB9DE37C98E04011E865A3F956` (240,736 bytes)
+- **ห้ามพลาดตาม spec:** `assets/icon/smooth 2.png` (owner file) คงอยู่ไม่ลบ; ไม่แตะ XAML, .cs, ThemeLibrary, theme logic, ไฟล์ asset อื่นทั้งหมด
+- **Files:** smooth.png ×3, `version.json` (b51 ×3), `build_log.txt` (scripts/_tmp). Backup: `backups/v20260905_1830/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; deploy `Portable/` + `OUTPUT_READY/Portable/` (exe SHA256 `F2EF44B4...` ตรงกันทั้งคู่)
+- [ ] Owner: runtime verify via Portable/1MoreClick.exe (mood "smooth" icon หน้า UI ต้องเป็น artwork ใหม่)
+
+
 ### [1.6.7] (T3c b50: app-wide theme token wiring — XAML only) - 2026-09-03 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **XAML-only wiring ของ SET1/SET2 palette keys ที่ StartupTab.xaml.cs เขียนแบบ dynamic — ไม่แก้ .cs เลย:**

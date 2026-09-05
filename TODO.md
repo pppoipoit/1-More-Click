@@ -1,6 +1,12 @@
 TODO — 1MoreClick
 
-> Last Updated: 2026-09-03
+> Last Updated: 2026-09-05
+- [x] **b51: swap smooth mood icon to vivid artwork (assets only)** — v1.6.7 b51 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Overwrite-copy `assets/icon/smooth 2.png` → `assets/icon/smooth.png` + `assets/logo/smooth.png` + `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (byte-identical, SHA256 `C2C8AB14...` ตรงกันทั้ง 4)
+  - [x] Owner file `assets/icon/smooth 2.png` คงอยู่; ไม่แตะ XAML / .cs / ThemeLibrary / theme logic / asset อื่น
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b51 ×3
+  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (mood "smooth" icon = artwork ใหม่)
+
 - [x] **T3c: app-wide theme token wiring (XAML only)** — v1.6.7 b50 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] STEP 1: Styles.xaml SET1 light fallback `BgMainBrush #E9ECF0` / `BgBarBrush #F5F7F9` / `BgLogBrush #F8FAFB`
   - [x] STEP 2: tab bar + panels/cards → `DynamicResource BgBarBrush` (MainWindow, 4 tabs' sidebars/panels, queue item card, BUILD_STATUS chip, NeoCard + ItemRow styles)
