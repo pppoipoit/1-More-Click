@@ -1,5 +1,20 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3d b54: popup theming + OK highlight) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Dialogs/popups ทุกตัวในแอป (code-only, อยู่ใน `Views/BackgroundCfgTab.xaml.cs`) ผูก theme tokens ครบ:**
+  - **Dialog background:** chrome Border เดิม `BgSurfaceBrush` → **`BgMainBrush`** — พื้น dialog ตอบสนอง light/dark/set2 จริง
+  - **Title bar + content panel:** `titleBar` Grid (เคยไม่มีพื้น) + `Body` StackPanel → **`BgBarBrush`**
+  - **Message body:** `MakeMessage()` TextBlock เพิ่ม **`Background = BgLogBrush`** (Foreground = `TextPrimaryBrush` มีอยู่เดิม) — แถบข้อความเข้ากับ theme ทั้ง light/dark
+  - **OK/confirm (primary) ALWAYS highlighted:** `MakeDialogButton(label, bool isPrimary)` ใหม่ — primary = `Background/BorderBrush = AccentBrush` + `Foreground = OnAccentBrush` (TryFindResource fallback White); secondary/cancel = plain (`BgBarBrush` + `TextPrimaryBrush` + `BorderBrush`) — subordinate ชัดเจน
+  - **Primary wiring ทั้งหมด:** `ModernMessageDialog` ปุ่มแรก (ตกลง/ยืนยัน) → primary; `CloseGuardDialog` Apply-now → primary (Discard/Cancel plain); `TamperBlockDialog` + `TamperEnableDialog` ปุ่มเปิด Windows Security → primary (Later plain)
+  - ผู้รับผลทั้งหมด: ModernPopup.Info/Error/Confirm (ทุก confirm dialog ในแอป), crash dialog (App.xaml.cs ใช้ ModernPopup.Error), TP popups, CloseGuard — ไม่มี MessageBox.Show เหลือตาม policy เดิม
+- **ไม่แตะ (ตาม spec):** ข้อความ dialog, outcomes, tab wiring, ThemeLibrary, ThemeManager, theme XAML, banner, fonts, layout, DeferredQueue/apply logic
+- **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM preserved FF FE), `version.json` (b54 ×3). Backup: `backups/v20260905_1942/` + `backups/BackgroundCfgTab_xaml_cs_t3d_20260905_1942.bak`.
+- **Build:** force-clean obj/bin, Release via dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+- [ ] Owner: runtime verify — เปิด popup (TP popup / confirm) ใน light + dark + set2: OK มีสี accent + foreground ชัด, Cancel เรียบ/รอง, พื้น dialog ตรงธีม
+
+
 ### [1.6.7] (T3b2 b53: tone click clears row-2 accent highlight — logic only) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **StartupTab.xaml.cs — LOGIC ONLY ตาม task T3b2:**

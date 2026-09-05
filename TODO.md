@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T3d: popup theming + OK highlight** — v1.6.7 b54 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Dialog background `BgSurfaceBrush` → `BgMainBrush`; title bar + content panel (Body) → `BgBarBrush`; message body → `BgLogBrush` + `TextPrimaryBrush` (MakeMessage)
+  - [x] `MakeDialogButton(label, isPrimary)`: primary = `AccentBrush` bg/border + `OnAccentBrush` fg (ALWAYS highlighted); secondary/cancel = plain `BgBarBrush` + `TextPrimaryBrush`
+  - [x] Primary wiring: ModernMessageDialog ปุ่มแรก / CloseGuardDialog Apply-now / TamperBlockDialog + TamperEnableDialog ปุ่มเปิด Windows Security — ทั้งหมด primary=true; Later/Discard/Cancel plain
+  - [x] ครอบคลุมทุก popup ในแอป (ModernPopup.Info/Error/Confirm, crash dialog, TP popups, CloseGuard) — ไม่แตะข้อความ/ตรรกะ/ThemeLibrary/layout
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b54 ×3; UTF-16 LE BOM preserved
+  - [ ] Owner: runtime verify ทั้ง light + dark + set2 (OK = accent + contrast ชัด, Cancel เรียบ, พื้น dialog ตรงธีม)
+
+
 - [x] **T3b2: tone click clears row-2 accent highlight (LOGIC ONLY)** — v1.6.7 b53 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] `ToneSwatch_Click` (set1/set2 ทั้งคู่ — handler เดียว): หลัง `ApplySet2Palette()` + `RefreshToneSwatches()` → `ClearAccentHighlight()` deselect ทั้ง 4 accent swatches row-2
   - [x] เพิ่ม `CollectAccentSwatches()` — หา 4 ปุ่ม accent จาก visual tree (XAML row-2 anonymous buttons, Tag Teal/Blue/Red/Purple) + จำ base fill จาก XAML
