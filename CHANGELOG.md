@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3b2 b53: tone click clears row-2 accent highlight — logic only) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **StartupTab.xaml.cs — LOGIC ONLY ตาม task T3b2:**
+  - `ToneSwatch_Click` (tone-click handler — ครอบคลุมทั้ง set1/set2 เพราะเป็น handler เดียว): หลัง `ApplySet2Palette()` + `RefreshToneSwatches()` → เรียก `ClearAccentHighlight()` เคลียร์ไฮไลต์ row-2 (accent) — deselect ทั้ง 4 accent swatches
+  - เพิ่ม `CollectAccentSwatches()` — XAML row-2 เป็น anonymous buttons จึงหาผ่าน visual tree (UniformGrid ก่อนหน้า mood grid, filter ด้วย Tag Teal/Blue/Red/Purple) และจำ base fill เดิมจาก XAML ไว้
+  - เพิ่ม `ClearAccentHighlight()` — ทั้ง 4 swatch = unselected look: คืน base fill ปกติ (ไม่มี accent fill เพิ่ม), `BorderBrush = Transparent`, `BorderThickness = 0`, `Opacity = 1.0` — เทียบเท่า `ClearThemeButtonHighlight()` ที่ mood click ใช้เคลียร์ row-1
+- **ไม่แตะ (ตาม spec):** ThemeLibrary, tabs อื่น, popups, banner, Mood_Click (เคลียร์ row-1 อยู่แล้ว), StartupTab.xaml
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b53 ×3). Backup: `backups/v20260905_1901/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, Release ผ่าน dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+- [ ] Owner: runtime verify via Portable/1MoreClick.exe (กด tone swatch → วง accent row-2 ต้องไม่ค้างสถานะ selected)
+
+
+
 ### [1.6.7] (b51: swap smooth mood icon to vivid artwork — assets only) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Asset-only swap ของ "smooth" mood icon เป็น artwork ใหม่ที่ owner ส่งมอบ (`assets/icon/smooth 2.png`):** overwrite-copy byte-identical ลง 3 ไฟล์:

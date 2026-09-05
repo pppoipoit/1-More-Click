@@ -1,5 +1,8 @@
+using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 using OneMoreClick.Core;
@@ -21,6 +24,10 @@ namespace OneMoreClick.Views
         private bool _toneSelected = false;             // false = ยังไม่มี tone ถูกเลือก (swatch ทุกวง opacity 0.7)
         private string _activeAccentHex = "#FF0D9488";  // first accent (green) — swatch แรกของ row 2
 
+        // ── T3b2 — row-2 accent swatches (XAML เป็น anonymous buttons หาผ่าน visual tree) ──
+        private Button[] _accentSwatches = Array.Empty<Button>();
+        private Brush[] _accentSwatchBaseFills = Array.Empty<Brush>();
+
         public StartupTab(MainWindow main)
         {
             _main = main;
@@ -37,6 +44,9 @@ namespace OneMoreClick.Views
             // T3b behavior 1 — mood buttons + tone swatches ทุกตัว Opacity=0.7
             RefreshToneSwatches();
             UpdateMoodButtonStates();
+
+            // T3b2 — เก็บ reference ของ row-2 accent swatches ทั้ง 4 (Tag: Teal/Blue/Red/Purple)
+            CollectAccentSwatches();
         }
 
         /// <summary>อ่าน Registry เพื่อดูว่า Windows กำลังใช้ธีมอะไร</summary>
@@ -194,6 +204,65 @@ namespace OneMoreClick.Views
 
                 ApplySet2Palette();    // apply ทันที — Accent/OnAccent/BgMain/BgBar/BgLog/TextPrimary
                 RefreshToneSwatches(); // selected tone 1.0 / อื่น 0.7 — mood คง 1.0
+
+                // T3b2 — tone click (set1/set2 ทั้งคู่ — handler เดียวกัน) เคลียร์ไฮไลต์ row-2 accent
+                ClearAccentHighlight();
+            }
+        }
+
+        // ── T3b2 — row-2 accent swatch deselect helpers ──────────────────────
+
+        /// <summary>
+        /// T3b2 — หา accent swatches ทั้ง 4 จาก visual tree (XAML row-2 เป็น anonymous buttons)
+        /// mood grid (parent ของ MoodSmoothBtn) อยู่ใน StackPanel เดียวกับ accent grid (UniformGrid
+        /// ก่อนหน้า) — filter ด้วย Tag "Teal"/"Blue"/"Red"/"Purple" และจำ base fill เดิมไว้
+        /// </summary>
+        private void CollectAccentSwatches()
+        {
+            if (MoodSmoothBtn?.Parent is UniformGrid moodGrid && moodGrid.Parent is Panel panel)
+            {
+                int idx = panel.Children.IndexOf(moodGrid);
+                for (int i = idx - 1; i >= 0; i--)
+                {
+                    if (panel.Children[i] is UniformGrid grid)
+                    {
+                        var swatches = new List<Button>();
+                        var fills    = new List<Brush>();
+                        foreach (var child in grid.Children)
+                        {
+                            if (child is Button b && b.Tag is string t &&
+                                (t == "Teal" || t == "Blue" || t == "Red" || t == "Purple"))
+                            {
+                                swatches.Add(b);
+                                fills.Add(b.Background); // base fill จาก XAML (สีวงกลมปกติ)
+                            }
+                        }
+                        _accentSwatches       = swatches.ToArray();
+                        _accentSwatchBaseFills = fills.ToArray();
+                        return;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// T3b2 — เคลียร์ไฮไลต์ row-2 (accent): ทั้ง 4 swatch = look ไม่ถูกเลือก
+        /// (คืน base fill ปกติ, ไม่มี highlight border, opacity 1.0)
+        /// — เทียบเท่ากับ ClearThemeButtonHighlight() ที่ mood click ใช้เคลียร์ row-1
+        /// </summary>
+        private void ClearAccentHighlight()
+        {
+            if (_accentSwatches.Length != 4) CollectAccentSwatches();
+
+            for (int i = 0; i < _accentSwatches.Length; i++)
+            {
+                var b = _accentSwatches[i];
+                if (b == null) continue;
+
+                b.Background      = _accentSwatchBaseFills[i]; // สีวงกลมปกติ — ไม่มี accent fill เพิ่ม
+                b.BorderBrush     = Brushes.Transparent;       // ไม่มี highlight border
+                b.BorderThickness = new Thickness(0);
+                b.Opacity         = 1.0;                       // unselected = opacity เต็มแบบปกติ
             }
         }
 

@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T3b2: tone click clears row-2 accent highlight (LOGIC ONLY)** — v1.6.7 b53 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] `ToneSwatch_Click` (set1/set2 ทั้งคู่ — handler เดียว): หลัง `ApplySet2Palette()` + `RefreshToneSwatches()` → `ClearAccentHighlight()` deselect ทั้ง 4 accent swatches row-2
+  - [x] เพิ่ม `CollectAccentSwatches()` — หา 4 ปุ่ม accent จาก visual tree (XAML row-2 anonymous buttons, Tag Teal/Blue/Red/Purple) + จำ base fill จาก XAML
+  - [x] เพิ่ม `ClearAccentHighlight()` — unselected look: base fill ปกติ + BorderBrush Transparent + BorderThickness 0 + Opacity 1.0 (เทียบเท่า ClearThemeButtonHighlight ของ row-1)
+  - [x] ไม่แตะ: ThemeLibrary, StartupTab.xaml, tabs อื่น, popups, banner, Mood_Click
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b53 ×3
+  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (กด tone swatch → วง accent row-2 ไม่ค้าง selected)
+
+
 > Last Updated: 2026-09-05
 - [x] **b51: swap smooth mood icon to vivid artwork (assets only)** — v1.6.7 b51 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Overwrite-copy `assets/icon/smooth 2.png` → `assets/icon/smooth.png` + `assets/logo/smooth.png` + `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (byte-identical, SHA256 `C2C8AB14...` ตรงกันทั้ง 4)
