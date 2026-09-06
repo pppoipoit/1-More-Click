@@ -1,5 +1,16 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5f b62: compact Mood&Tone card + panel spacing) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Collapsed card shorter (T5f):** `MoodToneCard` Padding `16,12,16,12` → **16,8,16,8**; artwork bottom gap 20 → **16** → collapsed card height **100 → 88** (8 pad + 56 art + 16 gap + 8 pad) — artwork 56 + arrow ยัง fit (เหลือ gap เล็กเหนือ arrow).
+- **Expanded panel compact (T5f):** `MoodTonePanel` Padding `24` → **24,16,24,12** (top 16 / bottom 12, ข้างคง 24); row margins ระหว่าง rows 1-4 ทั้ง 4 แถว `0,0,0,16` → **`0,0,0,8`** (theme buttons / accent swatches / mood / tone) — panel Height=Auto ยังโชว์ครบ 4 แถว ไม่มี clipping; fallback Margin `0,100` → `0,88`.
+- **KEEP (ตาม spec):** single-box look (CornerRadius swap 16,16,0,0 / 0,0,16,16 + Margin top = ActualHeight), arrow-only toggle (MoodToneArrowBtn), zero layout shift (START ไม่ขยับ — fixed-324 container), arrow rotation 180°, selection logic, opacity 0.2, bk/wh artwork live switch (`UpdateMoodToneArt` untouched), ThemeLibrary, other tabs, dialogs, banner, colors, logic.
+- **ไม่แตะ (ตาม spec):** `StartupTab.xaml.cs` (toggle ใช้ `MoodToneCard.ActualHeight` live อยู่แล้ว), ThemeLibrary, tabs อื่น, dialogs, banner, colors, logic.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b62 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260906_1943/src_snapshot.zip`.
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify pending: collapsed card สูง 88, expand แล้ว panel compact + rows 1-4 ครบไม่ถูกตัด, single-box ต่อเนื่อง, START ไม่ขยับ, arrow rotate ปกติ.
+
+
 ### [1.6.7] (T5e b61: Mood&Tone single-box pulldown polish) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Card shorter (T5e):** `MoodToneCard` Padding 24 → **16,12,16,12**; artwork bottom gap 16 → **20** (`MoodToneArt` ยกขึ้นใกล้ arrow) → collapsed card height **120 → 100** (12 pad + 56 art + 20 gap + 12 pad) — artwork 56 + arrow ยัง fit พอดี.

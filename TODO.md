@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T5f: compact Mood&Tone card + panel spacing** — v1.6.7 b62 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] CARD SHORTER: collapsed 100 → **88** (Padding 16,12,16,12 → **16,8,16,8**; artwork bottom gap 20 → 16 — artwork 56 + arrow ยัง fit, gap เล็กเหนือ arrow คงเหลือ)
+  - [x] PANEL COMPACT: `MoodTonePanel` Padding 24 → **24,16,24,12**; row margins rows 1-4 ทั้ง 4 แถว 16 → **8** — Height=Auto ครบ 4 แถว ไม่มี clipping; fallback margin 0,100 → 0,88
+  - [x] KEEP: single-box look (CornerRadius mechanism), arrow-only toggle, zero layout shift (START ไม่ขยับ), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch, live margin (ActualHeight)
+  - [x] ไม่แตะ: StartupTab.xaml.cs, ThemeLibrary, other tabs, dialogs, banner, colors, logic
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b62 ×3
+  - [ ] Owner: runtime verify — collapsed สูง 88; expand panel compact + rows ครบ; single-box ต่อเนื่อง; START ไม่ขยับ
+
+
 - [x] **T5e: Mood&Tone single-box pulldown polish** — v1.6.7 b61 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ARTWORK UP: `MoodToneArt` bottom gap 16 → 20 (ยกขึ้นใกล้ arrow)
   - [x] CARD SHORTER: collapsed 120 → **100** (Padding 24 → 16,12,16,12)
