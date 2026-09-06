@@ -1,5 +1,15 @@
 TODO — 1MoreClick
 
+- [x] **T5d: in-window overlay + color match + artwork size** — v1.6.7 b60 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] WPF `<Popup>` REMOVED → rows 1-4 moved verbatim into `Border MoodTonePanel` = child of fixed-324 Grid, VerticalAlignment=Top, Panel.ZIndex=10, Visibility=Collapsed
+  - [x] Panel attached to the window (drag while expanded → follows); Margin top = MoodToneCard.ActualHeight → exactly below card, no sideways/downward offset
+  - [x] ClipToBounds=False explicit on all ancestors (root Grid / right StackPanel / 324 Grid); 324 Grid ZIndex=10 → overlay draws above START
+  - [x] Same background: panel now `Style={StaticResource NeoCard}` = identical brush token + border/shadow as collapsed card (was own BgMainBrush — color jump fixed)
+  - [x] Artwork Height 44 → 56, shifted UP (VerticalAlignment=Top, Margin 0,0,0,16) — clears bottom-center arrow
+  - [x] KEEP: zero layout shift (START never moves), arrow rotation, selection logic, opacity 0.2, bk/wh live switch
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B, SHA 8F6618294D2D79C5); version.json b60 ×3
+  - [ ] Owner: runtime verify — drag window while expanded → panel follows; expand → same color as card; artwork bigger + clear of arrow
+
 - [x] **T5c: Mood & Tone header as owner artwork** — v1.6.7 b59 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] 3 TextBlocks (Mood/&/Tone) DELETED → `<Image x:Name="MoodToneArt" Height="44" Stretch="Uniform" centered>`
   - [x] Owner PNGs `Mood_Tone_bk.png`/`Mood_Tone_wh.png` copied assets/icon/ → Resources/ + `<Resource>` in csproj

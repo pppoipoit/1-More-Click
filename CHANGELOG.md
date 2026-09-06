@@ -1,5 +1,19 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5d b60: in-window theme panel overlay + color match + artwork size) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **In-window overlay (T5d):**
+  - WPF `<Popup x:Name="MoodTonePopup">` REMOVED — rows 1-4 (theme buttons / accent swatches / mood / tone) moved verbatim into `<Border x:Name="MoodTonePanel">` = child of the fixed-324 Grid, `VerticalAlignment="Top"`, `Panel.ZIndex="10"`, `Visibility="Collapsed"`.
+  - Panel is ATTACHED TO THE WINDOW — drag window while expanded → panel follows (no more detached Popup layer).
+  - Position: Margin top = `MoodToneCard.ActualHeight` (set live in `MoodToneHeaderBtn_Click`) → panel sits EXACTLY below the collapsed card, no sideways/downward offset. XAML fallback Margin="0,120,0,0" (= 24 pad + 56 art + 16 gap + 24 pad).
+  - `ClipToBounds="False"` explicit on root Grid / right StackPanel / fixed-324 Grid / panel; `Panel.ZIndex="10"` also on the 324 Grid so the overlay draws above the START button sibling.
+- **Same background (no color jump):** expanded panel previously used its own `BgMainBrush` background + separate border/shadow — now uses `Style="{StaticResource NeoCard}"` = IDENTICAL brush token (BgBarBrush) + border/shadow style as the collapsed card.
+- **Artwork:** `MoodToneArt` Height 44 → **56**; `VerticalAlignment="Top"` + `Margin="0,0,0,16"` — shifted UP, clears the bottom-center triangle arrow (arrow top at y59 vs art bottom y56). Collapsed card height 92 → 120.
+- **KEEP (ตาม spec):** zero layout shift (START never moves — fixed-324 container untouched), arrow rotation 180°, selection logic, opacity 0.2, bk/wh artwork live switch (`UpdateMoodToneArt` untouched), ThemeLibrary, other tabs, dialogs, banner.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (Popup → in-window panel, artwork 56), `src/1MoreClick.App/Views/StartupTab.xaml.cs` (toggle Popup.IsOpen → Panel Visibility + margin), `version.json` (b60 ×3). Backup: `backups/v20260906_1854/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; deployed `Portable/` + `OUTPUT_READY/Portable/` (identical 989,696-byte exes, SHA 8F6618294D2D79C5).
+- Owner runtime verify pending: drag window while expanded → panel follows; expand → same color as card; artwork bigger and clear of arrow; START never moves.
+
 ### [1.6.7] (T5c b59: Mood & Tone header as owner artwork) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Mood & Tone header artwork (T5c):**
