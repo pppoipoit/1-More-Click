@@ -18,6 +18,15 @@ TODO — 1MoreClick
   - [ ] Owner: runtime verify via Portable/1MoreClick.exe (กด tone swatch → วง accent row-2 ไม่ค้าง selected)
 
 
+- [x] **T3b3: fade 80% + tone clears set1 + on-accent wiring** — v1.6.7 b55 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] PART 1 logic: non-selected opacity 0.7→0.8 (mood+tone; set1→both rows 0.8); tone click clears row-1 (no re-highlight) + selected tone 1.0/อื่น 0.8; mood click clear row-1 + selected 1.0; row1/row2 click (set1) → mood+tone 0.8; selected button Foreground=OnAccentBrush
+  - [x] PART 2 XAML: AccentBtn + PillBtn IsChecked → OnAccentBrush; START button + LightThemeBtn → OnAccentBrush; mood×4+tone×4 Opacity 0.7→0.8; Utilities/Locations icon tiles + selected row text + SideIcon → OnAccentBrush (DataTrigger IsSelected)
+  - [x] MainWindow.xaml.cs: UpdateTitleBarChrome() ผ่าน DWM (caption/border/text) ตาม AccentBrush/OnAccentBrush live; เรียกตอนโหลด + ทุก palette change
+  - [x] ไม่แตะ: popup buttons, row-2 swatches, theme panel internals, log box, ThemeLibrary, banner fonts, SelectionTextBrush
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b55 ×3; UTF-16 LE BOM preserved
+  - [x] Smoke launch OK (pid=2004 title=[1 More Click v1.6.7 (b55)])
+  - [ ] Owner: runtime verify live title strip + frame ตาม accent (smooth+yellow→yellow+brown text; neon green→green+dark text); opacity 0.8/1.0 ตาม spec
+
 > Last Updated: 2026-09-05
 - [x] **b51: swap smooth mood icon to vivid artwork (assets only)** — v1.6.7 b51 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Overwrite-copy `assets/icon/smooth 2.png` → `assets/icon/smooth.png` + `assets/logo/smooth.png` + `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (byte-identical, SHA256 `C2C8AB14...` ตรงกันทั้ง 4)

@@ -59,7 +59,7 @@
                     <!-- Light / Dark / System Theme Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
-                                Background="{DynamicResource AccentBrush}" Foreground="White"
+                                Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -185,7 +185,7 @@
                     <!-- ═══ Mood selector (T2-redo — row  ️3: ภาพปุ่ม 48px) ═══ -->
                     <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="Transparent">
@@ -195,7 +195,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="MoodNeonBtn" Width="48" Height="48" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="neon" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="neon" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="Transparent">
@@ -205,7 +205,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="MoodEarthBtn" Width="48" Height="48" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="earth" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="earth" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="Transparent">
@@ -215,7 +215,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="MoodOceanBtn" Width="48" Height="48"
-                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="ocean" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="ocean" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="Transparent">
@@ -229,7 +229,7 @@
                     <!-- ═══ Tone selector (T3b — row 4: วงกลม 32px ผ่าครึ่งทแยง "/" Base(บนซ้าย)→tone(ล่างขวา); SelRing ถูกลบ; opacity rule non-selected 0.7 / selected 1.0) ═══ -->
                     <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="ToneSwatch0" Width="32" Height="32" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid>
@@ -239,7 +239,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="ToneSwatch1" Width="32" Height="32" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="1" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="1" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid>
@@ -249,7 +249,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="ToneSwatch2" Width="32" Height="32" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="2" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="2" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid>
@@ -259,7 +259,7 @@
                             </Button.Template>
                         </Button>
                         <Button x:Name="ToneSwatch3" Width="32" Height="32" Margin="0"
-                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="3" Opacity="0.7">
+                                BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="3" Opacity="0.8">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid>
@@ -285,8 +285,8 @@
                                                   Color="#30000000" Opacity="0.9"/>
                             </Border.Effect>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="⏻" FontSize="40" Foreground="White" HorizontalAlignment="Center"/>
-                                <TextBlock Text="START" FontSize="14" FontWeight="Bold" Foreground="White"
+                                <TextBlock Text="⏻" FontSize="40" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="START" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}"
                                            Margin="0,12,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Border>

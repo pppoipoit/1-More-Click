@@ -101,6 +101,11 @@ namespace OneMoreClick.Views
                 _activeSet = 1;
                 ApplySet1Palette();
 
+                // T3b3 — row1/row2 click (set1): mood + tone rows กลับ 0.8 ทั้งแถว
+                _toneSelected = false;
+                UpdateMoodButtonStates();
+                RefreshToneSwatches();
+
                 UpdateThemeButtonStates();
             }
         }
@@ -109,6 +114,8 @@ namespace OneMoreClick.Views
         {
             var accentBrush = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
             var textBrush   = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"];
+            // T3b3 — selected (on accent) ต้องใช้ OnAccentBrush ไม่ใช่ hard-coded White
+            var onAccent    = (Brush)Application.Current.Resources["OnAccentBrush"];
 
             // Reset all buttons to unselected style (T2-redo: ไม่มีพื้นหลัง + icon TextPrimary)
             LightThemeBtn.Background   = Brushes.Transparent;
@@ -118,21 +125,21 @@ namespace OneMoreClick.Views
             SystemThemeBtn.Background  = Brushes.Transparent;
             SystemThemeBtn.Foreground  = textBrush;
 
-            // Highlight selected button with accent fill + white text
+            // Highlight selected button with accent fill + on-accent text/icon
             if (_currentThemeMode == "Light")
             {
                 LightThemeBtn.Background = accentBrush;
-                LightThemeBtn.Foreground = Brushes.White;
+                LightThemeBtn.Foreground = onAccent;
             }
             else if (_currentThemeMode == "Dark")
             {
                 DarkThemeBtn.Background = accentBrush;
-                DarkThemeBtn.Foreground = Brushes.White;
+                DarkThemeBtn.Foreground = onAccent;
             }
             else if (_currentThemeMode == "System")
             {
                 SystemThemeBtn.Background = accentBrush;
-                SystemThemeBtn.Foreground = Brushes.White;
+                SystemThemeBtn.Foreground = onAccent;
             }
         }
 
@@ -147,6 +154,11 @@ namespace OneMoreClick.Views
                     _activeAccentHex = scb.Color.ToString();
                 _activeSet = 1;
                 ApplySet1Palette();
+
+                // T3b3 — row1/row2 click (set1): mood + tone rows กลับ 0.8 ทั้งแถว
+                _toneSelected = false;
+                UpdateMoodButtonStates();
+                RefreshToneSwatches();
 
                 UpdateThemeButtonStates();
             }
@@ -171,14 +183,14 @@ namespace OneMoreClick.Views
             }
         }
 
-        /// <summary>T3b — mood opacity: set2 → selected 1.0 / set1 → ทุกปุ่ม 0.7 (non-selected เสมอ 0.7)</summary>
+        /// <summary>T3b — mood opacity: set2 → selected 1.0 / set1 → ทุกปุ่ม 0.8 (T3b3: non-selected เสมอ 0.8)</summary>
         private void UpdateMoodButtonStates()
         {
-            double selectedOpacity = _activeSet == 2 ? 1.0 : 0.7;
-            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? selectedOpacity : 0.7;
-            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? selectedOpacity : 0.7;
-            MoodEarthBtn.Opacity  = _currentMood == "earth"   ? selectedOpacity : 0.7;
-            MoodOceanBtn.Opacity  = _currentMood == "ocean"   ? selectedOpacity : 0.7;
+            double selectedOpacity = _activeSet == 2 ? 1.0 : 0.8;
+            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? selectedOpacity : 0.8;
+            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? selectedOpacity : 0.8;
+            MoodEarthBtn.Opacity  = _currentMood == "earth"   ? selectedOpacity : 0.8;
+            MoodOceanBtn.Opacity  = _currentMood == "ocean"   ? selectedOpacity : 0.8;
         }
 
         /// <summary>T2-fix2 (FIX 8) — เคลียร์ไฮไลต์ row-1: ทั้ง 3 ไอคอนเป็น look ไม่ถูกเลือก (icon TextPrimary) โดยไม่แตะ AccentBrush</summary>
@@ -202,8 +214,9 @@ namespace OneMoreClick.Views
                 _currentToneIndex = idx;
                 _toneSelected = true;
 
-                ApplySet2Palette();    // apply ทันที — Accent/OnAccent/BgMain/BgBar/BgLog/TextPrimary
-                RefreshToneSwatches(); // selected tone 1.0 / อื่น 0.7 — mood คง 1.0
+                ApplySet2Palette();        // apply ทันที — Accent/OnAccent/BgMain/BgBar/BgLog/TextPrimary
+                ClearThemeButtonHighlight(); // T3b3 — tone click เคลียร์ไฮไลต์ row-1 (ไม่มี code path ใด re-highlight)
+                RefreshToneSwatches();     // selected tone 1.0 / อื่น 0.8 — mood คง 1.0
 
                 // T3b2 — tone click (set1/set2 ทั้งคู่ — handler เดียวกัน) เคลียร์ไฮไลต์ row-2 accent
                 ClearAccentHighlight();
@@ -288,6 +301,9 @@ namespace OneMoreClick.Views
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
             WriteBrush("AccentBrush", _activeAccentHex);
             WriteBrush("OnAccentBrush", "#FFFFFF");
+
+            // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
+            _main.UpdateTitleBarChrome();
         }
 
         /// <summary>
@@ -304,6 +320,9 @@ namespace OneMoreClick.Views
             WriteBrush("BgBarBrush", p.BgBar);
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
+
+            // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
+            _main.UpdateTitleBarChrome();
         }
 
         /// <summary>
@@ -337,8 +356,8 @@ namespace OneMoreClick.Views
                 grad.GradientStops.Add(new GradientStop(toneColor, 0.5));
                 swatches[i].Foreground = grad;
 
-                // T3b opacity rule — selected 1.0 / non-selected 0.7 (ไม่มี SelRing แล้ว)
-                swatches[i].Opacity = (_toneSelected && i == _currentToneIndex) ? 1.0 : 0.7;
+                // T3b opacity rule — selected 1.0 / non-selected 0.8 (T3b3; ไม่มี SelRing แล้ว)
+                swatches[i].Opacity = (_toneSelected && i == _currentToneIndex) ? 1.0 : 0.8;
             }
         }
     }

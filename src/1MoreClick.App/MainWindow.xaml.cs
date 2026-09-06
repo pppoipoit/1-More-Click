@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Newtonsoft.Json;
 using OneMoreClick.Core;
 using OneMoreClick.Views;
@@ -11,6 +13,47 @@ namespace OneMoreClick
 {
     public partial class MainWindow : Window
     {
+        // ── T3b3 — OS title strip + window frame follow AccentBrush (live, no restart) ──
+        // DWM attribute indexes (Windows 10 2004+ / Windows 11): caption=35, border=34, caption text=36
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        private const int DWMWA_BORDER_COLOR  = 34;
+        private const int DWMWA_CAPTION_COLOR = 35;
+        private const int DWMWA_TEXT_COLOR    = 36;
+
+        /// <summary>
+        /// T3b3 — ทาสี title strip (แถบบนสุด: icon + "1 More Click v1.6.7 (bXX)" + min/max/close)
+        /// และกรอบนอกหน้าต่างตาม AccentBrush / OnAccentBrush ปัจจุบัน
+        /// เรียกซ้ำทุกครั้งที่ palette เปลี่ยน (StartupTab.ApplySet1Palette / ApplySet2Palette)
+        /// เพื่อให้ตอบสนอง live เหมือน DynamicResource — บน OS รุ่นเก่าที่ไม่รองรับ = no-op อย่างปลอดภัย
+        /// </summary>
+        public void UpdateTitleBarChrome()
+        {
+            try
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return;
+
+                var accent   = Application.Current.TryFindResource("AccentBrush")   as SolidColorBrush;
+                var onAccent = Application.Current.TryFindResource("OnAccentBrush") as SolidColorBrush;
+
+                if (accent != null)
+                {
+                    int captionColor = ToColorRef(accent.Color);
+                    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref captionColor, sizeof(int));
+                    DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR,  ref captionColor, sizeof(int));
+                }
+                if (onAccent != null)
+                {
+                    int textColor = ToColorRef(onAccent.Color);
+                    DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref textColor, sizeof(int));
+                }
+            }
+            catch { /* DWM ไม่รองรับ (เช่น Windows 10 เก่า) — ปล่อย chrome เดิม */ }
+        }
+
+        private static int ToColorRef(Color c) => c.R | (c.G << 8) | (c.B << 16);
         // lazy-load tab UserControls (สร้างครั้งเดียว ไม่ recreate)
         private StartupTab    _tabStart;
         private UtilitiesTab  _tabUtil;
@@ -27,7 +70,10 @@ namespace OneMoreClick
             // Load build info and update window title
             LoadBuildInfo();
             
-            ShowTab(0);   // เริ่มที่ Startup
+            ShowTab(0);   // เริ่มที่ Startup (StartupTab ctor เขียน palette แล้ว)
+
+            // T3b3 — title strip + window frame = AccentBrush/OnAccentBrush ตั้งแต่โหลด
+            UpdateTitleBarChrome();
 
             // UX-1: guard unapplied pending changes on window close
             Closing += MainWindow_Closing;

@@ -1,6 +1,23 @@
 # CHANGELOG — 1MoreClick
 
-### [1.6.7] (T3d b54: popup theming + OK highlight) - 2026-09-05 (BUILD OK, 0 err / 4 pre-existing warn)
+### [1.6.7] (T3b3 b55: fade 80% + tone clears set1 + on-accent wiring) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **PART 1 — StartupTab.xaml.cs (logic):**
+  - Non-selected opacity 0.7 → **0.8** (mood + tone rows; set1 active → both rows 0.8). Selected = 1.0.
+  - **TONE CLICK:** after `ApplySet2Palette()` → `ClearThemeButtonHighlight()` (เคลียร์ row-1, ไม่มี code path ใด re-highlight) → `RefreshToneSwatches()` (selected tone 1.0 / อื่น 0.8) → `ClearAccentHighlight()`.
+  - **MOOD CLICK:** clear row-1; selected mood 1.0 / อื่น 0.8; tones ทุกวง 0.8.
+  - **ROW1/ROW2 CLICK (set1):** `_toneSelected=false` + `UpdateMoodButtonStates()` + `RefreshToneSwatches()` → mood + tone rows กลับ 0.8 ทั้งแถว.
+  - `UpdateThemeButtonStates()`: selected button Foreground = `OnAccentBrush` (ไม่ใช่ hard-coded White).
+- **PART 2 — On-accent wiring (XAML app-wide):**
+  - `Styles.xaml` — `AccentBtn` Foreground White → `{DynamicResource OnAccentBrush}` (Run Services / OPEN LOCATION / APPLY ALL / START FOREGROUND RUN); `PillBtn` IsChecked trigger Foreground White → `{DynamicResource OnAccentBrush}` (selected tab text+icon).
+  - `StartupTab.xaml` — START button icon+text White → OnAccentBrush; LightThemeBtn Foreground White → OnAccentBrush; mood ×4 + tone ×4 initial Opacity 0.7 → 0.8.
+  - `UtilitiesTab.xaml` + `LocationsTab.xaml` — icon tile White → OnAccentBrush; selected row Name/Command(Path) text → OnAccentBrush ผ่าน DataTrigger `{Binding IsSelected}`; sidebar SideIcon White → OnAccentBrush.
+  - `MainWindow.xaml.cs` — เพิ่ม `UpdateTitleBarChrome()` ใช้ DwmSetWindowAttribute (DWMWA_CAPTION_COLOR=35 / BORDER=34 / TEXT=36) ทาสี title strip + window frame ตาม AccentBrush/OnAccentBrush แบบ live (no restart); เรียกตอนโหลด + ทุกครั้งที่ palette เปลี่ยน (ApplySet1Palette/ApplySet2Palette). บน OS ที่ไม่รองรับ = no-op ปลอดภัย.
+- **ไม่แตะ (ตาม spec):** popup buttons (T3d แล้ว), row-2 accent swatches, theme panel internals, log box, ThemeLibrary, banner fonts, SelectionTextBrush.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/UtilitiesTab.xaml`, `src/1MoreClick.App/Views/LocationsTab.xaml`, `src/1MoreClick.App/Resources/Styles.xaml` (UTF-16 LE BOM preserved), `src/1MoreClick.App/MainWindow.xaml.cs`, `version.json` (b55 ×3). Backup: `backups/v20260906_1303/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, Release ผ่าน dotnet SDK — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/` (975,360 bytes @ 2026-09-06 13:52).
+- **Runtime:** smoke launch OK — pid=2004 title=`[1 More Click v1.6.7 (b55)]` (elevated, ยังทำงานอยู่).
+- [ ] Owner: runtime verify via Portable/1MoreClick.exe — click smooth+yellow tone → title strip + frame เปลี่ยนเหลือทันที, title text น้ำตาล; click neon green → strip เขียว, text เทาเข้ม (live, no restart); mood/tone/row1/row2 opacity 0.8/1.0 ตาม spec.
 
 - **Dialogs/popups ทุกตัวในแอป (code-only, อยู่ใน `Views/BackgroundCfgTab.xaml.cs`) ผูก theme tokens ครบ:**
   - **Dialog background:** chrome Border เดิม `BgSurfaceBrush` → **`BgMainBrush`** — พื้น dialog ตอบสนอง light/dark/set2 จริง
