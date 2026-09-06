@@ -1,5 +1,16 @@
 TODO — 1MoreClick
 
+- [x] **T5e: Mood&Tone single-box pulldown polish** — v1.6.7 b61 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] ARTWORK UP: `MoodToneArt` bottom gap 16 → 20 (ยกขึ้นใกล้ arrow)
+  - [x] CARD SHORTER: collapsed 120 → **100** (Padding 24 → 16,12,16,12)
+  - [x] ARROW-ONLY TOGGLE: artwork = plain Image (คลิกไม่ได้); `MoodToneArrowBtn` = Button hit area 28×18 โปร่งใสรอบ triangle, Cursor=Hand, Focusable=False, ไม่มี hover highlight
+  - [x] SINGLE-BOX: expanded → card CornerRadius (16,16,0,0) + panel (0,0,16,16) + gap 0 (Margin top = ActualHeight); collapsed → card 16 เต็ม (local value override NeoCard setter, ไม่แตะ ThemeLibrary)
+  - [x] PANEL COMPLETE: Height=Auto — rows 1-4 ครบ ไม่มี clipping (tone row ไม่ถูกตัด); fallback margin 0,100
+  - [x] KEEP: zero layout shift (START ไม่ขยับ), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B, MD5 37F5B0C2222CF5171963D82C640D841F); version.json b61 ×3
+  - [ ] Owner: runtime verify — click เฉพาะ arrow; expand แล้วเห็นกล่องเดียวต่อเนื่อง; tone row เต็ม; START ไม่ขยับ
+
+
 - [x] **T5d: in-window overlay + color match + artwork size** — v1.6.7 b60 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] WPF `<Popup>` REMOVED → rows 1-4 moved verbatim into `Border MoodTonePanel` = child of fixed-324 Grid, VerticalAlignment=Top, Panel.ZIndex=10, Visibility=Collapsed
   - [x] Panel attached to the window (drag while expanded → follows); Margin top = MoodToneCard.ActualHeight → exactly below card, no sideways/downward offset

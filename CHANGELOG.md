@@ -1,5 +1,17 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5e b61: Mood&Tone single-box pulldown polish) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Card shorter (T5e):** `MoodToneCard` Padding 24 → **16,12,16,12**; artwork bottom gap 16 → **20** (`MoodToneArt` ยกขึ้นใกล้ arrow) → collapsed card height **120 → 100** (12 pad + 56 art + 20 gap + 12 pad) — artwork 56 + arrow ยัง fit พอดี.
+- **Arrow-only toggle:** `<Button x:Name="MoodToneHeaderBtn">` ที่ครอบ artwork DELETED — artwork เป็น plain `<Image x:Name="MoodToneArt">` (คลิกไม่ได้); solid triangle `MoodToneArrow` กลายเป็น content ของ `<Button x:Name="MoodToneArrowBtn">` — hit area โปร่งใส **28×18**, `Cursor=Hand`, `Focusable=False`, `FocusVisualStyle={x:Null}`, template = ContentPresenter เปล่า → **ไม่มี hover highlight**; click arrow = toggle expand/collapse; rotation 180° คงเดิม.
+- **Single-box look:** ตอน expand → `MoodToneCard.CornerRadius=(16,16,0,0)` + `MoodTonePanel.CornerRadius=(0,0,16,16)` (local value override `NeoCard` style setter `CornerRadius=16` — ไม่แตะ ThemeLibrary) + panel Margin top = `MoodToneCard.ActualHeight` (gap = 0) → card+panel อ่านเป็นกล่องเดียว (NeoCard background/border/shadow เดิมทั้งคู่); ตอน collapse → card `CornerRadius=16` เต็มเหมือนเดิม.
+- **Panel complete:** `MoodTonePanel` Height=Auto (auto-size ตามเนื้อหา) — rows 1-4 ครบทั้ง 4 แถว ไม่มี clipping (tone row ไม่ถูกตัด); XAML fallback Margin `0,120` → `0,100`.
+- **KEEP (ตาม spec):** zero layout shift (START ไม่ขยับ — fixed-324 container), arrow rotation 180°, selection logic, opacity 0.2, bk/wh artwork live switch (`UpdateMoodToneArt` untouched), ThemeLibrary, other tabs, dialogs, banner, colors, logic.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (card padding/arrow button/single-box corner), `src/1MoreClick.App/Views/StartupTab.xaml.cs` (`MoodToneHeaderBtn_Click` → `MoodToneArrowBtn_Click` + CornerRadius swap), `version.json` (b61 ×3). Backup: `backups/v20260906_1915/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/` (identical 989,696-byte exes, MD5 37F5B0C2222CF5171963D82C640D841F).
+- Owner runtime verify pending: click เฉพาะ arrow (artwork คลิกไม่ได้); expand แล้วเห็นกล่องเดียวต่อเนื่อง; tone row ไม่ถูกตัด; START ไม่ขยับ.
+
+
 ### [1.6.7] (T5d b60: in-window theme panel overlay + color match + artwork size) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **In-window overlay (T5d):**

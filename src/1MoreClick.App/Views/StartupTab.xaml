@@ -50,41 +50,44 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
             <Grid Height="324" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
-            <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="24" Width="320" MaxWidth="360" VerticalAlignment="Top">
+            <!-- T5e - card tightened: Padding 16,12,16,12 → collapsed height = 12+76+12 = 100 -->
+            <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,12,16,12" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
 
-                    <!-- T5b - Mood & Tone button (no hover/focus highlight) -->
-                    <Button x:Name="MoodToneHeaderBtn" BorderThickness="0" Background="Transparent"
-                            Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0"
+                    <!-- T5e - header = owner artwork, PLAIN IMAGE (not clickable); bk=dark artwork(light theme) / wh=light artwork(dark theme); switched in ApplySet1Palette/ApplySet2Palette -->
+                    <!-- artwork shifted UP: bottom gap 16 -> 20 toward the arrow -->
+                    <Image x:Name="MoodToneArt" Height="56" Stretch="Uniform"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,20"
+                           Source="/1MoreClick;component/Resources/Mood_Tone_bk.png"/>
+
+                    <!-- T5e - ARROW-ONLY toggle: the solid triangle itself is the Button.
+                         Transparent hit area 28x18, Cursor=Hand, Focusable=False, no hover highlight (ContentPresenter-only template). -->
+                    <Button x:Name="MoodToneArrowBtn" BorderThickness="0" Background="Transparent"
+                            Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                            Width="28" Height="18" Margin="0"
                             Focusable="False" FocusVisualStyle="{x:Null}"
-                            Click="MoodToneHeaderBtn_Click">
+                            Click="MoodToneArrowBtn_Click">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <ContentPresenter/>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </ControlTemplate>
                         </Button.Template>
-                        <!-- T5c - header = owner artwork; bk=dark artwork(light theme) / wh=light artwork(dark theme); switched in ApplySet1Palette/ApplySet2Palette -->
-                        <Image x:Name="MoodToneArt" Height="56" Stretch="Uniform"
-                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16"
-                               Source="/1MoreClick;component/Resources/Mood_Tone_bk.png"/>
+                        <Path x:Name="MoodToneArrow" Data="M0,0 L12,0 L6,7 Z"
+                              Fill="{DynamicResource TextPrimaryBrush}" Stretch="None">
+                            <Path.RenderTransform>
+                                <RotateTransform CenterX="6" CenterY="3.5" Angle="0"/>
+                            </Path.RenderTransform>
+                        </Path>
                     </Button>
-
-                    <!-- T5b - solid filled triangle arrow, bottom center of card -->
-                    <Path x:Name="MoodToneArrow" Data="M0,0 L12,0 L6,7 Z"
-                          Fill="{DynamicResource TextPrimaryBrush}" Stretch="None"
-                          HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6">
-                        <Path.RenderTransform>
-                            <RotateTransform CenterX="6" CenterY="3.5" Angle="0"/>
-                        </Path.RenderTransform>
-                    </Path>
 
                 </Grid>
             </Border>
 
-            <!-- T5d - in-window overlay panel (was Popup): child of fixed-324 Grid, attached to the window -->
+            <!-- T5e - in-window overlay panel (was Popup): child of fixed-324 Grid, attached to the window -->
             <!-- Same NeoCard style as collapsed card -> identical background/border/shadow, no color jump -->
+            <!-- T5e - SINGLE-BOX: Margin top = MoodToneCard.ActualHeight (live in code-behind); fallback 0,100 = 12 pad + 56 art + 20 gap + 12 pad -->
             <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24" Width="320"
-                    VerticalAlignment="Top" Margin="0,120,0,0" Panel.ZIndex="10" ClipToBounds="False"
+                    VerticalAlignment="Top" Margin="0,100,0,0" Panel.ZIndex="10" ClipToBounds="False"
                     Visibility="Collapsed">
                 <StackPanel>
 

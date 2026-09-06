@@ -83,15 +83,21 @@ namespace OneMoreClick.Views
         private void JustRunIt_Click(object sender, RoutedEventArgs e)
             => _main.ShowTab(1);
 
-        // ── T5d — Mood & Tone pulldown toggle (in-window overlay panel, no Popup, no layout shift) ────
-        private void MoodToneHeaderBtn_Click(object sender, RoutedEventArgs e)
+        // ── T5e — Mood & Tone pulldown toggle (arrow-only button, in-window overlay panel) ────
+        private void MoodToneArrowBtn_Click(object sender, RoutedEventArgs e)
         {
             bool expand = MoodTonePanel.Visibility != Visibility.Visible;
 
-            // T5d — panel top = collapsed card height (ActualHeight) → sits exactly below the card,
+            // T5d/T5e — panel top = collapsed card height (ActualHeight) → sits exactly below the card,
             // no sideways/downward offset; panel is a window child → follows the window when dragged
             MoodTonePanel.Margin = new Thickness(0, MoodToneCard.ActualHeight, 0, 0);
             MoodTonePanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+
+            // T5e — SINGLE-BOX LOOK: expanded → card rounds top corners only, panel rounds bottom
+            // corners only → the two NeoCards read as ONE continuous box (gap = 0, margin top = ActualHeight).
+            // Collapsed → card fully rounded 16 again (panel hidden). Local value overrides the NeoCard style setter.
+            MoodToneCard.CornerRadius  = expand ? new CornerRadius(16, 16, 0, 0) : new CornerRadius(16);
+            MoodTonePanel.CornerRadius = expand ? new CornerRadius(0, 0, 16, 16) : new CornerRadius(16);
 
             if (MoodToneArrow.RenderTransform is RotateTransform rt)
                 rt.Angle = expand ? 180 : 0;
