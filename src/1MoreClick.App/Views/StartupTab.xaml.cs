@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using OneMoreClick.Core;
 using OneMoreClick.Theme;
@@ -299,6 +300,23 @@ namespace OneMoreClick.Views
                 new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
         }
 
+        // ── T5c — Mood & Tone header artwork (owner PNGs) ─────────────────────────
+        // Mood_Tone_bk.png = dark artwork → LIGHT theme (resolved isDark=false)
+        // Mood_Tone_wh.png = light artwork → DARK theme (resolved isDark=true)
+        // เรียกจาก code path เดียวกับที่เขียน TextPrimaryBrush เท่านั้น
+        // (ApplySet1Palette / ApplySet2Palette) — สลับ live พร้อมธีม
+        /// <summary>T5c — สลับภาพ MoodToneArt ตาม resolved isDark ของ palette ที่กำลัง apply</summary>
+        private void UpdateMoodToneArt(bool isDark)
+        {
+            if (MoodToneArt == null) return;
+
+            string uri = isDark
+                ? "/1MoreClick;component/Resources/Mood_Tone_wh.png"
+                : "/1MoreClick;component/Resources/Mood_Tone_bk.png";
+
+            MoodToneArt.Source = new BitmapImage(new Uri(uri, UriKind.Relative));
+        }
+
         /// <summary>
         /// T3b behavior 1/2 — เขียน SET1 palette ลง app keys:
         /// BgMainBrush / BgBarBrush / BgLogBrush / TextPrimaryBrush = GetSet1Palette(isDark)
@@ -313,6 +331,9 @@ namespace OneMoreClick.Views
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
             WriteBrush("AccentBrush", _activeAccentHex);
             WriteBrush("OnAccentBrush", "#FFFFFF");
+
+            // T5c — header artwork สลับตาม resolved isDark เดียวกับ TextPrimaryBrush (live บน Light/Dark/System)
+            UpdateMoodToneArt(ThemeManager.IsDark);
 
             // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
             _main.UpdateTitleBarChrome();
@@ -332,6 +353,9 @@ namespace OneMoreClick.Views
             WriteBrush("BgBarBrush", p.BgBar);
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
+
+            // T5c — header artwork สลับตาม resolved isDark ของ SET2 (mood defines its own luminance)
+            UpdateMoodToneArt(_currentMood == "neon");
 
             // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
             _main.UpdateTitleBarChrome();

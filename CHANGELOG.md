@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5c b59: Mood & Tone header as owner artwork) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Mood & Tone header artwork (T5c):**
+  - 3 TextBlocks (Mood/&/Tone, SignPainter) DELETED — replaced by single `<Image x:Name="MoodToneArt" Height="44" Stretch="Uniform" centered>` inside `MoodToneHeaderBtn` (transparent template untouched).
+  - Owner transparent PNGs copied from `assets/icon/` → `src/1MoreClick.App/Resources/` + embedded `<Resource>` in csproj: `Mood_Tone_bk.png` (dark artwork → LIGHT theme) / `Mood_Tone_wh.png` (light artwork → DARK theme).
+  - **bk/wh switch lives in `StartupTab.xaml.cs` → `UpdateMoodToneArt(bool isDark)`** — called ONLY from the code paths that write `TextPrimaryBrush`: `ApplySet1Palette()` (resolved isDark = `ThemeManager.IsDark` — fires on load + every Light/Dark/System click) and `ApplySet2Palette()` (resolved isDark = `_currentMood == "neon"` per SET2 RULE) → switches live with theme change.
+- **KEEP (ตาม spec):** solid triangle arrow `MoodToneArrow` bottom-center + rotation, transparent button template, Popup expand logic, fixed 324 container, zero layout shift.
+- **ไม่แตะ (ตาม spec):** colors, logic, other tabs, dialogs, banner, ThemeLibrary, START button markup, selection/opacity logic.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `src/1MoreClick.App/1MoreClick.App.csproj`, `src/1MoreClick.App/Resources/Mood_Tone_bk.png` + `Mood_Tone_wh.png` (new), `version.json` (b59 ×3). Backup: `backups/v20260906_1836/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/` (identical 989,696-byte exes).
+- Owner runtime verify pending: artwork switches bk↔wh on Light/Dark/System; popup expand/collapse + arrow rotation unchanged.
+
+
 ### [1.6.7] (T5b b58: Mood & Tone pulldown polish) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Mood & Tone pulldown polish (T5b):**

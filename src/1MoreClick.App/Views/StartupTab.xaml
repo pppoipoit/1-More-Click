@@ -63,22 +63,10 @@
                                 <ContentPresenter/>
                             </ControlTemplate>
                         </Button.Template>
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Mood" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                                       FontSize="34" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center">
-                                <TextBlock.RenderTransform>
-                                    <TranslateTransform Y="-6"/>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                            <TextBlock Text="&amp;" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                                       FontSize="48" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                                       FontSize="34" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center">
-                                <TextBlock.RenderTransform>
-                                    <TranslateTransform Y="6"/>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                        </StackPanel>
+                        <!-- T5c - header = owner artwork; bk=dark artwork(light theme) / wh=light artwork(dark theme); switched in ApplySet1Palette/ApplySet2Palette -->
+                        <Image x:Name="MoodToneArt" Height="44" Stretch="Uniform"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Source="/1MoreClick;component/Resources/Mood_Tone_bk.png"/>
                     </Button>
 
                     <!-- T5b - solid filled triangle arrow, bottom center of card -->

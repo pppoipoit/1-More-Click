@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T5c: Mood & Tone header as owner artwork** — v1.6.7 b59 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] 3 TextBlocks (Mood/&/Tone) DELETED → `<Image x:Name="MoodToneArt" Height="44" Stretch="Uniform" centered>`
+  - [x] Owner PNGs `Mood_Tone_bk.png`/`Mood_Tone_wh.png` copied assets/icon/ → Resources/ + `<Resource>` in csproj
+  - [x] bk/wh switch = `UpdateMoodToneArt(bool isDark)` in StartupTab.xaml.cs — called from ApplySet1Palette (`ThemeManager.IsDark`) + ApplySet2Palette (`mood=="neon"`) — same code path that writes TextPrimaryBrush
+  - [x] KEEP: arrow triangle + rotation, transparent template, Popup expand logic, fixed 324 container, zero layout shift
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B); version.json b59 ×3
+  - [ ] Owner: runtime verify — bk↔wh switches live on Light/Dark/System; popup + arrow unchanged
+
+
 - [x] **T5b: Mood & Tone pulldown polish** — v1.6.7 b58 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] NO hover/focus highlight: `Focusable=False`, `FocusVisualStyle={x:Null}`, custom Template = ContentPresenter only (no blue selection box)
   - [x] ZERO layout shift: NeoCard wrapped in fixed-height container `Height="324"` (b56 pre-pulldown card height), NeoCard `VerticalAlignment=Top`
