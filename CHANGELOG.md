@@ -1,5 +1,17 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5 b57: Mood & Tone pulldown) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Mood & Tone pulldown (T5):**
+  - Header "Mood & Tone" SignPainter 28 becomes a transparent button with small chevron Path.
+  - Rows 1-4 (theme buttons, accent swatches, mood radios, tone swatches) wrapped in `MoodTonePanel` StackPanel.
+  - DEFAULT state: `Visibility="Collapsed"` (hidden) — NeoCard shrinks to just the button.
+  - Click button → toggles panel Visible/Collapsed; chevron rotates 180°.
+  - Click button again → hides panel. Nothing else auto-closes it.
+- **ไม่แตะ (ตาม spec):** selection logic, opacity logic (0.2), colors, fonts, other tabs, popups, banner, ThemeLibrary.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b57 ×3). Backup: `backups/v20260906_manual/`.
+- **Build:** force-clean obj/bin, Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+
 ### [1.6.7] (T3b5 b56: fade 0.2 selection + uniform secondary icons) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **PART 1 — Fade selection (T3b5):**

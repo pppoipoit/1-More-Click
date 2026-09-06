@@ -51,10 +51,26 @@
             <Border Style="{StaticResource NeoCard}" Padding="24" Width="320" MaxWidth="360">
                 <StackPanel>
                     
-                    <!-- ═══ Header — Mood & Tone ═══ -->
-                    <TextBlock Text="Mood &amp; Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                               FontSize="28" Foreground="{DynamicResource TextPrimaryBrush}"
-                               HorizontalAlignment="Center" Margin="0,0,0,18"/>
+                    <!-- ═══ T5 — Mood & Tone pulldown button ═══ -->
+                    <Button x:Name="MoodToneHeaderBtn" BorderThickness="0" Background="Transparent"
+                            Cursor="Hand" HorizontalAlignment="Center" Margin="0,0,0,18"
+                            Click="MoodToneHeaderBtn_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Mood &amp; Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
+                                       FontSize="28" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <Path x:Name="MoodToneChevron" Data="M2,3 L8,9 L14,3"
+                                  Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Margin="10,2,0,0" VerticalAlignment="Center" Stretch="None">
+                                <Path.RenderTransform>
+                                    <RotateTransform CenterX="8" CenterY="6" Angle="0"/>
+                                </Path.RenderTransform>
+                            </Path>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- ═══ T5 — pulldown container (default Collapsed) ═══ -->
+                    <StackPanel x:Name="MoodTonePanel" Visibility="Collapsed">
 
                     <!-- Light / Dark / System Theme Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
@@ -270,6 +286,7 @@
                         </Button>
                     </UniformGrid>
 
+                    </StackPanel><!-- ═══ T5 — end MoodTonePanel ═══ -->
 
                 </StackPanel>
             </Border>

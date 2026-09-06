@@ -82,6 +82,15 @@ namespace OneMoreClick.Views
         private void JustRunIt_Click(object sender, RoutedEventArgs e)
             => _main.ShowTab(1);
 
+        // ── T5 — Mood & Tone pulldown toggle ──────────────────────────────────
+        private void MoodToneHeaderBtn_Click(object sender, RoutedEventArgs e)
+        {
+            bool expand = MoodTonePanel.Visibility != Visibility.Visible;
+            MoodTonePanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+            if (MoodToneChevron.RenderTransform is RotateTransform rt)
+                rt.Angle = expand ? 180 : 0;
+        }
+
         private void ThemeBtn_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn)

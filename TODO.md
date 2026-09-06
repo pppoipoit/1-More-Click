@@ -1,5 +1,15 @@
 TODO — 1MoreClick
 
+- [x] **T5: Mood & Tone pulldown (hide theme panel)** — v1.6.7 b57 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Header "Mood & Tone" SignPainter 28 → transparent button with chevron Path
+  - [x] Rows 1-4 wrapped in `MoodTonePanel` StackPanel, default `Visibility="Collapsed"`
+  - [x] Click button → toggle panel + rotate chevron 180°
+  - [x] Click again → hides. Nothing else auto-closes.
+  - [x] Collapsed: NeoCard shrinks to just the button (Height=Auto)
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b57 ×3
+  - [ ] Owner: runtime verify — default only button visible; click → rows appear; click again → hides; all selections work while open
+
+
 - [x] **T3d: popup theming + OK highlight** — v1.6.7 b54 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Dialog background `BgSurfaceBrush` → `BgMainBrush`; title bar + content panel (Body) → `BgBarBrush`; message body → `BgLogBrush` + `TextPrimaryBrush` (MakeMessage)
   - [x] `MakeDialogButton(label, isPrimary)`: primary = `AccentBrush` bg/border + `OnAccentBrush` fg (ALWAYS highlighted); secondary/cancel = plain `BgBarBrush` + `TextPrimaryBrush`
@@ -27,7 +37,7 @@ TODO — 1MoreClick
   - [x] Smoke launch OK (pid=2004 title=[1 More Click v1.6.7 (b55)])
   - [ ] Owner: runtime verify live title strip + frame ตาม accent (smooth+yellow→yellow+brown text; neon green→green+dark text); opacity 0.8/1.0 ตาม spec
 
-> Last Updated: 2026-09-05
+> Last Updated: 2026-09-06
 - [x] **b51: swap smooth mood icon to vivid artwork (assets only)** — v1.6.7 b51 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Overwrite-copy `assets/icon/smooth 2.png` → `assets/icon/smooth.png` + `assets/logo/smooth.png` + `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (byte-identical, SHA256 `C2C8AB14...` ตรงกันทั้ง 4)
   - [x] Owner file `assets/icon/smooth 2.png` คงอยู่; ไม่แตะ XAML / .cs / ThemeLibrary / theme logic / asset อื่น
