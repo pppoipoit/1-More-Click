@@ -193,7 +193,7 @@
                             ToolTip="Restore state before app changed anything">
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="↩" FontSize="16" HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource AccentBrush}"/>
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="System Default" FontSize="11" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -201,7 +201,8 @@
                             Padding="0,11" Click="OriDef_Click"
                             ToolTip="Restore Microsoft original defaults">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="🌐" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="🌐" FontSize="16" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="Original Default" FontSize="11" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -217,7 +218,8 @@
                             Padding="0,11" Click="ExportCfg_Click"
                             ToolTip="Export all toggle configurations to JSON">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="📤" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="📤" FontSize="16" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="Export" FontSize="11" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -225,7 +227,8 @@
                             Padding="0,11" Click="ImportCfg_Click"
                             ToolTip="Import toggle configurations from JSON">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="📥" FontSize="16" HorizontalAlignment="Center"/>
+                            <TextBlock Text="📥" FontSize="16" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="Import" FontSize="11" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Button>

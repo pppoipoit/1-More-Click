@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3b5 b56: fade 0.2 selection + uniform secondary icons) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **PART 1 — Fade selection (T3b5):**
+  - Non-selected mood buttons + tone swatches: Opacity = **0.2** (was 0.8). Selected = 1.0. NO rings, NO borders.
+  - ONE shared constant `UnselectedOpacity = 0.2` in `StartupTab.xaml.cs` — applied in every path: load, `Mood_Click`, `ToneSwatch_Click`, row1/row2 clicks, `RefreshToneSwatches`, `UpdateMoodButtonStates`.
+  - set1 active: both rows all 0.2.
+- **PART 2 — Uniform secondary button icons (T3b5):**
+  - All 4 secondary buttons (System Default, Original Default, Export, Import) icon Fills = `{DynamicResource TextPrimaryBrush}`.
+  - System Default icon changed from `AccentBrush` → `TextPrimaryBrush`; other 3 icons (🌐/📤/📥) got explicit `Foreground="{DynamicResource TextPrimaryBrush}"`.
+- **ไม่แตะ (ตาม spec):** row-1 (Light/Dark/System), ThemeLibrary, popups, banner, other visuals, accent swatches row-2.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/BackgroundCfgTab.xaml`, `version.json` (b56 x3). Backup: `backups/v20260906_manual/`.
+- **Build:** force-clean obj/bin, Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+
 ### [1.6.7] (T3b3 b55: fade 80% + tone clears set1 + on-accent wiring) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **PART 1 — StartupTab.xaml.cs (logic):**

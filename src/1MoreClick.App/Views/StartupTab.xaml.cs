@@ -15,6 +15,9 @@ namespace OneMoreClick.Views
         private readonly MainWindow _main;
         private string _currentThemeMode = "Light";
 
+        // ── T3b5 — shared fade constant: non-selected mood/tone opacity ──
+        private const double UnselectedOpacity = 0.2;
+
         // ── T3b — theme state machine ─────────────────────────────────────
         // activeSet = 1 → row1 (mode) / row2 (accent): SET1 palette + accent hex + OnAccentBrush #FFFFFF
         // activeSet = 2 → mood/tone: SET2 palette, isDark = (mood == "neon") — mood defines its own luminance
@@ -183,14 +186,14 @@ namespace OneMoreClick.Views
             }
         }
 
-        /// <summary>T3b — mood opacity: set2 → selected 1.0 / set1 → ทุกปุ่ม 0.8 (T3b3: non-selected เสมอ 0.8)</summary>
+        /// <summary>T3b5 — mood opacity: set2 → selected 1.0 / set1 → ทุกปุ่ม UnselectedOpacity (0.2)</summary>
         private void UpdateMoodButtonStates()
         {
-            double selectedOpacity = _activeSet == 2 ? 1.0 : 0.8;
-            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? selectedOpacity : 0.8;
-            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? selectedOpacity : 0.8;
-            MoodEarthBtn.Opacity  = _currentMood == "earth"   ? selectedOpacity : 0.8;
-            MoodOceanBtn.Opacity  = _currentMood == "ocean"   ? selectedOpacity : 0.8;
+            double selectedOpacity = _activeSet == 2 ? 1.0 : UnselectedOpacity;
+            MoodSmoothBtn.Opacity = _currentMood == "smooth" ? selectedOpacity : UnselectedOpacity;
+            MoodNeonBtn.Opacity   = _currentMood == "neon"    ? selectedOpacity : UnselectedOpacity;
+            MoodEarthBtn.Opacity  = _currentMood == "earth"   ? selectedOpacity : UnselectedOpacity;
+            MoodOceanBtn.Opacity  = _currentMood == "ocean"   ? selectedOpacity : UnselectedOpacity;
         }
 
         /// <summary>T2-fix2 (FIX 8) — เคลียร์ไฮไลต์ row-1: ทั้ง 3 ไอคอนเป็น look ไม่ถูกเลือก (icon TextPrimary) โดยไม่แตะ AccentBrush</summary>
@@ -356,8 +359,8 @@ namespace OneMoreClick.Views
                 grad.GradientStops.Add(new GradientStop(toneColor, 0.5));
                 swatches[i].Foreground = grad;
 
-                // T3b opacity rule — selected 1.0 / non-selected 0.8 (T3b3; ไม่มี SelRing แล้ว)
-                swatches[i].Opacity = (_toneSelected && i == _currentToneIndex) ? 1.0 : 0.8;
+                // T3b5 opacity rule — selected 1.0 / non-selected UnselectedOpacity (0.2; ไม่มี SelRing)
+                swatches[i].Opacity = (_toneSelected && i == _currentToneIndex) ? 1.0 : UnselectedOpacity;
             }
         }
     }
