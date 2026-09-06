@@ -1,5 +1,15 @@
 TODO — 1MoreClick
 
+- [x] **T5b: Mood & Tone pulldown polish** — v1.6.7 b58 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] NO hover/focus highlight: `Focusable=False`, `FocusVisualStyle={x:Null}`, custom Template = ContentPresenter only (no blue selection box)
+  - [x] ZERO layout shift: NeoCard wrapped in fixed-height container `Height="324"` (b56 pre-pulldown card height), NeoCard `VerticalAlignment=Top`
+  - [x] Expanded rows moved to `Popup` (`MoodTonePopup`) anchored below button, overlays downward — START/window stay pixel-identical
+  - [x] Button/card moved up: "Mood & Tone" text sits at old panel-header Y
+  - [x] Arrow = solid filled triangle `Data="M0,0 L12,0 L6,7 Z"` Fill=TextPrimaryBrush, centered at bottom edge (Margin 0,0,0,6), rotates 180° when expanded; chevron next to text REMOVED
+  - [x] Typography: Mood 34 (TranslateY -6) / & 48 / Tone 34 (TranslateY +6), SignPainter, Foreground=TextPrimaryBrush
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 976,896 B); version.json b58 ×3
+  - [ ] Owner: runtime verify — hover button → no highlight; expand/collapse → START + window pixel-identical; panel overlays downward
+
 - [x] **T5: Mood & Tone pulldown (hide theme panel)** — v1.6.7 b57 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Header "Mood & Tone" SignPainter 28 → transparent button with chevron Path
   - [x] Rows 1-4 wrapped in `MoodTonePanel` StackPanel, default `Visibility="Collapsed"`

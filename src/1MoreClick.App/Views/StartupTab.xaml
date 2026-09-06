@@ -48,31 +48,86 @@
 
         <!-- ═══ RIGHT ACTION PANEL ═══════════════════════════════════════ -->
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0">
-            <Border Style="{StaticResource NeoCard}" Padding="24" Width="320" MaxWidth="360">
-                <StackPanel>
-                    
-                    <!-- ═══ T5 — Mood & Tone pulldown button ═══ -->
+            <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
+            <Grid Height="324" VerticalAlignment="Top">
+            <Border Style="{StaticResource NeoCard}" Padding="24" Width="320" MaxWidth="360" VerticalAlignment="Top">
+                <Grid>
+
+                    <!-- T5b - Mood & Tone button (no hover/focus highlight) -->
                     <Button x:Name="MoodToneHeaderBtn" BorderThickness="0" Background="Transparent"
-                            Cursor="Hand" HorizontalAlignment="Center" Margin="0,0,0,18"
+                            Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0"
+                            Focusable="False" FocusVisualStyle="{x:Null}"
                             Click="MoodToneHeaderBtn_Click">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Mood &amp; Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
-                                       FontSize="28" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <Path x:Name="MoodToneChevron" Data="M2,3 L8,9 L14,3"
-                                  Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.5"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                  Margin="10,2,0,0" VerticalAlignment="Center" Stretch="None">
-                                <Path.RenderTransform>
-                                    <RotateTransform CenterX="8" CenterY="6" Angle="0"/>
-                                </Path.RenderTransform>
-                            </Path>
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <ContentPresenter/>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="Mood" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
+                                       FontSize="34" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform Y="-6"/>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock Text="&amp;" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
+                                       FontSize="48" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Tone" FontFamily="/1MoreClick;component/Resources/Fonts/#SignPainter HouseScript"
+                                       FontSize="34" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform Y="6"/>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
                         </StackPanel>
                     </Button>
 
-                    <!-- ═══ T5 — pulldown container (default Collapsed) ═══ -->
-                    <StackPanel x:Name="MoodTonePanel" Visibility="Collapsed">
+                    <!-- T5b - solid filled triangle arrow, bottom center of card -->
+                    <Path x:Name="MoodToneArrow" Data="M0,0 L12,0 L6,7 Z"
+                          Fill="{DynamicResource TextPrimaryBrush}" Stretch="None"
+                          HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                        <Path.RenderTransform>
+                            <RotateTransform CenterX="6" CenterY="3.5" Angle="0"/>
+                        </Path.RenderTransform>
+                    </Path>
 
-                    <!-- Light / Dark / System Theme Buttons -->
+                </Grid>
+            </Border>
+            </Grid>
+            <Button x:Name="JustRunIt" Click="JustRunIt_Click"
+                    Width="168" Height="168" Margin="0,24,0,16"
+                    BorderThickness="0" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{DynamicResource AccentBrush}" CornerRadius="88">
+                            <Border.Effect>
+                                <DropShadowEffect Direction="315" ShadowDepth="12" BlurRadius="24"
+                                                  Color="#30000000" Opacity="0.9"/>
+                            </Border.Effect>
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="⏻" FontSize="40" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="START" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}"
+                                           Margin="0,12,0,0" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+        </StackPanel>
+    
+        <!-- T5b - Popup for expanded rows: overlays downward, zero layout shift -->
+        <Popup x:Name="MoodTonePopup" AllowsTransparency="True" StaysOpen="True"
+               Placement="Bottom" PlacementTarget="{Binding ElementName=MoodToneHeaderBtn}"
+               HorizontalOffset="0" VerticalOffset="8">
+            <Border Background="{DynamicResource BgMainBrush}" CornerRadius="16"
+                    BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}"
+                    Padding="24" Width="320">
+                <Border.Effect>
+                    <DropShadowEffect Direction="315" ShadowDepth="4" BlurRadius="10" Color="#20000000" Opacity="0.5"/>
+                </Border.Effect>
+                <StackPanel>
+
+<!-- Light / Dark / System Theme Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
@@ -286,31 +341,8 @@
                         </Button>
                     </UniformGrid>
 
-                    </StackPanel><!-- ═══ T5 — end MoodTonePanel ═══ -->
-
-                </StackPanel>
+                    </StackPanel><!-- closes Popup StackPanel (T5b rows) -->
             </Border>
-
-            <Button x:Name="JustRunIt" Click="JustRunIt_Click"
-                    Width="168" Height="168" Margin="0,24,0,16"
-                    BorderThickness="0" Cursor="Hand">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{DynamicResource AccentBrush}" CornerRadius="88">
-                            <Border.Effect>
-                                <DropShadowEffect Direction="315" ShadowDepth="12" BlurRadius="24"
-                                                  Color="#30000000" Opacity="0.9"/>
-                            </Border.Effect>
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="⏻" FontSize="40" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="START" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}"
-                                           Margin="0,12,0,0" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
-
-        </StackPanel>
-    </Grid>
+        </Popup>
+</Grid>
 </UserControl>

@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5b b58: Mood & Tone pulldown polish) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Mood & Tone pulldown polish (T5b):**
+  - No hover/focus highlight: `Focusable="False"`, `FocusVisualStyle="{x:Null}"`, custom Template = `ContentPresenter` only — blue selection box never appears.
+  - ZERO layout shift: NeoCard wrapped in fixed-height container `Height="324"` (exact b56 pre-pulldown card height read from commit before aa38d9c), NeoCard `VerticalAlignment="Top"`.
+  - Rows 1-4 moved from `MoodTonePanel` into `MoodTonePopup` (`StaysOpen`, `Placement=Bottom`, anchored to button, offset +8) — expands DOWNWARD as overlay; START + window stay pixel-identical during expand/collapse.
+  - Button/card moved up so "Mood & Tone" text sits at the same Y as the old panel header (pre-pulldown position).
+  - Arrow: line-chevron removed; replaced by solid filled triangle `Data="M0,0 L12,0 L6,7 Z"` `Fill=TextPrimaryBrush`, centered at bottom edge of card (Margin 0,0,0,6), rotates 180° when expanded.
+  - Typography per owner mock: "Mood" 34 (TranslateY -6) / "&" 48 / "Tone" 34 (TranslateY +6), all SignPainter, Foreground=TextPrimaryBrush.
+- **ไม่แตะ (ตาม spec):** selection logic, opacity (0.2), colors, other tabs, popups (dialogs), banner, ThemeLibrary, START button markup.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b58 ×3). Backup: `backups/v20260906_1754/src_snapshot.zip`.
+- **Build:** force-clean obj/bin, Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/` (identical 976,896-byte exes, SHA 6EC5741B…).
+
 ### [1.6.7] (T5 b57: Mood & Tone pulldown) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Mood & Tone pulldown (T5):**
