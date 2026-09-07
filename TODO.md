@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T4: persist theme selection across restarts** — v1.6.7 b66 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Storage: registry `HKCU\Software\1MoreClick\Theme` — `activeSet` (SZ set1/set2), `mode` (SZ light/dark/system), `accentIndex` (DWORD 0-3 = Teal/Blue/Red/Purple), `mood` (SZ), `toneIndex` (DWORD 0-3)
+  - [x] ON LOAD (`LoadAndApplyPersistedTheme`): read + validate/clamp (rule 06 fallback defaults set1+light+accent0+smooth+tone0), apply exactly like last live click — set1 path → SetAccent+ApplySet1Palette+UpdateThemeButtonStates; set2 path → ApplySet2Palette+ClearThemeButtonHighlight+ClearAccentHighlight+UpdateMoodButtonStates+RefreshToneSwatches
+  - [x] ON EVERY selection change (ThemeBtn_Click / Accent_Click / Mood_Click / ToneSwatch_Click): `SavePersistedTheme` writes state; Accent_Click tracks `_activeAccentIndex`
+  - [x] CLI harness `scripts/_tmp/T4_harness.cs` 33/37 PASS; runtime harness `scripts/_tmp/T4_runtime.cs` 21/21 PASS (A set2+neon+tone3, B set1+light+Blue, C no-registry default)
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b66 ×3
+  - [ ] Owner: runtime verify — neon+orange → close → reopen → title orange + on-accent dark gray; set1 blue → close → reopen → set1 blue active + set2 rows faded 0.2
+
+
 - [x] **T5i: unclip tone row + START lower** — v1.6.7 b65 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ROOT CAUSE: ไม่มี Height/MaxHeight/clip บน MoodTonePanel/StackPanel — cap จริง = fixed-324 container Grid (slot 324−88=236 < content 242) + NeoCard DropShadowEffect clip ตาม bounds → tone circles ถูกตัดที่ขอบล่าง
   - [x] UNCLIP: MoodTonePanel Margin 0,88,0,0 → **0,88,0,-16** (slot 252 ≥ 242) — panel size ตามเนื้อหา ครบ 4 แถว + bottom padding 16 + border ล่าง; overflow = overlay (ZIndex 10) — Grid ยัง fix 324 → zero layout shift

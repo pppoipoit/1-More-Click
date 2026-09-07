@@ -25,6 +25,12 @@ namespace OneMoreClick.Views
         // draws below the container as an overlay (ZIndex 10 + ClipToBounds=False) → zero layout shift. ──
         private const double PanelUnclipBottomMargin = -16;
 
+        // ── T4 — persist theme selection: registry HKCU\Software\1MoreClick\Theme ──
+        // fields: activeSet("set1"/"set2"), mode("light"/"dark"/"system"),
+        //         accentIndex(DWORD 0-3 = Teal/Blue/Red/Purple), mood(string), toneIndex(DWORD 0-3)
+        private const string ThemeRegPath = @"Software\1MoreClick\Theme";
+        private static readonly string[] AccentTags = { "Teal", "Blue", "Red", "Purple" };
+
         // ── T3b — theme state machine ─────────────────────────────────────
         // activeSet = 1 → row1 (mode) / row2 (accent): SET1 palette + accent hex + OnAccentBrush #FFFFFF
         // activeSet = 2 → mood/tone: SET2 palette, isDark = (mood == "neon") — mood defines its own luminance
@@ -33,6 +39,7 @@ namespace OneMoreClick.Views
         private int _currentToneIndex = 0;
         private bool _toneSelected = false;             // false = ยังไม่มี tone ถูกเลือก (swatch ทุกวง opacity 0.7)
         private string _activeAccentHex = "#FF0D9488";  // first accent (green) — swatch แรกของ row 2
+        private int _activeAccentIndex = 0;             // T4 — index ปัจจุบันใน AccentTags (Teal=0/Blue=1/Red=2/Purple=3)
 
         // ── T3b2 — row-2 accent swatches (XAML เป็น anonymous buttons หาผ่าน visual tree) ──
         private Button[] _accentSwatches = Array.Empty<Button>();
@@ -43,20 +50,13 @@ namespace OneMoreClick.Views
             _main = main;
             InitializeComponent();
 
-            // ตรวจจับธีม Windows ปัจจุบันตอนโหลด และเซ็ต mode ให้ตรง (row1 highlight logic คงเดิม)
-            _currentThemeMode = DetectWindowsSystemTheme();
-            ApplyThemeMode(_currentThemeMode);
-
-            // T3b behavior 1 — load: activeSet=set1 → เขียน SET1 palette + first accent + OnAccentBrush #FFFFFF
-            ApplySet1Palette();
-            UpdateThemeButtonStates();
-
-            // T3b behavior 1 — mood buttons + tone swatches ทุกตัว Opacity=0.7
-            RefreshToneSwatches();
-            UpdateMoodButtonStates();
-
             // T3b2 — เก็บ reference ของ row-2 accent swatches ทั้ง 4 (Tag: Teal/Blue/Red/Purple)
+            // T4 — ทำก่อน restore: set1 ต้องใช้ base fill ของ swatch เพื่อ resolve accent hex
             CollectAccentSwatches();
+
+            // T4 — โหลดค่า theme ที่ persist ไว้ (default: set1 + light + accent 0 + smooth + tone 0)
+            //      แล้ว apply เหมือน live click พอดี (palette keys + DWM chrome + highlight + opacity + artwork)
+            LoadAndApplyPersistedTheme();
         }
 
         /// <summary>อ่าน Registry เพื่อดูว่า Windows กำลังใช้ธีมอะไร</summary>
@@ -84,6 +84,128 @@ namespace OneMoreClick.Views
                 case "Dark":  ThemeManager.SetMode(true);  break;
                 default:      ThemeManager.SetMode(false); break;
             }
+        }
+
+        // ── T4 — persist theme selection (registry HKCU\Software\1MoreClick\Theme) ──────────
+        // ON LOAD: อ่านค่า (ขาดตัวไหนใช้ default: set1 + light + accentIndex 0 + smooth + tone 0)
+        //          แล้ว apply ให้ได้สถานะปลายทาง "เหมือนกด live click ตัวสุดท้ายพอดี":
+        //          set1 → สถานะปลายทางเดียวกับ row2 (accent) click; set2 → เดียวกับ ToneSwatch_Click
+        //          ครบทั้ง palette keys (AccentBrush/OnAccent/BgMain/BgBar/BgLog/TextPrimary),
+        //          title bar DWM chrome, row-1/row-2 highlight state, mood/tone opacity 0.2/1.0,
+        //          และ MoodToneArt bk/wh switch (เรียกจาก ApplySet1/2Palette อยู่แล้ว)
+        private void LoadAndApplyPersistedTheme()
+        {
+            string activeSet = "set1";
+            string mode      = "light";
+            string mood      = "smooth";
+            int accentIdx    = 0;
+            int toneIdx      = 0;
+
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(ThemeRegPath);
+                if (key != null)
+                {
+                    activeSet = (key.GetValue("activeSet") as string) ?? "set1";
+                    mode      = (key.GetValue("mode")      as string) ?? "light";
+                    mood      = (key.GetValue("mood")      as string) ?? "smooth";
+                    accentIdx = IndexFromValue(key.GetValue("accentIndex"));
+                    toneIdx   = IndexFromValue(key.GetValue("toneIndex"));
+                }
+            }
+            catch { /* อ่าน registry ไม่ได้ → ใช้ default ทั้งชุด (กฎ 06 fallback) */ }
+
+            // clamp + validate (กฎ 06 — ห้ามเชื่อค่าใน registry ฝ่ายเดียว)
+            if (accentIdx < 0 || accentIdx > 3) accentIdx = 0;
+            if (toneIdx   < 0 || toneIdx   > 3) toneIdx   = 0;
+            if (mode != "light" && mode != "dark" && mode != "system") mode = "light";
+            if (!ThemeLibrary.IsValidMood(mood)) mood = "smooth";
+            bool isSet2 = activeSet == "set2";
+
+            // resolve mode → ThemeManager + row-1 state (แทน detect ตอนโหลดเดิม)
+            string resolvedMode = mode == "system" ? DetectWindowsSystemTheme()
+                                : mode == "dark"   ? "Dark"
+                                                   : "Light";
+            ApplyThemeMode(resolvedMode);
+            _currentThemeMode = mode == "system" ? "System" : resolvedMode;
+
+            _currentMood      = mood;
+            _currentToneIndex = toneIdx;
+
+            if (!isSet2)
+            {
+                // ── restore set1 — สถานะปลายทางเดียวกับ row2 (Accent_Click) ──
+                if (_accentSwatches.Length != 4) CollectAccentSwatches();
+
+                string accentTag = AccentTags[accentIdx];
+                ThemeManager.SetAccent(accentTag);
+                _activeAccentIndex = accentIdx;
+                if (accentIdx < _accentSwatchBaseFills.Length &&
+                    _accentSwatchBaseFills[accentIdx] is SolidColorBrush scb)
+                {
+                    _activeAccentHex = scb.Color.ToString();
+                }
+
+                _activeSet = 1;
+                ApplySet1Palette();          // palette keys + DWM chrome + MoodToneArt
+                UpdateThemeButtonStates();   // row-1 highlight ตาม mode ที่ restore
+
+                // T3b3 — set1 active: mood + tone rows กลับ 0.2 ทั้งแถว
+                _toneSelected = false;
+                UpdateMoodButtonStates();
+                RefreshToneSwatches();
+            }
+            else
+            {
+                // ── restore set2 — สถานะปลายทางเดียวกับ ToneSwatch_Click ──
+                _activeSet    = 2;
+                _toneSelected = true;
+
+                ApplySet2Palette();          // palette keys + DWM chrome + MoodToneArt (SET2 RULE)
+                UpdateMoodButtonStates();    // selected mood 1.0 / อื่น 0.2
+                RefreshToneSwatches();       // selected tone 1.0 / อื่น 0.2
+                ClearThemeButtonHighlight(); // row-1 highlight cleared
+                ClearAccentHighlight();      // row-2 accent highlight cleared
+            }
+        }
+
+        /// <summary>
+        /// T4 — บันทึกสถานะ theme ปัจจุบันลง registry (เรียกท้ายทุก selection change:
+        /// row1/row2/mood/tone) — เขียนล้มเหลวได้ ไม่กระทบ UI
+        /// </summary>
+        private void SavePersistedTheme()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(ThemeRegPath);
+                if (key == null) return;
+
+                key.SetValue("activeSet", _activeSet == 2 ? "set2" : "set1", RegistryValueKind.String);
+                key.SetValue("mode", _currentThemeMode.ToLowerInvariant(), RegistryValueKind.String);
+                key.SetValue("accentIndex", _activeAccentIndex, RegistryValueKind.DWord);
+                key.SetValue("mood", _currentMood ?? "smooth", RegistryValueKind.String);
+                key.SetValue("toneIndex", _currentToneIndex, RegistryValueKind.DWord);
+            }
+            catch { /* เขียน registry ไม่สำเร็จ — ครั้งหน้าใช้ default (กฎ 06 fallback) */ }
+        }
+
+        /// <summary>T4 — แปลงค่า registry เป็น index (รองรับ DWORD/string, ค่าว่าง = 0)</summary>
+        private static int IndexFromValue(object value)
+        {
+            if (value is int i) return i;
+            if (value != null && int.TryParse(value.ToString(), out int parsed)) return parsed;
+            return 0;
+        }
+
+        /// <summary>T4 — accent tag → index ใน AccentTags (ไม่รู้จัก = 0)</summary>
+        private static int AccentIndexOf(string tag)
+        {
+            for (int i = 0; i < AccentTags.Length; i++)
+            {
+                if (string.Equals(AccentTags[i], tag, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            return 0;
         }
 
         private void JustRunIt_Click(object sender, RoutedEventArgs e)
@@ -139,6 +261,9 @@ namespace OneMoreClick.Views
                 RefreshToneSwatches();
 
                 UpdateThemeButtonStates();
+
+                // T4 — persist on every selection change
+                SavePersistedTheme();
             }
         }
 
@@ -184,6 +309,7 @@ namespace OneMoreClick.Views
                 // T3b behavior 2 — row2 (accent) click: activeSet=set1 → SET1 palette + accent hex ของ swatch นี้
                 if (btn.Background is SolidColorBrush scb)
                     _activeAccentHex = scb.Color.ToString();
+                _activeAccentIndex = AccentIndexOf(btn.Tag?.ToString() ?? "Teal"); // T4
                 _activeSet = 1;
                 ApplySet1Palette();
 
@@ -212,6 +338,9 @@ namespace OneMoreClick.Views
                 RefreshToneSwatches();       // render swatch ของ mood ใหม่ — ไม่มีตัว selected
 
                 // behavior 3 — NO app color change at this step
+
+                // T4 — persist on every selection change
+                SavePersistedTheme();
             }
         }
 
@@ -252,6 +381,9 @@ namespace OneMoreClick.Views
 
                 // T3b2 — tone click (set1/set2 ทั้งคู่ — handler เดียวกัน) เคลียร์ไฮไลต์ row-2 accent
                 ClearAccentHighlight();
+
+                // T4 — persist on every selection change
+                SavePersistedTheme();
             }
         }
 

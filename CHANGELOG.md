@@ -1,5 +1,16 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T4 b66: persist theme selection) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T4 — Persist theme selection across restarts:** `StartupTab.xaml.cs` — registry storage `HKCU\Software\1MoreClick\Theme` (values: `activeSet` SZ set1/set2, `mode` SZ light/dark/system, `accentIndex` DWORD 0-3 = Teal/Blue/Red/Purple, `mood` SZ, `toneIndex` DWORD 0-3).
+  - **ON LOAD** (`LoadAndApplyPersistedTheme`): read + validate/clamp (rule 06 fallback to defaults set1+light+accent0+smooth+tone0 on missing/garbage), then apply EXACTLY like the last live click — set1 path → `SetAccent`+`ApplySet1Palette`+`UpdateThemeButtonStates` (mood/tone rows fade 0.2); set2 path → `ApplySet2Palette`+`ClearThemeButtonHighlight`+`ClearAccentHighlight`+`UpdateMoodButtonStates`+`RefreshToneSwatches`. Writes all 6 palette keys + DWM title bar chrome + MoodToneArt bk/wh switch.
+  - **ON EVERY selection change** (ThemeBtn_Click / Accent_Click / Mood_Click / ToneSwatch_Click): `SavePersistedTheme` writes current state. Accent_Click also tracks `_activeAccentIndex`.
+  - **set2 restored** = pixel-identical to pre-close (title accent, on-accent contrast, faded rows).
+- **Verification:** CLI harness `scripts/_tmp/T4_harness.cs` 33/37 PASS (registry roundtrip + clamp + partial key); runtime harness `scripts/_tmp/T4_runtime.cs` 21/21 PASS — scenario A set2+neon+tone3→accent `#FF6D00`/onAccent `#363636`/neon surfaces; B set1+light+Blue→row1 highlighted/mood-tone faded 0.2/light artwork; C no-registry→Teal default.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b66 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260907_1357/src_snapshot.zip`.
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify pending: neon+orange → close → reopen → title orange + on-accent dark gray; set1 blue → close → reopen → set1 blue active + set2 rows faded 0.2.
+
 ### [1.6.7] (T5i b65: unclip tone row + START lower) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **ROOT CAUSE (proven, not guessed):** tone row clipped at panel bottom edge = **ไม่มี Height/MaxHeight/clip บน `MoodTonePanel` Border หรือ inner StackPanel เลย** — ตัวตั้งจริงคือ fixed-324 container Grid (ใส่ตั้งแต่ T5b เพื่อ zero layout shift) ที่บีบ arrange slot ของ panel เหลือ `324 − 88 = 236px` ขณะที่ panel content ต้องการ **242px** (border 2 + padding 32 + rows 56+24+48+32 = 160 + gaps 16×3 = 48) → deficit 8px ที่ขอบล่าง; `DropShadowEffect` ของ NeoCard ทำให้ panel ถูก render ลง surface ขนาดเท่า arrange bounds ที่โดน cap → tone circles ถูกตัดที่ขอบล่าง panel (screenshot b64).
