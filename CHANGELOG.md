@@ -1,5 +1,17 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5g b63: raise theme column + symmetric panel spacing) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **Right column raised 24px (T5g):** right StackPanel (Mood&Tone card + expanded panel + START) `Margin="24,0,0,0"` → **`24,-24,0,0`** — VerticalAlignment=Center ไม่มี top margin ให้ลด จึงใช้ negative top margin ยกทั้งคอลัมน์ขึ้น 24px (card/panel/START ขยับขึ้นพร้อมกัน — relative layout ภายในคอลัมน์ไม่เปลี่ยน).
+- **Panel spacing symmetric (T5g):** `MoodTonePanel` Padding `24,16,24,12` → **`24,16,24,16`** (บน/ล่าง = 16 เท่ากัน, ข้างคง 24); row gaps แถว 1-3 (theme buttons / accent swatches / mood) `0,0,0,8` → **`0,0,0,12`**, แถวสุดท้าย (tone) → **`0,0,0,0`** — uniform 12px ระหว่าง rows 1-4.
+- **Gap-to-START ≈ 30px (≥16 spec ✓):** panel สูง ≈ 230px (rows 56+24+48+32=160 + gaps 12×3=36 + padding 32 + border 2); top=88 (card ActualHeight) → bottom ≈ 318 ใน container 324 → เหลือ 6px + START top margin 24 = **~30px** — ไม่ overlap START, ไม่ต้อง trim padding.
+- **KEEP (ตาม spec):** collapsed card **88px** ไม่แตะ (Padding 16,8,16,8 + art 56 + gap 16), single-box cornerRadius mechanism, arrow-only toggle (MoodToneArrowBtn), zero layout shift (START ไม่ขยับตอน expand/collapse — fixed-324 container), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin (fallback `0,88` คงเดิม).
+- **ไม่แตะ (ตาม spec):** `StartupTab.xaml.cs`, ThemeLibrary, tabs อื่น, dialogs, banner, colors, logic.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b63 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260907_1209/src_snapshot.zip` (3.49 MB).
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify pending: คอลัมน์ขวาสูงขึ้น 24px, panel padding บน=ล่าง=16, gaps 12px uniform, tone row ไม่มี bottom margin, gap ระหว่าง panel กับ START ≥16px, collapsed card ยัง 88, expand/collapse START ไม่ขยับ.
+
+
 ### [1.6.7] (T5f b62: compact Mood&Tone card + panel spacing) - 2026-09-06 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Collapsed card shorter (T5f):** `MoodToneCard` Padding `16,12,16,12` → **16,8,16,8**; artwork bottom gap 20 → **16** → collapsed card height **100 → 88** (8 pad + 56 art + 16 gap + 8 pad) — artwork 56 + arrow ยัง fit (เหลือ gap เล็กเหนือ arrow).

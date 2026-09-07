@@ -47,7 +47,8 @@
         </StackPanel>
 
         <!-- ═══ RIGHT ACTION PANEL ═══════════════════════════════════════ -->
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
+        <!-- T5g - right column raised 24px (VerticalAlignment=Center has no top margin to reduce → negative top margin lifts card+panel+START together) -->
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,-24,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
             <Grid Height="324" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
             <!-- T5f - card tightened again: Padding 16,8,16,8 → collapsed height = 8+56+16+8 = 88 -->
@@ -86,14 +87,15 @@
             <!-- T5e - in-window overlay panel (was Popup): child of fixed-324 Grid, attached to the window -->
             <!-- Same NeoCard style as collapsed card -> identical background/border/shadow, no color jump -->
             <!-- T5f - SINGLE-BOX: Margin top = MoodToneCard.ActualHeight (live in code-behind); fallback 0,88 = 8 pad + 56 art + 16 gap + 8 pad -->
-            <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24,16,24,12" Width="320"
+            <!-- T5g - symmetric vertical padding: top 16 / bottom 16 (sides keep 24) -->
+            <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24,16,24,16" Width="320"
                     VerticalAlignment="Top" Margin="0,88,0,0" Panel.ZIndex="10" ClipToBounds="False"
                     Visibility="Collapsed">
                 <StackPanel>
 
 <!-- Light / Dark / System Theme Buttons -->
-<!-- T5f - compact panel: row spacing halved 16 -> 8 -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+<!-- T5g - uniform 12px gap rows 1-4; last row bottom margin 0 -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
@@ -184,7 +186,7 @@
                     </StackPanel>
 
                     <!-- ═══ Accent circles (T2-redo — row 2: UniformGrid 4 คอลัมน์) ═══ -->
-                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,8">
+                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,12">
                         <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
                             <Button.Template>
@@ -219,7 +221,7 @@
                         </Button>
                     </UniformGrid>
                     <!-- ═══ Mood selector (T2-redo — row  ️3: ภาพปุ่ม 48px) ═══ -->
-                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,8">
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,12">
                         <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.2">
                             <Button.Template>
@@ -263,7 +265,7 @@
                     </UniformGrid>
 
                     <!-- ═══ Tone selector (T3b — row 4: วงกลม 32px ผ่าครึ่งทแยง "/" Base(บนซ้าย)→tone(ล่างขวา); SelRing ถูกลบ; opacity rule non-selected 0.7 / selected 1.0) ═══ -->
-                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,8">
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,0">
                         <Button x:Name="ToneSwatch0" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0" Opacity="0.2">
                             <Button.Template>
