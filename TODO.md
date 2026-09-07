@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T3e: darker muted text for earth/ocean** — v1.6.7 b68 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] PROBLEM: unselected tab labels (iamgroot/jumper/puzzle/autopilot) + puzzle sidebar category labels ใช้ `PillBtn` unselected `TextSecondaryBrush` (light `#475569` / dark `#94A3B8`) — อ่านยากบน SET2 earth `#C9C5BD` / ocean `#7FA3B8` เพราะ palette writers ไม่เขียน TextSecondaryBrush
+  - [x] `ThemeLibrary.cs`: token `TextMuted` — set1 light/smooth `#475569` (คงเดิม), set1 dark/neon `#94A3B8` (คงเดิม), earth `#4E5A64`, ocean `#2E4356`; expose `Palette.TextMuted` + `Set1Palette.TextMuted`
+  - [x] `Styles.xaml`: PillBtn unselected Foreground → `{DynamicResource TextMutedBrush}` (selected/hover ไม่แตะ; UTF-16 LE BOM preserved)
+  - [x] `StartupTab.xaml.cs`: ApplySet1Palette + ApplySet2Palette เขียน `TextMutedBrush` (load/restore เรียกทั้งคู่ → ครอบคลุม)
+  - [x] ไม่แตะ: selected styles, TextPrimary, OnAccent, backgrounds, logic, tabs อื่น
+  - [x] CLI harness `scripts/_tmp/T3e_harness.cs` 42/42 PASS; Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b68 ×3
+  - [ ] Owner: runtime verify — mood earth/ocean → unselected tab + sidebar category labels อ่านชัดบนพื้น Base
+
 - [x] **T-SHADOW: halve shadow intensity app-wide** — v1.6.7 b67 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] 9 DropShadowEffect opacity × 0.5: Styles.xaml NeoCard(0.5→0.25) NeoBtn(0.5→0.25) NeoBtn-pressed(0.5→0.25) ToggleSwitch(1→0.5) ItemRow(1→0.5); StartupTab.xaml hero(0.8→0.4) START(0.9→0.45); ForegroundTab.xaml(0→0 skip); BackgroundCfgTab.xaml.cs(0.3→0.15)
   - [x] BlurRadius/ShadowDepth/Direction/Color unchanged; visual only — ไม่แตะ logic, ThemeLibrary, other tabs, dialogs, banner, colors, layout

@@ -480,6 +480,7 @@ namespace OneMoreClick.Views
             WriteBrush("BgBarBrush", p.BgBar);
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
+            WriteBrush("TextMutedBrush", p.TextMuted);   // T3e — muted text (set1 light/dark)
             WriteBrush("AccentBrush", _activeAccentHex);
             WriteBrush("OnAccentBrush", "#FFFFFF");
 
@@ -504,6 +505,7 @@ namespace OneMoreClick.Views
             WriteBrush("BgBarBrush", p.BgBar);
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
+            WriteBrush("TextMutedBrush", p.TextMuted);   // T3e — muted text (per mood)
 
             // T5c — header artwork สลับตาม resolved isDark ของ SET2 (mood defines its own luminance)
             UpdateMoodToneArt(_currentMood == "neon");

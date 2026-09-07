@@ -1,5 +1,17 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T3e b68: darker muted text for earth/ocean) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T3e — darker muted text for earth/ocean:** unselected tab labels (iamgroot/jumper/puzzle/autopilot, MainWindow) + puzzle sidebar category labels (BackgroundCfgTab) ใช้ `PillBtn` style เดียวกัน — unselected `Foreground` เดิม `{DynamicResource TextSecondaryBrush}` (light `#475569` / dark `#94A3B8`) อ่านยากบนพื้น SET2 earth (`#C9C5BD`) / ocean (`#7FA3B8`) เพราะ palette writers ไม่เคยเขียน TextSecondaryBrush → เปลี่ยนเป็น token ใหม่ `TextMuted`:
+  - `ThemeLibrary.cs` — เพิ่ม token `TextMuted` (owner values): set1 light / smooth = `#475569` (คง muted hex เดิม), set1 dark / neon = `#94A3B8` (คงเดิม), earth = `#4E5A64`, ocean = `#2E4356`; expose ผ่าน `Palette.TextMuted` + `Set1Palette.TextMuted`
+  - `Styles.xaml` — `PillBtn` unselected `Foreground` → `{DynamicResource TextMutedBrush}` (selected = OnAccentBrush / hover = AccentBrush ไม่แตะ; UTF-16 LE BOM preserved FF FE)
+  - `StartupTab.xaml.cs` — `ApplySet1Palette()` + `ApplySet2Palette()` เขียน `TextMutedBrush` (load/restore path เรียก 2 ตัวนี้อยู่แล้ว → ครอบคลุม)
+- **ไม่แตะ (ตาม spec):** selected tab/category styles, TextPrimary, OnAccent, backgrounds, logic, tabs อื่น, dialogs, banner
+- **Verification:** CLI harness `scripts/_tmp/T3e_harness.cs` **42/42 PASS** (SET1 light/dark + 4 moods × 4 tones × light/dark + fallback + regression TextPrimary/OnAccent)
+- **Files:** `src/1MoreClick.App/Theme/ThemeLibrary.cs`, `src/1MoreClick.App/Resources/Styles.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b68 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260907_1805/src_snapshot.zip` (3.50 MB).
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify pending: mood earth/ocean → unselected tab + sidebar category labels อ่านชัดบนพื้น Base.
+
 ### [1.6.7] (T-SHADOW b67: halve shadow intensity app-wide) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T-SHADOW — Halve DropShadowEffect Opacity app-wide (visual only):** multiplied every `DropShadowEffect.Opacity` by 0.5 across 4 files / 9 instances:

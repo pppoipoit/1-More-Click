@@ -64,6 +64,15 @@ namespace OneMoreClick.Theme
         // TextPrimary ของ dark theme (owner-verified)
         private const string DarkTextPrimary = "#898989";
 
+        // --- T3e — TEXTMUTED (muted text token — owner values) ---
+        // set1 light / smooth = คง muted hex เดิม (LightMode TextSecondaryBrush)
+        // set1 dark  / neon  = คง muted hex เดิม (DarkMode  TextSecondaryBrush)
+        // earth / ocean = เข้มขึ้นเพื่อให้อ่านง่ายบนพื้น Base ของ 2 mood นี้
+        private const string LightMutedText = "#475569";
+        private const string DarkMutedText  = "#94A3B8";
+        private const string EarthMutedText = "#4E5A64";
+        private const string OceanMutedText = "#2E4356";
+
         // ================================================================
         // ===== T3a — SURFACE TOKENS (owner-verified — ห้ามแก้ค่า ห้ามเดา) =====
         // ================================================================
@@ -160,6 +169,7 @@ namespace OneMoreClick.Theme
             public string BgSurface { get; internal set; }
             public string TextPrimary { get; internal set; }
             public string TextSecondary { get; internal set; }
+            public string TextMuted { get; internal set; }   // T3e — muted text token (per mood)
             public string Accent { get; internal set; }
             public string AccentSoft { get; internal set; }
             public string OnAccent { get; internal set; }   // T3a per-tone on-accent text
@@ -176,6 +186,7 @@ namespace OneMoreClick.Theme
             public string BgBar { get; internal set; }
             public string BgLog { get; internal set; }
             public string TextPrimary { get; internal set; }
+            public string TextMuted { get; internal set; }   // T3e — muted text token (set1 light/dark)
             public string OnAccent { get; internal set; }  // T3a2: SET1 on-accent = #FFFFFF คงที่
         }
 
@@ -213,6 +224,16 @@ namespace OneMoreClick.Theme
 
             string bgSurface, textPrimary, textSecondary, accentSoft;
 
+            // T3e — muted text token per mood (SET2 RULE: mood defines its own luminance)
+            string textMuted;
+            switch ((mood ?? "").Trim().ToLowerInvariant())
+            {
+                case "neon":  textMuted = DarkMutedText;  break;
+                case "earth": textMuted = EarthMutedText; break;
+                case "ocean": textMuted = OceanMutedText; break;
+                default:      textMuted = LightMutedText; break; // smooth (fallback)
+            }
+
             if (isDark)
             {
                 bgSurface = Mix(m.DarkBg, "#FFFFFF", 0.88); // DarkBg 88% + ขาว 12%
@@ -236,6 +257,7 @@ namespace OneMoreClick.Theme
                 BgSurface = bgSurface,
                 TextPrimary = textPrimary,
                 TextSecondary = textSecondary,
+                TextMuted = textMuted,        // T3e per-mood muted text
                 Accent = tone,
                 AccentSoft = accentSoft,
                 OnAccent = GetOnAccent(mood, toneIndex), // T3a per-tone
@@ -258,6 +280,7 @@ namespace OneMoreClick.Theme
                     BgBar = Set1DarkBgBar,
                     BgLog = Set1DarkBgLog,
                     TextPrimary = DarkTextPrimary,
+                    TextMuted = DarkMutedText,   // T3e set1 dark — keep current dark muted hex
                     OnAccent = Set1OnAccent
                 }
                 : new Set1Palette
@@ -266,6 +289,7 @@ namespace OneMoreClick.Theme
                     BgBar = Set1LightBgBar,
                     BgLog = Set1LightBgLog,
                     TextPrimary = DarkBgShared,
+                    TextMuted = LightMutedText,  // T3e set1 light — keep current light muted hex
                     OnAccent = Set1OnAccent
                 };
         }
