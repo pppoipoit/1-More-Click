@@ -1,5 +1,15 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T-SHADOW b67: halve shadow intensity app-wide) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T-SHADOW — Halve DropShadowEffect Opacity app-wide (visual only):** multiplied every `DropShadowEffect.Opacity` by 0.5 across 4 files / 9 instances:
+  - `Resources/Styles.xaml` — NeoCard (0.5→0.25), NeoBtn normal (0.5→0.25), NeoBtn pressed (0.5→0.25), ToggleSwitch thumb (1→0.5), ItemRow (1→0.5)
+  - `Views/StartupTab.xaml` — hero panel border (0.8→0.4), START button (0.9→0.45)
+  - `Views/ForegroundTab.xaml` — text-block effect (0→0, unchanged since 0×0.5=0)
+  - `Views/BackgroundCfgTab.xaml.cs` — code-behind DropShadowEffect (0.3→0.15)
+  - BlurRadius / ShadowDepth / Direction / Color unchanged; no logic, colors, layout, theme, tab, dialog, or banner changes.
+  - Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b67 ×3.
+
 ### [1.6.7] (T4 b66: persist theme selection) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T4 — Persist theme selection across restarts:** `StartupTab.xaml.cs` — registry storage `HKCU\Software\1MoreClick\Theme` (values: `activeSet` SZ set1/set2, `mode` SZ light/dark/system, `accentIndex` DWORD 0-3 = Teal/Blue/Red/Purple, `mood` SZ, `toneIndex` DWORD 0-3).

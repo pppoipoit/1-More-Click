@@ -1,5 +1,10 @@
 TODO — 1MoreClick
 
+- [x] **T-SHADOW: halve shadow intensity app-wide** — v1.6.7 b67 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] 9 DropShadowEffect opacity × 0.5: Styles.xaml NeoCard(0.5→0.25) NeoBtn(0.5→0.25) NeoBtn-pressed(0.5→0.25) ToggleSwitch(1→0.5) ItemRow(1→0.5); StartupTab.xaml hero(0.8→0.4) START(0.9→0.45); ForegroundTab.xaml(0→0 skip); BackgroundCfgTab.xaml.cs(0.3→0.15)
+  - [x] BlurRadius/ShadowDepth/Direction/Color unchanged; visual only — ไม่แตะ logic, ThemeLibrary, other tabs, dialogs, banner, colors, layout
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b67 ×3
+
 - [x] **T4: persist theme selection across restarts** — v1.6.7 b66 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Storage: registry `HKCU\Software\1MoreClick\Theme` — `activeSet` (SZ set1/set2), `mode` (SZ light/dark/system), `accentIndex` (DWORD 0-3 = Teal/Blue/Red/Purple), `mood` (SZ), `toneIndex` (DWORD 0-3)
   - [x] ON LOAD (`LoadAndApplyPersistedTheme`): read + validate/clamp (rule 06 fallback defaults set1+light+accent0+smooth+tone0), apply exactly like last live click — set1 path → SetAccent+ApplySet1Palette+UpdateThemeButtonStates; set2 path → ApplySet2Palette+ClearThemeButtonHighlight+ClearAccentHighlight+UpdateMoodButtonStates+RefreshToneSwatches

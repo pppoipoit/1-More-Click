@@ -15,8 +15,8 @@
                     <Border Width="56" Height="56" CornerRadius="14"
                             Background="{DynamicResource AccentBrush}" VerticalAlignment="Top">
                         <Border.Effect>
-                            <DropShadowEffect Direction="315" ShadowDepth="6" BlurRadius="18"
-                                              Color="#30000000" Opacity="0.8"/>
+                                                        <DropShadowEffect Direction="315" ShadowDepth="6" BlurRadius="18"
+                                              Color="#30000000" Opacity="0.4"/>
                         </Border.Effect>
                         <Image Source="/1MoreClick;component/Resources/Cursor.png" Width="28" Height="28" Stretch="Uniform"/>
                     </Border>
@@ -328,8 +328,8 @@
                     <ControlTemplate TargetType="Button">
                         <Border Background="{DynamicResource AccentBrush}" CornerRadius="88">
                             <Border.Effect>
-                                <DropShadowEffect Direction="315" ShadowDepth="12" BlurRadius="24"
-                                                  Color="#30000000" Opacity="0.9"/>
+                                                                <DropShadowEffect Direction="315" ShadowDepth="12" BlurRadius="24"
+                                                  Color="#30000000" Opacity="0.45"/>
                             </Border.Effect>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Text="⏻" FontSize="40" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center"/>
