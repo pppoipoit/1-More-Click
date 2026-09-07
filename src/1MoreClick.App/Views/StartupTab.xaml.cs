@@ -19,6 +19,12 @@ namespace OneMoreClick.Views
         // ── T3b5 — shared fade constant: non-selected mood/tone opacity ──
         private const double UnselectedOpacity = 0.2;
 
+        // ── T5i — UNCLIP: negative bottom margin neutralizes the fixed-324 container's arrange cap
+        // (slot = 324 - 88 + 16 = 252 ≥ panel content 242) so MoodTonePanel always sizes to content —
+        // all 4 rows + 16px bottom padding + bottom border fully inside the panel box. The overflow
+        // draws below the container as an overlay (ZIndex 10 + ClipToBounds=False) → zero layout shift. ──
+        private const double PanelUnclipBottomMargin = -16;
+
         // ── T3b — theme state machine ─────────────────────────────────────
         // activeSet = 1 → row1 (mode) / row2 (accent): SET1 palette + accent hex + OnAccentBrush #FFFFFF
         // activeSet = 2 → mood/tone: SET2 palette, isDark = (mood == "neon") — mood defines its own luminance
@@ -89,8 +95,10 @@ namespace OneMoreClick.Views
             bool expand = MoodTonePanel.Visibility != Visibility.Visible;
 
             // T5d/T5e — panel top = collapsed card height (ActualHeight) → sits exactly below the card,
-            // no sideways/downward offset; panel is a window child → follows the window when dragged
-            MoodTonePanel.Margin = new Thickness(0, MoodToneCard.ActualHeight, 0, 0);
+            // no sideways/downward offset; panel is a window child → follows the window when dragged.
+            // T5i — bottom = PanelUnclipBottomMargin (-16): keeps the arrange cap neutralized on every
+            // toggle (the XAML fallback alone would be overwritten back to a capped 236px slot here).
+            MoodTonePanel.Margin = new Thickness(0, MoodToneCard.ActualHeight, 0, PanelUnclipBottomMargin);
             MoodTonePanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
 
             // T5e — SINGLE-BOX LOOK: expanded → card rounds top corners only, panel rounds bottom

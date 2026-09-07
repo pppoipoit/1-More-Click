@@ -1,5 +1,18 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5i b65: unclip tone row + START lower) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **ROOT CAUSE (proven, not guessed):** tone row clipped at panel bottom edge = **ไม่มี Height/MaxHeight/clip บน `MoodTonePanel` Border หรือ inner StackPanel เลย** — ตัวตั้งจริงคือ fixed-324 container Grid (ใส่ตั้งแต่ T5b เพื่อ zero layout shift) ที่บีบ arrange slot ของ panel เหลือ `324 − 88 = 236px` ขณะที่ panel content ต้องการ **242px** (border 2 + padding 32 + rows 56+24+48+32 = 160 + gaps 16×3 = 48) → deficit 8px ที่ขอบล่าง; `DropShadowEffect` ของ NeoCard ทำให้ panel ถูก render ลง surface ขนาดเท่า arrange bounds ที่โดน cap → tone circles ถูกตัดที่ขอบล่าง panel (screenshot b64).
+- **UNCLIP (T5i):** neutralize cap ด้วย negative bottom margin — `MoodTonePanel` Margin `0,88,0,0` → **`0,88,0,-16`** (slot = 324−88+16 = 252 ≥ 242) → panel **size ตามเนื้อหาเต็ม 242px**: ครบ 4 แถว + bottom padding 16 + border ล่าง อยู่ในกรอบ panel เสมอ; overflow 6-8px วาดลงใต้ container เป็น overlay (ZIndex 10 + ClipToBounds=False มีอยู่แล้ว) — Grid ยัง fix 324 → **zero layout shift คงเดิม**.
+- **CODE-BEHIND (T5i):** `StartupTab.xaml.cs` — เพิ่ม const `PanelUnclipBottomMargin = -16` + toggle handler เขียน Margin เป็น `new Thickness(0, MoodToneCard.ActualHeight, 0, PanelUnclipBottomMargin)` (เดิม bottom = 0 จะ reset cap กลับมาทุกครั้งที่กด toggle). live ActualHeight margin คงเดิม (แค่เติม bottom).
+- **START LOWER (T5i):** `JustRunIt` Margin `0,24,0,16` → **`0,32,0,16`** — panel bottom (runtime) = card ActualHeight 90 (incl. border 1×2) + panel 242 = 332; START top = 324 + 32 = 356 → **gap = 24px** (เดิม margin 24 → gap 18).
+- **KEEP (ตาม spec):** spacing symmetric — Padding `24,16,24,16` คงเดิม, row gaps 16 uniform คงเดิม; collapsed card **88px** ไม่แตะ; single-box cornerRadius, arrow-only toggle, zero layout shift (fixed-324 container ไม่แตะ), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin (fallback top `0,88` คงเดิม).
+- **ไม่แตะ (ตาม spec):** ThemeLibrary, tabs อื่น, dialogs, banner, colors, logic (code-behind แก้เฉพาะ margin-glue 1 บรรทัด + const — ไม่แตะ logic).
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b65 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260907_1339/src_snapshot.zip` (3.49 MB).
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`.
+- Owner runtime verify pending: expand → tone circles + bottom padding เต็มวงไม่โดนตัด; gap panel→START ≈24px; collapsed card 88; expand/collapse START ไม่ขยับ; uac/ทุก tab ปกติ.
+
+
 ### [1.6.7] (T5h b64: START down + raise boxes + airier panel) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **START DOWN (T5h):** negative top margin moved OFF the right StackPanel → `Margin="24,-24,0,0"` → **`24,0,0,0`** (START กลับตำแหน่งแนวตั้ง pre-T5g) — raise ย้ายไปทำที่ fixed-324 Grid (card+panel container) แทน เพื่อไม่ให้ START โดน column raise.

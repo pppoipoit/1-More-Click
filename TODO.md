@@ -1,5 +1,16 @@
 TODO — 1MoreClick
 
+- [x] **T5i: unclip tone row + START lower** — v1.6.7 b65 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] ROOT CAUSE: ไม่มี Height/MaxHeight/clip บน MoodTonePanel/StackPanel — cap จริง = fixed-324 container Grid (slot 324−88=236 < content 242) + NeoCard DropShadowEffect clip ตาม bounds → tone circles ถูกตัดที่ขอบล่าง
+  - [x] UNCLIP: MoodTonePanel Margin 0,88,0,0 → **0,88,0,-16** (slot 252 ≥ 242) — panel size ตามเนื้อหา ครบ 4 แถว + bottom padding 16 + border ล่าง; overflow = overlay (ZIndex 10) — Grid ยัง fix 324 → zero layout shift
+  - [x] CODE-BEHIND: const `PanelUnclipBottomMargin = -16` + toggle Margin bottom ใช้ const (ไม่งั้น cap กลับมาทุกครั้งที่กด toggle); live ActualHeight top margin คงเดิม
+  - [x] START LOWER: JustRunIt Margin 0,24,0,16 → **0,32,0,16** — gap panel-bottom(332) → START-top(356) = **24px**
+  - [x] KEEP: Padding 24,16,24,16 + row gaps 16 uniform, collapsed card 88px, single-box cornerRadius, arrow-only toggle, arrow rotation, selection logic, opacity 0.2, bk/wh live switch
+  - [x] ไม่แตะ: ThemeLibrary, other tabs, dialogs, banner, colors, logic
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b65 ×3
+  - [ ] Owner: runtime verify — tone row ไม่โดน clip; gap-to-START ≈24px; collapsed 88; expand/collapse ไม่ shift
+
+
 - [x] **T5h: START down + raise boxes + airier symmetric panel** — v1.6.7 b64 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] START DOWN: right StackPanel Margin 24,-24,0,0 → **24,0,0,0** (START กลับตำแหน่ง pre-T5g; negative margin ย้ายออกจาก StackPanel)
   - [x] BOXES UP: raise ย้ายไป fixed-324 Grid — Margin (ไม่มี) → **0,-36,0,0** (column offset -24 → -36, START ไม่โดน)

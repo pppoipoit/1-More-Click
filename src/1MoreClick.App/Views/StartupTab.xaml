@@ -90,8 +90,14 @@
             <!-- Same NeoCard style as collapsed card -> identical background/border/shadow, no color jump -->
             <!-- T5f - SINGLE-BOX: Margin top = MoodToneCard.ActualHeight (live in code-behind); fallback 0,88 = 8 pad + 56 art + 16 gap + 8 pad -->
             <!-- T5h - padding kept 16/16 symmetric (20/20 tried → gap-to-START 10px < 16 spec → trimmed to 16 first per spec; final gap 18px) -->
+            <!-- T5i - UNCLIP (root cause): NO Height/MaxHeight/clip exists on this Border or its StackPanel — the real cap is the
+                 fixed-324 parent Grid: it constrains the panel's arrange slot to 324-88=236px while the content needs
+                 242px (border 2 + padding 32 + rows 56+24+48+32 + gaps 16x3) → the NeoCard's DropShadowEffect renders the
+                 panel into a surface clipped at the capped bounds → tone circles sliced at the panel's bottom edge.
+                 Fix: negative bottom margin (-16) neutralizes the cap (slot = 324-88+16 = 252 ≥ 242) → panel sizes to
+                 content; the 6-8px overflow draws below the container as an overlay (ZIndex 10 + ClipToBounds=False). -->
             <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24,16,24,16" Width="320"
-                    VerticalAlignment="Top" Margin="0,88,0,0" Panel.ZIndex="10" ClipToBounds="False"
+                    VerticalAlignment="Top" Margin="0,88,0,-16" Panel.ZIndex="10" ClipToBounds="False"
                     Visibility="Collapsed">
                 <StackPanel>
 
@@ -313,8 +319,10 @@
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
+            <!-- T5i - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 (incl. 1px border x2) + panel 242 = 332;
+                 START top = 324 (container) + 32 = 356 → gap = 356-332 = 24px (was margin 24 → gap 18) -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
-                    Width="168" Height="168" Margin="0,24,0,16"
+                    Width="168" Height="168" Margin="0,32,0,16"
                     BorderThickness="0" Cursor="Hand">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
