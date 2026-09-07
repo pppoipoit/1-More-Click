@@ -1,5 +1,16 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5h b64: START down + raise boxes + airier panel) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **START DOWN (T5h):** negative top margin moved OFF the right StackPanel → `Margin="24,-24,0,0"` → **`24,0,0,0`** (START กลับตำแหน่งแนวตั้ง pre-T5g) — raise ย้ายไปทำที่ fixed-324 Grid (card+panel container) แทน เพื่อไม่ให้ START โดน column raise.
+- **BOXES UP (T5h):** fixed-324 Grid `Margin` (ไม่มี) → **`0,-36,0,0`** — column offset -24 → -36 ยก Mood&Tone card + expanded panel ขึ้นเพิ่ม (START ไม่โดน raise).
+- **PANEL AIRIER (T5h):** row gaps แถว 1-3 (theme buttons / accent swatches / mood) `0,0,0,12` → **`0,0,0,16`** — uniform 16px, แถวสุดท้าย (tone) คง `0,0,0,0`; Padding ทดลอง 16/16 → 20/20 แต่ gap-to-START เหลือ 10px < 16 spec → **trim padding กลับ `24,16,24,16`** ก่อนตาม spec (ไม่ต้องลด gaps ถึง 14).
+- **GAP-TO-START = 18px (≥16 spec ✓):** panel สูง 242px (rows 56+24+48+32=160 + gaps 16×3=48 + padding 32 + border 2); top=88 (card ActualHeight) → panel bottom = 330; START top = 324 (container) + margin 24 = 348 → gap = **18px**.
+- **KEEP (ตาม spec):** collapsed card **88px** ไม่แตะ (Padding 16,8,16,8 + art 56 + gap 16), single-box cornerRadius mechanism, arrow-only toggle (MoodToneArrowBtn), zero layout shift (ไม่ขยับตอน expand/collapse — fixed-324 container), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin (fallback `0,88` คงเดิม).
+- **ไม่แตะ (ตาม spec):** `StartupTab.xaml.cs`, ThemeLibrary, tabs อื่น, dialogs, banner, colors, logic.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b64 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260907_1233/src_snapshot.zip` (3.49 MB).
+
+
 ### [1.6.7] (T5g b63: raise theme column + symmetric panel spacing) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **Right column raised 24px (T5g):** right StackPanel (Mood&Tone card + expanded panel + START) `Margin="24,0,0,0"` → **`24,-24,0,0`** — VerticalAlignment=Center ไม่มี top margin ให้ลด จึงใช้ negative top margin ยกทั้งคอลัมน์ขึ้น 24px (card/panel/START ขยับขึ้นพร้อมกัน — relative layout ภายในคอลัมน์ไม่เปลี่ยน).

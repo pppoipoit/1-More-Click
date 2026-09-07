@@ -1,5 +1,16 @@
 TODO — 1MoreClick
 
+- [x] **T5h: START down + raise boxes + airier symmetric panel** — v1.6.7 b64 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] START DOWN: right StackPanel Margin 24,-24,0,0 → **24,0,0,0** (START กลับตำแหน่ง pre-T5g; negative margin ย้ายออกจาก StackPanel)
+  - [x] BOXES UP: raise ย้ายไป fixed-324 Grid — Margin (ไม่มี) → **0,-36,0,0** (column offset -24 → -36, START ไม่โดน)
+  - [x] AIRIER: row gaps แถว 1-3 12 → **16px** uniform (แถวสุดท้าย 0); Padding ทดลอง 20/20 → gap-to-START 10px < 16 → **trim กลับ 16/16** ตาม spec (ไม่ต้องลด gaps 14)
+  - [x] GAP-TO-START = **18px** ≥16px spec (panel 242px = rows 160 + gaps 48 + padding 32 + border 2; bottom=330; START top=324+24=348)
+  - [x] KEEP: collapsed card 88px, single-box cornerRadius, arrow-only toggle, zero layout shift, arrow rotation, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin
+  - [x] ไม่แตะ: StartupTab.xaml.cs, ThemeLibrary, other tabs, dialogs, banner, colors, logic
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b64 ×3
+  - [ ] Owner: runtime verify — START กลับตำแหน่งเดิม; กล่องขึ้น -36; gaps 16px; gap-to-START ≥16; collapsed 88; expand/collapse ไม่ shift
+
+
 - [x] **T5g: raise theme column + symmetric panel spacing** — v1.6.7 b63 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] COLUMN UP 24px: right StackPanel Margin 24,0,0,0 → **24,-24,0,0** (Center alignment ไม่มี top margin ให้ลด → negative margin ยก card+panel+START ขึ้นพร้อมกัน)
   - [x] PANEL SYMMETRIC: `MoodTonePanel` Padding 24,16,24,12 → **24,16,24,16** (บน=ล่าง=16); row gaps แถว 1-3 → **12px** uniform, แถวสุดท้าย (tone) → **0**
