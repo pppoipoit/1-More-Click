@@ -1,5 +1,14 @@
 TODO — 1MoreClick
 
+- [x] **T6: banner with real fonts (Bundy Yellow + Janetta Silloam)** — v1.6.7 b69 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Embed 3 fonts → `Resources/Fonts/` + `<Resource>` (กลไกเดียวกับ SignPainter): `BndyYlwHS.ttf` ("Bundy Yellow HollowShadowed" — ฝังแต่ไม่ใช้), `BndyYlwSolid.ttf` ("Bundy Yellow" = SOLID — **ตัวที่ใช้**), `Janetta Silloam.ttf` ("Janetta Silloam")
+  - [x] Banner 2 บรรทัดแทน "1 MORE CLICK" เดิม: L1 "1 MORE"(Bundy 60/TextPrimary)+"TIME"(Janetta 54/TextPrimary); L2 "NO"(Janetta 54/TextPrimary)+"MORE CLICK"(Bundy 60/AccentBrush LIVE)
+  - [x] Baseline sync วัดจริง (FormattedText .NET48): Bundy@60=54.0px / Janetta@54=48.6px → Janetta TranslateY +5.4, Bundy 0 (ทั้ง 2 บรรทัด)
+  - [x] COLOR SYNC: "MORE CLICK" = DynamicResource AccentBrush → recolor live ทุก tone/accent/mood light+dark + restore-from-registry (ไม่แตะ palette writers)
+  - [x] คงเดิม: subtext 2 บรรทัด + BUILD_STATUS chip; ไม่แตะ theme panel, tabs, dialogs, logic, ThemeLibrary
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b69 ×3
+  - [ ] Owner: runtime verify — ฟอนต์ถูกต้อง 2 บรรทัด, baseline ตรงกัน, MORE CLICK recolor live ทุก mood/tone
+
 - [x] **T3e: darker muted text for earth/ocean** — v1.6.7 b68 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] PROBLEM: unselected tab labels (iamgroot/jumper/puzzle/autopilot) + puzzle sidebar category labels ใช้ `PillBtn` unselected `TextSecondaryBrush` (light `#475569` / dark `#94A3B8`) — อ่านยากบน SET2 earth `#C9C5BD` / ocean `#7FA3B8` เพราะ palette writers ไม่เขียน TextSecondaryBrush
   - [x] `ThemeLibrary.cs`: token `TextMuted` — set1 light/smooth `#475569` (คงเดิม), set1 dark/neon `#94A3B8` (คงเดิม), earth `#4E5A64`, ocean `#2E4356`; expose `Palette.TextMuted` + `Set1Palette.TextMuted`

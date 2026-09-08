@@ -1,5 +1,19 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6 b69: banner with real fonts Bundy Yellow + Janetta Silloam) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6 — Banner with real fonts:** ลบ TextBlock "1 MORE CLICK" (Black 52) เดิม → แบนเนอร์ 2 บรรทัด ผสม 2 ฟอนต์:
+  - Line 1: "1 MORE" (Bundy Yellow Solid, 60px, TextPrimaryBrush) + "TIME" (Janetta Silloam, 54px, TextPrimaryBrush)
+  - Line 2: "NO" (Janetta Silloam, 54px, TextPrimaryBrush) + "MORE CLICK" (Bundy Yellow Solid, 60px, **AccentBrush**)
+  - **Fonts embedded (3 ไฟล์ → `Resources/Fonts/` + `<Resource>` ใน csproj — กลไกเดียวกับ SignPainter):** `BndyYlwHS.ttf` (family "Bundy Yellow HollowShadowed" — ฝังตาม spec แต่ *ไม่ใช้* ในแบนเนอร์), `BndyYlwSolid.ttf` (family "Bundy Yellow" — **ตัวที่ใช้ = SOLID variant**), `Janetta Silloam.ttf` (family "Janetta Silloam"). Family names resolve ผ่าน WPF GlyphTypeface (วัดจริง ไม่เดา)
+  - **Baseline sync (ground truth วัดจริงด้วย FormattedText .NET48):** Bundy@60 baseline = **54.0px** / Janetta@54 baseline = **48.6px** → Janetta ทุกตัว `TranslateTransform Y=+5.4` (ลงล่าง), Bundy `Y=0` → baseline ตรงกันที่ 54.0px ทั้ง 2 บรรทัด; word gap = Margin 10px
+  - **COLOR SYNC:** "MORE CLICK" ใช้ `{DynamicResource AccentBrush}` — ApplySet1Palette/ApplySet2Palette เขียน AccentBrush อยู่แล้วทุก path (tone/accent/mood/theme click + restore-from-registry load) → recolor live ครบทุก mood/tone light+dark **โดยไม่แตะโค้ดเพิ่ม**
+  - คงเดิม: subtext ("lazy click..." / "WORK SMART, NOT HARD"), BUILD_STATUS chip, โครงสร้าง hero panel
+- **ไม่แตะ (ตาม spec):** theme panel, tabs, dialogs, logic, ThemeLibrary values, code-behind
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/1MoreClick.App.csproj`, `Resources/Fonts/{BndyYlwHS,BndyYlwSolid,Janetta Silloam}.ttf` (ใหม่ ×3), `version.json` (b69 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260908_1438/src_snapshot.zip` (3.50 MB)
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+- Owner runtime verify pending: ฟอนต์แสดงถูกต้องทั้ง 2 บรรทัด, baseline ตรงกัน, "MORE CLICK" เปลี่ยนสี live ตาม tone/accent ทุก mood light+dark
+
 ### [1.6.7] (T3e b68: darker muted text for earth/ocean) - 2026-09-07 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T3e — darker muted text for earth/ocean:** unselected tab labels (iamgroot/jumper/puzzle/autopilot, MainWindow) + puzzle sidebar category labels (BackgroundCfgTab) ใช้ `PillBtn` style เดียวกัน — unselected `Foreground` เดิม `{DynamicResource TextSecondaryBrush}` (light `#475569` / dark `#94A3B8`) อ่านยากบนพื้น SET2 earth (`#C9C5BD`) / ocean (`#7FA3B8`) เพราะ palette writers ไม่เคยเขียน TextSecondaryBrush → เปลี่ยนเป็น token ใหม่ `TextMuted`:

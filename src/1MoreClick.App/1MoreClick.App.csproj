@@ -58,5 +58,8 @@
     <Resource Include="Resources\Mood_Tone_bk.png" />
     <Resource Include="Resources\Mood_Tone_wh.png" />
     <Resource Include="Resources\Fonts\SignPainter HouseScript Regular.ttf" />
+    <Resource Include="Resources\Fonts\BndyYlwHS.ttf" />
+    <Resource Include="Resources\Fonts\BndyYlwSolid.ttf" />
+    <Resource Include="Resources\Fonts\Janetta Silloam.ttf" />
   </ItemGroup>
 </Project>
