@@ -229,6 +229,39 @@ namespace OneMoreClick.Views
             MoodToneCard.CornerRadius  = expand ? new CornerRadius(16, 16, 0, 0) : new CornerRadius(16);
             MoodTonePanel.CornerRadius = expand ? new CornerRadius(0, 0, 16, 16) : new CornerRadius(16);
 
+            // T5j — KILL THE SEAM: expanded → card/panel Effect=null (local value overrides the NeoCard
+            // style setter) so the two per-card shadows cannot bleed into the joint; ONE outer shadow is
+            // cast by MoodToneUnionShadow (underlay spanning the exact union geometry, ZIndex -1).
+            // NOTE: the effect cannot go on the fixed-324 Grid itself — T5i proved an Effect renders the
+            // subtree into a surface sized to the element's RenderSize (324px), which would re-clip the
+            // panel's 28px overflow below the cap (arrow + bottom of the tone row would vanish).
+            // Collapsed → card/panel shadows restored via ClearValue (style setter reapplies NeoCard effect).
+            if (expand)
+            {
+                MoodToneCard.Effect  = null;
+                MoodTonePanel.Effect = null;
+                MoodTonePanel.UpdateLayout();   // ActualHeight valid before sizing the union underlay
+                MoodToneUnionShadow.Height = MoodToneCard.ActualHeight + MoodTonePanel.ActualHeight;
+                MoodToneUnionShadow.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                MoodToneCard.ClearValue(Border.EffectProperty);    // NeoCard style effect back
+                MoodTonePanel.ClearValue(Border.EffectProperty);
+                MoodToneUnionShadow.Visibility = Visibility.Collapsed;
+            }
+
+            // T5j — no visible line (light or dark) at the joint: expanded → card has NO bottom border,
+            // panel has NO top border; collapsed → both back to full 1px border.
+            MoodToneCard.BorderThickness  = expand ? new Thickness(1, 1, 1, 0) : new Thickness(1);
+            MoodTonePanel.BorderThickness = expand ? new Thickness(1, 0, 1, 1) : new Thickness(1);
+
+            // T5j — ARROW AT BOTTOM: expanded → card arrow hidden (NO duplicate arrow at the joint),
+            // panel arrow (MoodToneArrowBtnPanel, static 180° = pointing up) shown below row 4.
+            // Collapsed → card arrow back (pointing down), panel arrow hidden.
+            MoodToneArrowBtn.Visibility      = expand ? Visibility.Collapsed : Visibility.Visible;
+            MoodToneArrowBtnPanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+
             if (MoodToneArrow.RenderTransform is RotateTransform rt)
                 rt.Angle = expand ? 180 : 0;
         }

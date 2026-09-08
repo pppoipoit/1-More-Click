@@ -1,5 +1,18 @@
 TODO — 1MoreClick
 
+- [x] **T5j: unified theme box + bottom arrow + symmetric rows** — v1.6.7 b70 (BUILD OK, 0 err / 0 warn)
+  - [x] KILL THE SEAM: expanded → card Effect=null + Border `1,1,1,0` + radius `16,16,0,0`; panel Effect=null + Border `1,0,1,1` + radius `0,0,16,16` — ไม่มีเส้นที่รอยต่อ; collapsed → ClearValue คืน NeoCard effect + Border=1 + radius 16
+  - [x] UNION SHADOW: underlay `MoodToneUnionShadow` (ZIndex -1, 320w, BgBarBrush, radius 16, NeoCard params Opacity 0.125, Height live = card+panel ActualHeight) — **deviation:** ใส่ Effect บน fixed-324 Grid ตรง ๆ ไม่ได้ (T5i: effect surface = RenderSize 324 → clip panel overflow 28px = arrow หาย) → shadow ของ union อยู่ที่ underlay แทน
+  - [x] ARROW AT BOTTOM: `MoodToneArrowBtnPanel` ใต้ row 4 (180° ชี้ขึ้น, Margin-top 14, handler เดิม); expanded → card arrow ซ่อน (ไม่มี duplicate ที่ joint); collapsed → card arrow ชี้ลง
+  - [x] ROWS UP + SYMMETRIC G=14: panel Padding 12; row1 `0,2,0,14` (artwork→row1 = 12+2 = 14); row2/row3 bottom 14; row4→arrow 14
+  - [x] GAP-TO-START: panel 262px → expanded bottom 352 → JustRunIt Margin top 32→**44** → gap = (324+44)−352 = **16px** (≥16)
+  - [x] KEEP: arrow-only toggle, zero layout shift, selection logic, opacity 0.2, bk/wh switch, live ActualHeight margin, banner T6
+  - [x] ไม่แตะ: ThemeLibrary, other tabs, dialogs, banner, colors, logic
+  - [x] Build Release 0 errors / 0 warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b70 ×3
+  - [ ] Owner: runtime verify — expanded กล่องเดียวไม่มีเส้นรอยต่อ, เงาเดียวรอบ union, arrow ใต้ row 4 ไม่ซ้ำ, gaps 14, gap-to-START 16px, expand/collapse ไม่ shift
+
+
+
 - [x] **T6: banner with real fonts (Bundy Yellow + Janetta Silloam)** — v1.6.7 b69 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Embed 3 fonts → `Resources/Fonts/` + `<Resource>` (กลไกเดียวกับ SignPainter): `BndyYlwHS.ttf` ("Bundy Yellow HollowShadowed" — ฝังแต่ไม่ใช้), `BndyYlwSolid.ttf` ("Bundy Yellow" = SOLID — **ตัวที่ใช้**), `Janetta Silloam.ttf` ("Janetta Silloam")
   - [x] Banner 2 บรรทัดแทน "1 MORE CLICK" เดิม: L1 "1 MORE"(Bundy 60/TextPrimary)+"TIME"(Janetta 54/TextPrimary); L2 "NO"(Janetta 54/TextPrimary)+"MORE CLICK"(Bundy 60/AccentBrush LIVE)

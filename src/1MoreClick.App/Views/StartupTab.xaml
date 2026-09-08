@@ -79,7 +79,7 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
             <!-- T5h - BOXES UP: raise moved here (-24 → -36); START stays at its normal stacked position -->
-            <Grid Height="324" Margin="0,-36,0,0" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
+            <Grid x:Name="MoodToneContainer" Height="324" Margin="0,-36,0,0" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
             <!-- T5f - card tightened again: Padding 16,8,16,8 → collapsed height = 8+56+16+8 = 88 -->
             <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,8,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
@@ -113,24 +113,37 @@
                 </Grid>
             </Border>
 
+            <!-- T5j - KILL THE SEAM — union shadow underlay: ห้ามใส่ DropShadowEffect บน fixed-324 Grid ตรง ๆ
+                 (T5i พิสูจน์แล้ว: Effect render subtree ลง surface ขนาด RenderSize = 324 → panel ที่ล้นใต้ cap
+                 28px = arrow + tone row ล่าง จะโดนตัดหาย) → one outer shadow ของ UNION มาจาก underlay นี้แทน:
+                 Border เนื้อทึบ (BgBarBrush เดียวกับ NeoCard) คลุม card+panel พอดี (Height live ใน code-behind),
+                 ZIndex -1 → วาดหลัง card/panel, Effect = NeoCard shadow (Styles.xaml) Opacity halved 0.25 → 0.125 -->
+            <Border x:Name="MoodToneUnionShadow" Panel.ZIndex="-1" Width="320" VerticalAlignment="Top"
+                    CornerRadius="16" Background="{DynamicResource BgBarBrush}" Visibility="Collapsed">
+                <Border.Effect>
+                    <DropShadowEffect Direction="315" ShadowDepth="4" BlurRadius="10"
+                                      Color="#20000000" Opacity="0.125"/>
+                </Border.Effect>
+            </Border>
+
             <!-- T5e - in-window overlay panel (was Popup): child of fixed-324 Grid, attached to the window -->
             <!-- Same NeoCard style as collapsed card -> identical background/border/shadow, no color jump -->
             <!-- T5f - SINGLE-BOX: Margin top = MoodToneCard.ActualHeight (live in code-behind); fallback 0,88 = 8 pad + 56 art + 16 gap + 8 pad -->
-            <!-- T5h - padding kept 16/16 symmetric (20/20 tried → gap-to-START 10px < 16 spec → trimmed to 16 first per spec; final gap 18px) -->
+            <!-- T5j - padding = 12 all sides (spec T5j); row1 top margin +2 so gap artwork bottom to row1 top = 14 = G -->
             <!-- T5i - UNCLIP (root cause): NO Height/MaxHeight/clip exists on this Border or its StackPanel — the real cap is the
                  fixed-324 parent Grid: it constrains the panel's arrange slot to 324-88=236px while the content needs
                  242px (border 2 + padding 32 + rows 56+24+48+32 + gaps 16x3) → the NeoCard's DropShadowEffect renders the
                  panel into a surface clipped at the capped bounds → tone circles sliced at the panel's bottom edge.
                  Fix: negative bottom margin (-16) neutralizes the cap (slot = 324-88+16 = 252 ≥ 242) → panel sizes to
                  content; the 6-8px overflow draws below the container as an overlay (ZIndex 10 + ClipToBounds=False). -->
-            <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24,16,24,16" Width="320"
+            <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="12" Width="320"
                     VerticalAlignment="Top" Margin="0,88,0,-16" Panel.ZIndex="10" ClipToBounds="False"
                     Visibility="Collapsed">
                 <StackPanel>
 
 <!-- Light / Dark / System Theme Buttons -->
-<!-- T5h - uniform 16px gap rows 1-4; last row bottom margin 0 -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
+<!-- T5j - uniform gap G=14: artwork→row1 = padding 12 + top margin 2 = 14; between rows = 14; row4→arrow = 14 -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,14">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
@@ -221,7 +234,7 @@
                     </StackPanel>
 
                     <!-- ═══ Accent circles (T2-redo — row 2: UniformGrid 4 คอลัมน์) ═══ -->
-                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,16">
+                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,14">
                         <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
                             <Button.Template>
@@ -256,7 +269,7 @@
                         </Button>
                     </UniformGrid>
                     <!-- ═══ Mood selector (T2-redo — row  ️3: ภาพปุ่ม 48px) ═══ -->
-                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,16">
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,14">
                         <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.2">
                             <Button.Template>
@@ -343,13 +356,34 @@
                         </Button>
                     </UniformGrid>
 
+                    <!-- T5j - ARROW AT BOTTOM: expanded state → arrow อยู่ใต้ row 4 bottom-center ของกล่องรวม ชี้ขึ้น (180°);
+                         card arrow ถูกซ่อนตอน expanded ใน code-behind → ไม่มี arrow ซ้ำที่รอยต่อ; คลิกเพื่อ toggle กลับ -->
+                    <Button x:Name="MoodToneArrowBtnPanel" BorderThickness="0" Background="Transparent"
+                            Cursor="Hand" HorizontalAlignment="Center" Margin="0,14,0,0"
+                            Width="28" Height="18" Visibility="Collapsed"
+                            Focusable="False" FocusVisualStyle="{x:Null}"
+                            Click="MoodToneArrowBtn_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Path x:Name="MoodToneArrowPanel" Data="M0,0 L12,0 L6,7 Z"
+                              Fill="{DynamicResource TextPrimaryBrush}" Stretch="None">
+                            <Path.RenderTransform>
+                                <RotateTransform CenterX="6" CenterY="3.5" Angle="180"/>
+                            </Path.RenderTransform>
+                        </Path>
+                    </Button>
+
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
-            <!-- T5i - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 (incl. 1px border x2) + panel 242 = 332;
-                 START top = 324 (container) + 32 = 356 → gap = 356-332 = 24px (was margin 24 → gap 18) -->
+            <!-- T5j - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 (incl. 1px border x2) + panel 262
+                 (border 2 + padding 24 + rows 56+24+48+32=160 + gaps 14x4=56 + row1 top margin 2 + arrow 18) = 352;
+                 START top = 324 (container) + 44 = 368 → gap = 368-352 = 16px (spec T5j: >= 16; was margin 32 → gap 4) -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
-                    Width="168" Height="168" Margin="0,32,0,16"
+                    Width="168" Height="168" Margin="0,44,0,16"
                     BorderThickness="0" Cursor="Hand">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">

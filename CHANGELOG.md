@@ -1,5 +1,19 @@
 # CHANGELOG — 1MoreClick
 
+### [1.6.7] (T5j b70: unified theme box + bottom arrow + symmetric rows) - 2026-09-08 (BUILD OK, 0 err / 0 warn)
+
+- **T5j — KILL THE SEAM (expanded = ONE box):** expanded → `MoodToneCard` Effect=null + BorderThickness `1,1,1,0` (ไม่มี border ล่าง) + CornerRadius `16,16,0,0`; `MoodTonePanel` Effect=null + BorderThickness `1,0,1,1` (ไม่มี border บน) + CornerRadius `0,0,16,16` → ไม่มีเส้น (สว่าง/มืด) ที่รอยต่อ; collapsed → card/panel Effect คืนผ่าน `ClearValue(EffectProperty)` (NeoCard style setter reapply) + BorderThickness=1 + CornerRadius=16
+  - **UNION SHADOW (deviation รายงานตามจริง):** Effect ห้ามใส่บน fixed-324 Grid ตรง ๆ — T5i พิสูจน์แล้วว่า Effect render subtree ลง surface ขนาด RenderSize (324px) → panel ที่ล้นใต้ cap 28px (arrow + tone row ล่าง) จะโดนตัดหายซ้ำ → one outer shadow ของ union มาจาก underlay ใหม่ `MoodToneUnionShadow` (Border ZIndex -1, Width 320, Background BgBarBrush, CornerRadius 16, Effect = NeoCard params เดิม Opacity halved 0.25→**0.125**, Height live = card.ActualHeight + panel.ActualHeight ตอน expand, Collapsed ตอนหุบ) — silhouette underlay = union พอดี → เงาเดียวรอบกล่องเดียว ไม่มีเงาซ้อนที่รอยต่อ
+- **T5j — ARROW AT BOTTOM:** เพิ่ม `MoodToneArrowBtnPanel` ใน panel ใต้ row 4 (hit area 28x18, Margin-top 14, Path หมุน 180° = ชี้ขึ้น, Click ใช้ handler เดิม `MoodToneArrowBtn_Click`); expanded → card arrow `Collapsed` (**ไม่มี arrow ซ้ำที่รอยต่อ**) + panel arrow `Visible`; collapsed → card arrow กลับมา (ชี้ลง) + panel arrow ซ่อน
+- **T5j — ROWS UP + SYMMETRIC (G=14):** panel Padding `24,16,24,16` → **12** (ทุกด้าน); row1 Margin `0,0,0,16` → **`0,2,0,14`** (gap artwork bottom → row1 top = 12+2 = **14**); row2/row3 Margin bottom 16 → **14**; row4 bottom 0 (เดิม); row4 → arrow = **14** → G=14 ครบทุกช่วง
+- **T5j — GAP-TO-START:** panel สูงขึ้นเป็น 262px (border 2 + padding 24 + rows 160 + gaps 14×4=56 + row1 top 2 + arrow 18) → expanded bottom = 90+262 = **352**; JustRunIt Margin top 32 → **44** → gap = (324+44)−352 = **16px** (≥16 ตาม spec; ถ้าคง 32 จะเหลือ 4px)
+- **KEEP ครบ:** arrow-only toggle (card + panel arrow ใช้ handler เดิม), zero layout shift (Grid ยัง fix 324, panel เป็น overlay ZIndex 10 + unclip -16 คงเดิม), selection logic, opacity 0.2, bk/wh switch (TextPrimaryBrush), live ActualHeight margin, banner T6 ไม่แตะ
+- **ไม่แตะ (ตาม spec):** ThemeLibrary, tabs อื่น, dialogs, banner, สี, logic
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `version.json` (b70 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260908_1514/src_snapshot.zip` (4.03 MB)
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 0 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+- Owner runtime verify pending: expanded อ่านเป็นกล่องเดียว (ไม่มีเส้นที่รอยต่อ), เงาเดียวรอบ union, arrow ชี้ขึ้นใต้ row 4 (ไม่ซ้ำที่ joint), gaps 14 uniform, gap-to-START 16px, collapsed arrow ชี้ลง 88px card
+
+
 ### [1.6.7] (T6 b69: banner with real fonts Bundy Yellow + Janetta Silloam) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6 — Banner with real fonts:** ลบ TextBlock "1 MORE CLICK" (Black 52) เดิม → แบนเนอร์ 2 บรรทัด ผสม 2 ฟอนต์:
