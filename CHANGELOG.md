@@ -1,5 +1,19 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6c b72: hero fake-chip code block per owner mock) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6c — FAKE CHIP CODE BLOCK (owner mock, addendum):** เอา subtext 2 บรรทัด + BUILD_STATUS chip เดิม (dot + "BUILD_STATUS: READY // ...ENGINE_v1.2") ออก → Block ใหม่ใน hero panel ด้วย **ABSOLUTE positioning** (Grid 400×100 + explicit margins + Panel.ZIndex), ไม่ใช่ padded container:
+  - **Z0 — fake chip:** `Border` BgBarBrush, CornerRadius 8, fixed **275×34 @ (16,28)**
+  - **Z1 — Line A:** `= ["lazy_click", "lazy_work", "still_best_job"] => {` (Pixelify Sans 15 / TextMutedBrush) @ **(16,16)** — อยู่เหนือ chip, ทับขอบบน (text bottom 34 > chip top 28 → overlap ~6px; pixel-proof 459 ink ใน bandขอบบน)
+  - **Z1 — Line B:** Ellipse dot 10×10 **AccentBrush LIVE** @ **(46,40)** = chip.left + 30 (indent 30px) แล้วตามด้วย `WORK_SMART && {"NOT_HARD"}=;` (Pixelify Sans 14 / TextPrimaryBrush) @ **(64,36)** — vertically centered บน chip (44.4 vs 45); text อาจ overflow ขอบ chip — เป็น The LOOK ไม่ใส่ padding
+  - **Z1 — Line C:** `}` (Pixelify Sans 15 / TextMutedBrush) @ **(16,74)** — อยู่ใต้ chip, indent ชัดกับ Line A
+  - **Offsets (สำหรับ PM fine-tune):** container 400×100 @ tab (36,388.15); chip 275×34 @(16,28) radius 8; dot 10×10 @(46,40); LineA @(16,16); LineB text @(64,36); LineC @(16,74)
+- **Font — Pixelify Sans (ใหม่):** Google Fonts OFL `PixelifySans[wght].ttf` → `Resources/Fonts/PixelifySans-Regular.ttf` + `<Resource>` ใน csproj; family name verified via GlyphTypeface = **"Pixelify Sans"** (en-US); runtime resolves `/1MoreClick;component/Resources/Fonts/#Pixelify Sans` — no FONT-DEBT
+- **Theme-aware:** ทุก brush เป็น DynamicResource (TextMutedBrush/TextPrimaryBrush/AccentBrush dot) → recolor live ทุก tone/accent/mood/theme + restore-from-registry
+- **ไม่แตะ:** banner T6, theme panel, tabs อื่น, dialogs, logic, .cs ไฟล์ (XAML-only + csproj + font)
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `src/1MoreClick.App/1MoreClick.App.csproj`, `src/1MoreClick.App/Resources/Fonts/PixelifySans-Regular.ttf` (ใหม่), `version.json` (b72 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260908_1944/src_snapshot.zip` (4.08 MB)
+- **Verify:** harness `scripts/_tmp/T6c_verify.cs` — **39/39 PASS** (geometry/z-order/brushes/font-path/pixel proof); bincheck exe — `Pixelify Sans`, `WORK_SMART`, `still_best_job` FOUND, `BUILD_STATUS` gone; Smoke `Portable/1MoreClick.exe` PROCESS_ALIVE 10s
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
 ### [1.6.7] (T5k b71: arrow restored + theme box spacing rebalanced) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T5k - ARROW RESTORED (ROOT CAUSE proven, not guessed):** b70 arrow vanished because MoodToneContainer (fixed-height 324 Grid) has a render surface clipped at its RenderSize bottom edge - everything drawn below y=324 is cut off. Proven by harness scripts/_tmp/T5k_diag.cs: b70 expanded arrow at container-relative y 321-339 > 324 -> ink=4/84 (invisible); sweep container.Height=333+ -> ink returns 50-57; union.Effect / ZIndex / ClipToBounds experiments all ruled out. Fix: container Height 324->372 + bottom margin 0->-48 (flow advance 372-36-48 = 288 = before -> zero layout shift) -> render surface covers the expanded box (366px) + 6px headroom -> expanded triangle ink=57/84 (was 4), collapsed ink=63/84 - arrow visible in BOTH states.

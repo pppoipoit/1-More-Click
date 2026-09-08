@@ -53,24 +53,47 @@
                                    FontSize="60" Foreground="{DynamicResource AccentBrush}"/>
                     </StackPanel>
                 </StackPanel>
-                <TextBlock Text="lazy click, lazy work, still very good job."
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           FontSize="15" Margin="0,16,0,4" TextWrapping="Wrap"/>
-                <TextBlock Text="WORK SMART, NOT HARD"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           FontSize="15" TextWrapping="Wrap"/>
-            </StackPanel>
-
-            <Border Background="{DynamicResource BgBarBrush}" CornerRadius="14"
-                    Padding="16" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}"
-                    Width="320" HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                <TextBlock Text="BUILD_STATUS: READY // ...ENGINE_v1.2"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           FontSize="11" FontFamily="Consolas" Margin="10,0,0,0"/>
                 </StackPanel>
-            </Border>
+
+            <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
+                 NOT a padded container. Text overflowing the fake box is THE LOOK — do not add padding
+                 to "fix" containment. Fixed sizes/offsets, container-relative (container = 400 x 100):
+                   chip     x=16  y=28  w=275  h=34   radius 8  BgBarBrush             [Z0]
+                   Line A   x=16  y=16  15px   TextMuted  "= [...] => {"               [Z1]
+                   Line B   dot x=46 y=40 10px AccentBrush; text x=64 y=36 14px TextPrimary  [Z1]
+                   Line C   x=16  y=74  15px   TextMuted  "}"                         [Z1] -->
+            <Grid Width="400" Height="100" ClipToBounds="False" HorizontalAlignment="Left">
+
+                <!-- Z0 — fake chip background (fixed 275x34, radius 8) -->
+                <Border Background="{DynamicResource BgBarBrush}" CornerRadius="8"
+                        Width="275" Height="34"
+                        Margin="16,28,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Panel.ZIndex="0"/>
+
+                <!-- Z1 — Line A: above the chip, slightly overlapping its top edge (like the mock) -->
+                <TextBlock Text="= [&quot;lazy_click&quot;, &quot;lazy_work&quot;, &quot;still_best_job&quot;] =&gt; {"
+                           FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
+                           FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="16,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Panel.ZIndex="1"/>
+
+                <!-- Z1 — Line B: AccentBrush dot + text, indented ~30px from chip left (46-16); may overflow chip edges (intended) -->
+                <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}"
+                         Margin="46,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                         Panel.ZIndex="1"/>
+                <TextBlock Text="WORK_SMART &amp;&amp; {&quot;NOT_HARD&quot;}=;"
+                           FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
+                           FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="64,36,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Panel.ZIndex="1"/>
+
+                <!-- Z1 — Line C: closing brace below the chip (indent aligned to Line A) -->
+                <TextBlock Text="}"
+                           FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
+                           FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="16,74,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Panel.ZIndex="1"/>
+            </Grid>
         </StackPanel>
 
         <!-- ═══ RIGHT ACTION PANEL ═══════════════════════════════════════ -->

@@ -1,5 +1,12 @@
 ﻿TODO — 1MoreClick
 
+- [x] **T6c: hero fake-chip code block (owner mock, abs positioning)** — v1.6.7 b72 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Block 5 layers ใน hero panel (Grid 400×100 + explicit margins + Panel.ZIndex): chip Border BgBarBrush 275×34 @16,28 radius 8 [Z0]; LineA `= [...] => {` @16,16 เหเหนือ chip ทับขอบบน [Z1]; LineB dot AccentBrush 10×10 @46,40 (=chip+30) + `WORK_SMART && {"NOT_HARD"}=;` @64,36 [Z1]; LineC `}` @16,74 [Z1]
+  - [x] Text overflow ของ fake box = THE LOOK — ไม่เพิ่ม padding
+  - [x] Pixelify Sans embedded (Resources/Fonts + csproj), family "Pixelify Sans" verified GlyphTypeface — no FONT-DEBT
+  - [x] Theme-aware brushes live (TextMuted/TextPrimary/AccentBrush dot)
+  - [x] Verify harness 39/39 PASS; Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b72 ×3
+  - [ ] Owner: runtime verify — LineA ทับขอบบน chip, dot สี Accent live, LineB อยู่กลาง chip, `}` อยู่ล่าง, overflow เป็น look, recolor ทุก tone/mood/theme
 - [x] **T5k: arrow restored + theme box spacing rebalanced** — v1.6.7 b71 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ROOT CAUSE (proven harness `T5k_diag.cs`): arrow หายเพราะ container render surface ถูก clip ที่ขล RenderSize — b70 panel arrow y 321-339 > 324 → ink=4/84; sweep H=333+ → ink กลับมา; union/ZIndex/ClipToBounds ไม่ใช่ตัวการ
   - [x] FIX: container 324→372 + bottom margin −48 (flow 288 เดิม = zero shift) → surface ครอบ expanded 366px → expanded arrow ink=57, collapsed ink=63 (ดูทั้ง 2 state)
