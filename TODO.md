@@ -1,4 +1,15 @@
-TODO — 1MoreClick
+﻿TODO — 1MoreClick
+
+- [x] **T5k: arrow restored + theme box spacing rebalanced** — v1.6.7 b71 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] ROOT CAUSE (proven harness `T5k_diag.cs`): arrow หายเพราะ container render surface ถูก clip ที่ขล RenderSize — b70 panel arrow y 321-339 > 324 → ink=4/84; sweep H=333+ → ink กลับมา; union/ZIndex/ClipToBounds ไม่ใช่ตัวการ
+  - [x] FIX: container 324→372 + bottom margin −48 (flow 288 เดิม = zero shift) → surface ครอบ expanded 366px → expanded arrow ink=57, collapsed ink=63 (ดูทั้ง 2 state)
+  - [x] SPACING TABLE: header→row1 = 24 (pad12 + row1 top margin 12); rows 18/18/18; row4→arrow 10; arrow→bottom 8; side pad 12
+- [x] FIT: tone row + arrow inside box, panel bottom 365 < container 372, UNION shadow = card+panel (resize after arrow)
+  - [x] GAP-TO-START: panel 276 → bottom 365; START margin 44→58 → gap = **17px** (≥16)
+  - [x] KEEP: single-box look, arrow-only toggle, zero layout shift (346==346), selection logic, opacity 0.2, bk/wh, live ActualHeight margin, banner
+  - [x] ไม่แตะ: ThemeLibrary, tabs อื่น, dialogs, banner, colors
+  - [x] Verify harness `T5k_verify.cs` **27/27 PASS**; Build Release 0 errors; deployed Portable/ + OUTPUT_READY/Portable/; version.json b71 ×3
+  - [ ] Owner: runtime verify — collapsed arrow ชี้ลง 90px card, expanded arrow ชี้ขึ้น ใต้ tone row, gap-to-START 17px, expand/collapse ไม่ shift
 
 - [x] **T5j: unified theme box + bottom arrow + symmetric rows** — v1.6.7 b70 (BUILD OK, 0 err / 0 warn)
   - [x] KILL THE SEAM: expanded → card Effect=null + Border `1,1,1,0` + radius `16,16,0,0`; panel Effect=null + Border `1,0,1,1` + radius `0,0,16,16` — ไม่มีเส้นที่รอยต่อ; collapsed → ClearValue คืน NeoCard effect + Border=1 + radius 16

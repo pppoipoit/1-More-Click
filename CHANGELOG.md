@@ -1,4 +1,16 @@
-# CHANGELOG — 1MoreClick
+﻿# CHANGELOG — 1MoreClick
+
+### [1.6.7] (T5k b71: arrow restored + theme box spacing rebalanced) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T5k - ARROW RESTORED (ROOT CAUSE proven, not guessed):** b70 arrow vanished because MoodToneContainer (fixed-height 324 Grid) has a render surface clipped at its RenderSize bottom edge - everything drawn below y=324 is cut off. Proven by harness scripts/_tmp/T5k_diag.cs: b70 expanded arrow at container-relative y 321-339 > 324 -> ink=4/84 (invisible); sweep container.Height=333+ -> ink returns 50-57; union.Effect / ZIndex / ClipToBounds experiments all ruled out. Fix: container Height 324->372 + bottom margin 0->-48 (flow advance 372-36-48 = 288 = before -> zero layout shift) -> render surface covers the expanded box (366px) + 6px headroom -> expanded triangle ink=57/84 (was 4), collapsed ink=63/84 - arrow visible in BOTH states.
+- **T5k — SPACING TABLE (spec T5k; verify 27/27):** panel Padding `12,12,12,8`; header artwork→row1 = pad-top 12 + row1 top-margin 12 = **24**; row gaps (1→2, 2→3, 3→4) = **18** uniform; tone row→arrow = **10**; arrow→box bottom edge = **8**; side padding = **12**
+- **T5k — FIT:** tone row อยู่ใน panel (row4Bottom 238 < innerBottom 267), arrow อยู่ใน panel (248–266), panel bottom 365 < container 372 → ไม่มีการ clip; UNION shadow = card.ActualHeight + panel.ActualHeight = 364 — resize หลัง show arrow (b70 bug: วัดก่อน → union สั้น 28px ไม่มีเงาใต้ arrow)
+- **T5k — GAP-TO-START:** panel 276px → expanded bottom (runtime) = 365; JustRunIt top margin 44→**58** → gap = 382−365 = **17px** (≥16 spec)
+- **KEEP:** single-box look (seamless), arrow-only toggle (handler เดิม), zero layout shift (verify 6d: START flow top 346 == 346 รอบไป-กลับ), selection logic, opacity 0.2, bk/wh switch, live ActualHeight margin, banner T6
+- **ไม่แตะ (ตาม spec):** ThemeLibrary, tabs อื่น, dialogs, banner, colors
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (container 372/−48, panel pad 12,12,12,8 + margin −48, row margins 18×3, arrow margin 10, START margin 58), `src/1MoreClick.App/Views/StartupTab.xaml.cs` (`PanelUnclipBottomMargin = −48`, arrow visibility ก่อน size union shadow), `version.json` (b71 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260908_1614/src_snapshot.zip` (4.04 MB)
+- **Verify:** harness `scripts/_tmp/T5k_verify.cs` — **27/27 PASS**; b70 diagnostic `scripts/_tmp/T5k_diag.cs` แสดง ink=4 (arrow ไม่เห็น) vs หลัง fix 57
+- **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
 
 ### [1.6.7] (T5j b70: unified theme box + bottom arrow + symmetric rows) - 2026-09-08 (BUILD OK, 0 err / 0 warn)
 

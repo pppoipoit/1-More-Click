@@ -19,11 +19,12 @@ namespace OneMoreClick.Views
         // ── T3b5 — shared fade constant: non-selected mood/tone opacity ──
         private const double UnselectedOpacity = 0.2;
 
-        // ── T5i — UNCLIP: negative bottom margin neutralizes the fixed-324 container's arrange cap
-        // (slot = 324 - 88 + 16 = 252 ≥ panel content 242) so MoodTonePanel always sizes to content —
-        // all 4 rows + 16px bottom padding + bottom border fully inside the panel box. The overflow
-        // draws below the container as an overlay (ZIndex 10 + ClipToBounds=False) → zero layout shift. ──
-        private const double PanelUnclipBottomMargin = -16;
+        // ── T5k — UNCLIP v2: the T5k_diag harness PROVED the render surface of MoodToneContainer is
+        // clipped at the container's RenderSize bottom edge — anything below is cut (b70: arrow at
+        // container-relative y 321-339 vs surface 324 → triangle invisible). Container is now 372px tall
+        // (bottom margin -48 keeps the StackPanel flow advance at 288 = zero layout shift), so the
+        // negative bottom margin must reserve 48px: slot = 372 - cardHeight + 48 ≥ panel content 276. ──
+        private const double PanelUnclipBottomMargin = -48;
 
         // ── T4 — persist theme selection: registry HKCU\Software\1MoreClick\Theme ──
         // fields: activeSet("set1"/"set2"), mode("light"/"dark"/"system"),
@@ -218,8 +219,9 @@ namespace OneMoreClick.Views
 
             // T5d/T5e — panel top = collapsed card height (ActualHeight) → sits exactly below the card,
             // no sideways/downward offset; panel is a window child → follows the window when dragged.
-            // T5i — bottom = PanelUnclipBottomMargin (-16): keeps the arrange cap neutralized on every
-            // toggle (the XAML fallback alone would be overwritten back to a capped 236px slot here).
+            // T5k — bottom = PanelUnclipBottomMargin (-48): keeps the 372px container's render surface
+            // (clipped at its RenderSize bottom edge — proven by the T5k_diag harness) from cutting the
+            // panel: arrange slot = 372 - cardHeight + 48 ≥ panel content 276 → panel sizes to content.
             MoodTonePanel.Margin = new Thickness(0, MoodToneCard.ActualHeight, 0, PanelUnclipBottomMargin);
             MoodTonePanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
 
@@ -229,18 +231,32 @@ namespace OneMoreClick.Views
             MoodToneCard.CornerRadius  = expand ? new CornerRadius(16, 16, 0, 0) : new CornerRadius(16);
             MoodTonePanel.CornerRadius = expand ? new CornerRadius(0, 0, 16, 16) : new CornerRadius(16);
 
+            // T5j — no visible line (light or dark) at the joint: expanded → card has NO bottom border,
+            // panel has NO top border; collapsed → both back to full 1px border.
+            MoodToneCard.BorderThickness  = expand ? new Thickness(1, 1, 1, 0) : new Thickness(1);
+            MoodTonePanel.BorderThickness = expand ? new Thickness(1, 0, 1, 1) : new Thickness(1);
+
+            // T5k — ARROW VISIBILITY FIRST: the union underlay is sized AFTER this so its Height covers
+            // the FULL panel including the bottom arrow (b70 bug: it measured before the panel arrow was
+            // shown → union 32px short → no shadow behind the arrow zone).
+            MoodToneArrowBtn.Visibility      = expand ? Visibility.Collapsed : Visibility.Visible;
+            MoodToneArrowBtnPanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+
+            if (MoodToneArrow.RenderTransform is RotateTransform rt)
+                rt.Angle = expand ? 180 : 0;
+
             // T5j — KILL THE SEAM: expanded → card/panel Effect=null (local value overrides the NeoCard
             // style setter) so the two per-card shadows cannot bleed into the joint; ONE outer shadow is
             // cast by MoodToneUnionShadow (underlay spanning the exact union geometry, ZIndex -1).
-            // NOTE: the effect cannot go on the fixed-324 Grid itself — T5i proved an Effect renders the
-            // subtree into a surface sized to the element's RenderSize (324px), which would re-clip the
-            // panel's 28px overflow below the cap (arrow + bottom of the tone row would vanish).
+            // NOTE: the effect cannot go on the fixed container Grid itself — an Effect renders the
+            // subtree into a surface sized to the element's RenderSize, which would re-clip the panel
+            // (arrow + bottom of the tone row would vanish).
             // Collapsed → card/panel shadows restored via ClearValue (style setter reapplies NeoCard effect).
             if (expand)
             {
                 MoodToneCard.Effect  = null;
                 MoodTonePanel.Effect = null;
-                MoodTonePanel.UpdateLayout();   // ActualHeight valid before sizing the union underlay
+                MoodTonePanel.UpdateLayout();   // ActualHeight valid AFTER the arrow toggle (T5k)
                 MoodToneUnionShadow.Height = MoodToneCard.ActualHeight + MoodTonePanel.ActualHeight;
                 MoodToneUnionShadow.Visibility = Visibility.Visible;
             }
@@ -250,20 +266,6 @@ namespace OneMoreClick.Views
                 MoodTonePanel.ClearValue(Border.EffectProperty);
                 MoodToneUnionShadow.Visibility = Visibility.Collapsed;
             }
-
-            // T5j — no visible line (light or dark) at the joint: expanded → card has NO bottom border,
-            // panel has NO top border; collapsed → both back to full 1px border.
-            MoodToneCard.BorderThickness  = expand ? new Thickness(1, 1, 1, 0) : new Thickness(1);
-            MoodTonePanel.BorderThickness = expand ? new Thickness(1, 0, 1, 1) : new Thickness(1);
-
-            // T5j — ARROW AT BOTTOM: expanded → card arrow hidden (NO duplicate arrow at the joint),
-            // panel arrow (MoodToneArrowBtnPanel, static 180° = pointing up) shown below row 4.
-            // Collapsed → card arrow back (pointing down), panel arrow hidden.
-            MoodToneArrowBtn.Visibility      = expand ? Visibility.Collapsed : Visibility.Visible;
-            MoodToneArrowBtnPanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
-
-            if (MoodToneArrow.RenderTransform is RotateTransform rt)
-                rt.Angle = expand ? 180 : 0;
         }
 
         private void ThemeBtn_Click(object sender, RoutedEventArgs e)
