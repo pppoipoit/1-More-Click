@@ -1,5 +1,11 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6e b75: nudge terminal Line B up) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6e — NUDGE LINE B UP (StartupTab only):** Line B text (64,46) → (64,43); dot (46,49) → (46,46) — move up 3px inside chip. Chip frame and ALL other layers DO NOT MOVE (chip stays (16,34) 275×40; Line A, Line C unchanged).
+  - **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b75 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260909_1705/src_snapshot.zip` (4.41 MB)
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T6d b74: terminal block polish per owner mock) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6d — TERMINAL BLOCK POLISH (StartupTab only):** ปรับ geometry ของ fake-chip block ตาม owner mock — container 400×110 (was 100), chip 275×40 (was 34) สูงขึ้น + เปลี่ยน BgBarBrush → TextMutedBrush Opacity=0.15 (tint ตัดกับ page bg ชัดขึ้น); Line A @ (26,6) font 16 (was 15 @16,16); dot @ (46,49) + Line B @ (64,46) font 15 (was 14 @46,40/64,36) — vertically centered ใน chip (center Y=54); Line C @ (46,80) font 16 (was 15 @16,74) — indent chip+30 แล้ว close under chip ~6px
