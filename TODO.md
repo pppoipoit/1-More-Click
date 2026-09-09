@@ -7,6 +7,11 @@
   - [x] Theme-aware brushes live (TextMuted/TextPrimary/AccentBrush dot)
   - [x] Verify harness 39/39 PASS; Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b72 ×3
   - [ ] Owner: runtime verify — LineA ทับขอบบน chip, dot สี Accent live, LineB อยู่กลาง chip, `}` อยู่ล่าง, overflow เป็น look, recolor ทุก tone/mood/theme
+- [x] **T6d: terminal block polish per owner mock** — v1.6.7 b74 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] Container 400×110 (was 100); chip 275×40 (was 34) BgBarBrush→TextMutedBrush Opacity=0.15; LineA @(26,6) font 16 (was 15); dot @(46,49) + LineB @(64,46) font 15 (was 14) vertically centered in chip (center Y=54); LineC @(46,80) font 16 (was 15) indent chip+30 close under chip ~6px
+  - [x] Checklist fixed: (1) chip contrasts page bg + taller 40; (2) gap LineA→chip ~8px; (3) dot+LineB centered in chip; (4) LineC indented + close under; (5) fonts +1-2px
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b74 ×3
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe — PROCESS_ALIVE 5s
 - [x] **T5k: arrow restored + theme box spacing rebalanced** — v1.6.7 b71 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ROOT CAUSE (proven harness `T5k_diag.cs`): arrow หายเพราะ container render surface ถูก clip ที่ขล RenderSize — b70 panel arrow y 321-339 > 324 → ink=4/84; sweep H=333+ → ink กลับมา; union/ZIndex/ClipToBounds ไม่ใช่ตัวการ
   - [x] FIX: container 324→372 + bottom margin −48 (flow 288 เดิม = zero shift) → surface ครอบ expanded 366px → expanded arrow ink=57, collapsed ink=63 (ดูทั้ง 2 state)

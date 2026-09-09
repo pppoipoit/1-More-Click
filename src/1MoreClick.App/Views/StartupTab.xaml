@@ -54,43 +54,43 @@
                 </StackPanel>
                 </StackPanel>
 
-            <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
+            <!-- T6d — TERMINAL BLOCK POLISH (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
                  NOT a padded container. Text overflowing the fake box is THE LOOK — do not add padding
-                 to "fix" containment. Fixed sizes/offsets, container-relative (container = 400 x 100):
-                   chip     x=16  y=28  w=275  h=34   radius 8  BgBarBrush             [Z0]
-                   Line A   x=16  y=16  15px   TextMuted  "= [...] => {"               [Z1]
-                   Line B   dot x=46 y=40 10px AccentBrush; text x=64 y=36 14px TextPrimary  [Z1]
-                   Line C   x=16  y=74  15px   TextMuted  "}"                         [Z1] -->
-            <Grid Width="400" Height="100" ClipToBounds="False" HorizontalAlignment="Left">
+                 to "fix" containment. Fixed sizes/offsets, container-relative (container = 400 x 110):
+                   chip     x=16  y=34  w=275  h=40   radius 8  TextMutedBrush Opacity=0.15  [Z0]
+                   Line A   x=26  y=6   16px   TextMuted  "= [...] => {"                  [Z1]
+                   Line B   dot x=46 y=49 10px AccentBrush; text x=64 y=46 15px TextPrimary  [Z1]
+                   Line C   x=46  y=80  16px   TextMuted  "}"                            [Z1] -->
+            <Grid Width="400" Height="110" ClipToBounds="False" HorizontalAlignment="Left">
 
-                <!-- Z0 — fake chip background (fixed 275x34, radius 8) -->
-                <Border Background="{DynamicResource BgBarBrush}" CornerRadius="8"
-                        Width="275" Height="34"
-                        Margin="16,28,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                <!-- Z0 — fake chip background (fixed 275x40, radius 8, TextMutedBrush tint at 0.15 opacity) -->
+                <Border Background="{DynamicResource TextMutedBrush}" CornerRadius="8" Opacity="0.15"
+                        Width="275" Height="40"
+                        Margin="16,34,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                         Panel.ZIndex="0"/>
 
                 <!-- Z1 — Line A: above the chip, slightly overlapping its top edge (like the mock) -->
                 <TextBlock Text="= [&quot;lazy_click&quot;, &quot;lazy_work&quot;, &quot;still_best_job&quot;] =&gt; {"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
-                           FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
-                           Margin="16,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           FontSize="16" Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="26,6,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
 
-                <!-- Z1 — Line B: AccentBrush dot + text, indented ~30px from chip left (46-16); may overflow chip edges (intended) -->
+                <!-- Z1 — Line B: AccentBrush dot + text, vertically centered in chip (center Y=54); may overflow chip edges (intended) -->
                 <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}"
-                         Margin="46,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                         Margin="46,49,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                          Panel.ZIndex="1"/>
                 <TextBlock Text="WORK_SMART &amp;&amp; {&quot;NOT_HARD&quot;}=;"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
-                           FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"
-                           Margin="64,36,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="64,46,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
 
-                <!-- Z1 — Line C: closing brace below the chip (indent aligned to Line A) -->
+                <!-- Z1 — Line C: closing brace below the chip, indented (chip left +30 = 46), close under chip (~6px gap) -->
                 <TextBlock Text="}"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
-                           FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
-                           Margin="16,74,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           FontSize="16" Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="46,80,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
             </Grid>
         </StackPanel>

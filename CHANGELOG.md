@@ -1,5 +1,15 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6d b74: terminal block polish per owner mock) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6d — TERMINAL BLOCK POLISH (StartupTab only):** ปรับ geometry ของ fake-chip block ตาม owner mock — container 400×110 (was 100), chip 275×40 (was 34) สูงขึ้น + เปลี่ยน BgBarBrush → TextMutedBrush Opacity=0.15 (tint ตัดกับ page bg ชัดขึ้น); Line A @ (26,6) font 16 (was 15 @16,16); dot @ (46,49) + Line B @ (64,46) font 15 (was 14 @46,40/64,36) — vertically centered ใน chip (center Y=54); Line C @ (46,80) font 16 (was 15 @16,74) — indent chip+30 แล้ว close under chip ~6px
+  - **Checklist (owner complaints fixed):** (1) chip ตัดกับ page bg ชัดขึ้น + สูง 40px; (2) gap Line A bottom → chip top ~8px (was overlapping/too tight); (3) dot+Line B vertically centered ใน chip (center Y=54); (4) Line C indent chip+30 + close under chip ~6px (was flush-left/floating); (5) fonts +1-2px ทุกบรรทัด
+  - **Offsets (สำหรับ PM fine-tune):** container 400×110 @ tab (36,388.15); chip 275×40 @(16,34) radius 8 TextMutedBrush Opacity=0.15; dot 10×10 @(46,49); LineA @(26,6) font 16; LineB text @(64,46) font 15; LineC @(46,80) font 16
+  - **ไม่แตะ:** banner, logo, theme panel, tabs อื่น, dialogs, ThemeLibrary, logic, .cs ไฟล์, brushes อื่น (XAML-only + version.json)
+  - **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b74 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260909_1640/src_snapshot.zip` (4.42 MB)
+  - **Verify:** Smoke `Portable/1MoreClick.exe` PROCESS_ALIVE 5s → killed
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T6c b72: hero fake-chip code block per owner mock) - 2026-09-08 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6c — FAKE CHIP CODE BLOCK (owner mock, addendum):** เอา subtext 2 บรรทัด + BUILD_STATUS chip เดิม (dot + "BUILD_STATUS: READY // ...ENGINE_v1.2") ออก → Block ใหม่ใน hero panel ด้วย **ABSOLUTE positioning** (Grid 400×100 + explicit margins + Panel.ZIndex), ไม่ใช่ padded container:
