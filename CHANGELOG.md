@@ -1,5 +1,11 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6f b76: terminal fonts +2) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6f — TERMINAL FONTS +2 (StartupTab only):** Line A 16→18, Line B 15→17, Line C 16→18. ALL positions unchanged (Line B top stays 43, dot stays 46, chip frame stays (16,34) 275×40). Verified Line B + dot still sit inside chip (17px text from y43 bottom ≈63 < chip bottom 74; dot bottom 56 < 74).
+  - **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `version.json` (b76 ×3: root + `Portable/` + `OUTPUT_READY/Portable/`). Backup: `backups/v20260909_1730/StartupTab.xaml.bak`
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+
 ### [1.6.7] (T6e b75: nudge terminal Line B up) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6e — NUDGE LINE B UP (StartupTab only):** Line B text (64,46) → (64,43); dot (46,49) → (46,46) — move up 3px inside chip. Chip frame and ALL other layers DO NOT MOVE (chip stays (16,34) 275×40; Line A, Line C unchanged).
