@@ -78,12 +78,12 @@
 
                 <!-- Z1 — Line B: AccentBrush dot + text, vertically centered in chip (center Y=54); may overflow chip edges (intended) -->
                 <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}"
-                         Margin="46,46,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                         Margin="46,43,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                          Panel.ZIndex="1"/>
                 <TextBlock Text="WORK_SMART &amp;&amp; {&quot;NOT_HARD&quot;}=;"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
                            FontSize="17" Foreground="{DynamicResource TextPrimaryBrush}"
-                           Margin="64,43,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Margin="64,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
 
                 <!-- Z1 — Line C: closing brace below the chip, indented (chip left +30 = 46), close under chip (~6px gap) -->
