@@ -12,14 +12,13 @@
         <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
             <StackPanel Margin="0,0,0,18">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,12">
-                    <Border Width="56" Height="56" CornerRadius="14"
-                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Top">
-                        <Border.Effect>
-                                                        <DropShadowEffect Direction="315" ShadowDepth="6" BlurRadius="18"
-                                              Color="#30000000" Opacity="0.4"/>
-                        </Border.Effect>
-                        <Image Source="/1MoreClick;component/Resources/Cursor.png" Width="28" Height="28" Stretch="Uniform"/>
-                    </Border>
+                    <Image Source="/1MoreClick;component/Resources/Images/logo.png"
+                           Height="90" Stretch="Uniform" VerticalAlignment="Top">
+                        <Image.Effect>
+                            <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
+                                              Color="#30000000" Opacity="0.2"/>
+                        </Image.Effect>
+                    </Image>
                 </StackPanel>
                 
                 <!-- T6 BANNER — real fonts, 2 lines. Line1: "1 MORE"(Bundy Yellow Solid 60/TextPrimary) + "TIME"(Janetta Silloam 54/TextPrimary);
