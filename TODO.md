@@ -1,5 +1,15 @@
 ﻿TODO — 1MoreClick
 
+- [x] **T6g: banner artwork per theme (owner PNGs)** — v1.6.7 b78 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] แทนที่ live-font banner TextBlocks (Bundy/Janetta) ด้วย `<Image x:Name="BannerArt" Stretch=Uniform>`
+  - [x] SET1: `accent_0{index+1}_{dark|light}.png` (8 ไฟล์), SET2: `{mood}_0{tone+1}.png` (16 ไฟล์, no suffix)
+  - [x] `UpdateBannerArt()` เรียกจาก 7 theme state change points (ApplySet1Palette, ApplySet2Palette, ThemeBtn_Click, Accent_Click, Mood_Click, ToneSwatch_Click, LoadAndApplyPersistedTheme)
+  - [x] Fallback: `accent_01_{dark|light}.png` ถ้าไฟล์ไม่พบ (ไม่ crash, report missing names)
+  - [x] PNG 24 ไฟล์คัดลอกจาก `assets/banner/` → `Resources/Images/banner/`
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b78 ×3
+  - [ ] Owner: runtime verify banner สลับถูกตาม accent/mood/tone/light/dark/system
+
+
 - [x] **T6c: hero fake-chip code block (owner mock, abs positioning)** — v1.6.7 b72 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Block 5 layers ใน hero panel (Grid 400×100 + explicit margins + Panel.ZIndex): chip Border BgBarBrush 275×34 @16,28 radius 8 [Z0]; LineA `= [...] => {` @16,16 เหเหนือ chip ทับขอบบน [Z1]; LineB dot AccentBrush 10×10 @46,40 (=chip+30) + `WORK_SMART && {"NOT_HARD"}=;` @64,36 [Z1]; LineC `}` @16,74 [Z1]
   - [x] Text overflow ของ fake box = THE LOOK — ไม่เพิ่ม padding

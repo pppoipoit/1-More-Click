@@ -63,5 +63,29 @@
     <Resource Include="Resources\Fonts\BndyYlwSolid.ttf" />
     <Resource Include="Resources\Fonts\Janetta Silloam.ttf" />
     <Resource Include="Resources\Fonts\PixelifySans-Regular.ttf" />
+    <Resource Include="Resources\Images\banner\accent_01_dark.png" />
+    <Resource Include="Resources\Images\banner\accent_01_light.png" />
+    <Resource Include="Resources\Images\banner\accent_02_dark.png" />
+    <Resource Include="Resources\Images\banner\accent_02_light.png" />
+    <Resource Include="Resources\Images\banner\accent_03_dark.png" />
+    <Resource Include="Resources\Images\banner\accent_03_light.png" />
+    <Resource Include="Resources\Images\banner\accent_04_dark.png" />
+    <Resource Include="Resources\Images\banner\accent_04_light.png" />
+    <Resource Include="Resources\Images\banner\earth_01.png" />
+    <Resource Include="Resources\Images\banner\earth_02.png" />
+    <Resource Include="Resources\Images\banner\earth_03.png" />
+    <Resource Include="Resources\Images\banner\earth_04.png" />
+    <Resource Include="Resources\Images\banner\neon_01.png" />
+    <Resource Include="Resources\Images\banner\neon_02.png" />
+    <Resource Include="Resources\Images\banner\neon_03.png" />
+    <Resource Include="Resources\Images\banner\neon_04.png" />
+    <Resource Include="Resources\Images\banner\ocean_01.png" />
+    <Resource Include="Resources\Images\banner\ocean_02.png" />
+    <Resource Include="Resources\Images\banner\ocean_03.png" />
+    <Resource Include="Resources\Images\banner\ocean_04.png" />
+    <Resource Include="Resources\Images\banner\smooth_01.png" />
+    <Resource Include="Resources\Images\banner\smooth_02.png" />
+    <Resource Include="Resources\Images\banner\smooth_03.png" />
+    <Resource Include="Resources\Images\banner\smooth_04.png" />
   </ItemGroup>
 </Project>

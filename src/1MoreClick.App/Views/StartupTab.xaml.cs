@@ -155,6 +155,9 @@ namespace OneMoreClick.Views
                 _toneSelected = false;
                 UpdateMoodButtonStates();
                 RefreshToneSwatches();
+
+                // T6g — banner artwork restore ตาม theme state
+                UpdateBannerArt();
             }
             else
             {
@@ -167,6 +170,9 @@ namespace OneMoreClick.Views
                 RefreshToneSwatches();       // selected tone 1.0 / อื่น 0.2
                 ClearThemeButtonHighlight(); // row-1 highlight cleared
                 ClearAccentHighlight();      // row-2 accent highlight cleared
+
+                // T6g — banner artwork restore ตาม theme state
+                UpdateBannerArt();
             }
         }
 
@@ -297,6 +303,9 @@ namespace OneMoreClick.Views
 
                 UpdateThemeButtonStates();
 
+                // T6g — banner artwork สลับตาม theme state
+                UpdateBannerArt();
+
                 // T4 — persist on every selection change
                 SavePersistedTheme();
             }
@@ -354,6 +363,9 @@ namespace OneMoreClick.Views
                 RefreshToneSwatches();
 
                 UpdateThemeButtonStates();
+
+                // T6g — banner artwork สลับตาม theme state
+                UpdateBannerArt();
             }
         }
 
@@ -371,6 +383,9 @@ namespace OneMoreClick.Views
                 UpdateMoodButtonStates();    // selected mood 1.0 / อื่น 0.7
                 ClearThemeButtonHighlight(); // row1 ทั้ง 3 ไอคอน = unselected look (ยังไม่แตะ AccentBrush)
                 RefreshToneSwatches();       // render swatch ของ mood ใหม่ — ไม่มีตัว selected
+
+                // T6g — banner artwork สลับตาม theme state
+                UpdateBannerArt();
 
                 // behavior 3 — NO app color change at this step
 
@@ -416,6 +431,9 @@ namespace OneMoreClick.Views
 
                 // T3b2 — tone click (set1/set2 ทั้งคู่ — handler เดียวกัน) เคลียร์ไฮไลต์ row-2 accent
                 ClearAccentHighlight();
+
+                // T6g — banner artwork สลับตาม theme state
+                UpdateBannerArt();
 
                 // T4 — persist on every selection change
                 SavePersistedTheme();
@@ -503,6 +521,53 @@ namespace OneMoreClick.Views
             MoodToneArt.Source = new BitmapImage(new Uri(uri, UriKind.Relative));
         }
 
+        // ── T6g — Banner artwork per theme ─────────────────────────────────────────
+        // SET1: accent_0{accentIndex+1}_{dark|light}.png (isDark from ThemeManager)
+        // SET2: {mood}_0{toneIndex+1}.png (no dark/light suffix)
+        // Fallback: accent_01_{dark|light}.png if computed file missing
+        private static readonly HashSet<string> _bannerFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "accent_01_dark", "accent_01_light", "accent_02_dark", "accent_02_light",
+            "accent_03_dark", "accent_03_light", "accent_04_dark", "accent_04_light",
+            "earth_01", "earth_02", "earth_03", "earth_04",
+            "neon_01", "neon_02", "neon_03", "neon_04",
+            "ocean_01", "ocean_02", "ocean_03", "ocean_04",
+            "smooth_01", "smooth_02", "smooth_03", "smooth_04"
+        };
+        private readonly List<string> _missingBannerFiles = new List<string>();
+
+        /// <summary>T6g — สลับภาพ BannerArt ตาม theme state ปัจจุบัน</summary>
+        private void UpdateBannerArt()
+        {
+            if (BannerArt == null) return;
+
+            string baseName;
+            if (_activeSet == 1)
+            {
+                // SET1: accent_0{index+1}_{dark|light}
+                string suffix = ThemeManager.IsDark ? "dark" : "light";
+                baseName = $"accent_0{_activeAccentIndex + 1}_{suffix}";
+            }
+            else
+            {
+                // SET2: {mood}_0{toneIndex+1} (no suffix)
+                baseName = $"{_currentMood}_0{_currentToneIndex + 1}";
+            }
+
+            if (!_bannerFiles.Contains(baseName))
+            {
+                // Fallback: accent_01 ตาม light/dark เดียวกัน
+                string suffix = ThemeManager.IsDark ? "dark" : "light";
+                string fallback = $"accent_01_{suffix}";
+                if (!_missingBannerFiles.Contains(baseName))
+                    _missingBannerFiles.Add(baseName);
+                baseName = fallback;
+            }
+
+            string uri = $"/1MoreClick;component/Resources/Images/banner/{baseName}.png";
+            BannerArt.Source = new BitmapImage(new Uri(uri, UriKind.Relative));
+        }
+
         /// <summary>
         /// T3b behavior 1/2 — เขียน SET1 palette ลง app keys:
         /// BgMainBrush / BgBarBrush / BgLogBrush / TextPrimaryBrush = GetSet1Palette(isDark)
@@ -521,6 +586,9 @@ namespace OneMoreClick.Views
 
             // T5c — header artwork สลับตาม resolved isDark เดียวกับ TextPrimaryBrush (live บน Light/Dark/System)
             UpdateMoodToneArt(ThemeManager.IsDark);
+
+            // T6g — banner artwork สลับตาม theme state
+            UpdateBannerArt();
 
             // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
             _main.UpdateTitleBarChrome();
@@ -544,6 +612,9 @@ namespace OneMoreClick.Views
 
             // T5c — header artwork สลับตาม resolved isDark ของ SET2 (mood defines its own luminance)
             UpdateMoodToneArt(_currentMood == "neon");
+
+            // T6g — banner artwork สลับตาม theme state
+            UpdateBannerArt();
 
             // T3b3 — title strip + window frame ของ OS ตาม accent แบบ live
             _main.UpdateTitleBarChrome();

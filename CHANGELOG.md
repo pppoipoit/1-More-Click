@@ -1,5 +1,19 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (T6g b78: banner artwork per theme) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6g — BANNER ARTWORK PER THEME (StartupTab only):** แทนที่ live-font banner TextBlocks (Bundy/Janetta) ด้วย `<Image x:Name="BannerArt" Stretch=Uniform>`. Banner สลับตาม theme state:
+  - SET1 (accent): `accent_0{index+1}_{dark|light}.png` (8 ไฟล์ — isDark จาก ThemeManager)
+  - SET2 (mood+tone): `{mood}_0{tone+1}.png` (16 ไฟล์ — ไม่มี dark/light suffix)
+  - Fallback: `accent_01_{dark|light}.png` ถ้าไฟล์ไม่พบ (ไม่ crash, report missing names)
+  - **กลไก:** `UpdateBannerArt()` เรียกจากทุก theme state change point: `ApplySet1Palette()`, `ApplySet2Palette()`, `ThemeBtn_Click()`, `Accent_Click()`, `Mood_Click()`, `ToneSwatch_Click()`, `LoadAndApplyPersistedTheme()` (ทั้ง set1 + set2 restore paths)
+  - **ไม่แตะ:** terminal block, logo, theme panel, tabs อื่น, dialogs, logic, MoodToneArt, ThemeLibrary
+  - **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (TextBlocks → Image), `src/1MoreClick.App/Views/StartupTab.xaml.cs` (UpdateBannerArt + 7 calls), `src/1MoreClick.App/1MoreClick.App.csproj` (24 Resource entries), `Resources/Images/banner/` (24 PNGs), `version.json` (b78 ×3: root + Portable + OUTPUT_READY/Portable)
+  - **PNG:** 24 ไฟล์คัดลอกจาก `assets/banner/` → `Resources/Images/banner/` (byte-identical)
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+  - [ ] Owner: runtime verify banner สลับถูกตาม accent/mood/tone/light/dark/system
+
+
 ### [1.6.7] (T6f b76: terminal fonts +2) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6f — TERMINAL FONTS +2 (StartupTab only):** Line A 16→18, Line B 15→17, Line C 16→18. ALL positions unchanged (Line B top stays 43, dot stays 46, chip frame stays (16,34) 275×40). Verified Line B + dot still sit inside chip (17px text from y43 bottom ≈63 < chip bottom 74; dot bottom 56 < 74).
