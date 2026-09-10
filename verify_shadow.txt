@@ -1,0 +1,9 @@
+﻿===VERIFY Styles.xaml===
+src\1MoreClick.App\Resources\Styles.xaml L18:                 <DropShadowEffect Direction="315" ShadowDepth="4" BlurRadius="10" Color="#20000000" Opacity="0.25"/>
+src\1MoreClick.App\Resources\Styles.xaml L44:                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="6" Color="#20000000" Opacity="0.25"/>
+src\1MoreClick.App\Resources\Styles.xaml L55:                                     <DropShadowEffect Direction="315" ShadowDepth="1" BlurRadius="2" Color="#20000000" Opacity="0.25"/>
+src\1MoreClick.App\Resources\Styles.xaml L124:                                 <DropShadowEffect ShadowDepth="1" BlurRadius="2" Color="#30000000" Opacity="0.5"/>
+src\1MoreClick.App\Resources\Styles.xaml L153:                 <DropShadowEffect Direction="315" ShadowDepth="2" BlurRadius="6" Color="#18000000" Opacity="0.5"/>
+===VERIFY BackgroundCfgTab.xaml.cs===
+src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4650:                     Opacity = 0.15,
+===VERIFY DONE===

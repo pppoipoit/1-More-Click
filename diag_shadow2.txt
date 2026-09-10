@@ -1,0 +1,87 @@
+﻿===SHADOW_SEARCH===
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L16:         <Setter Property="Effect">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L17:             <Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L18:                 <DropShadowEffect Direction="315" ShadowDepth="4" BlurRadius="10" Color="#20000000" Opacity="0.5"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L19:             </Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L20:         </Setter>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L21:     </Style>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L22: 
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L42:                             Padding="{TemplateBinding Padding}">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L43:                         <Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L44:                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="6" Color="#20000000" Opacity="0.5"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L45:                         </Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L46:                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L47:                     </Border>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L48:                     <ControlTemplate.Triggers>
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L53:                             <Setter TargetName="bd" Property="Effect">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L54:                                 <Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L55:                                     <DropShadowEffect Direction="315" ShadowDepth="1" BlurRadius="2" Color="#20000000" Opacity="0.5"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L56:                                 </Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L57:                             </Setter>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L58:                         </Trigger>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L59:                         <Trigger Property="IsEnabled" Value="False">
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L122:                                  HorizontalAlignment="Left" Margin="3,0,0,0">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L123:                             <Ellipse.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L124:                                 <DropShadowEffect ShadowDepth="1" BlurRadius="2" Color="#30000000" Opacity="1"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L125:                             </Ellipse.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L126:                         </Ellipse>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L127:                     </Grid>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L128:                     <ControlTemplate.Triggers>
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L151:         <Setter Property="Effect">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L152:             <Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L153:                 <DropShadowEffect Direction="315" ShadowDepth="2" BlurRadius="6" Color="#18000000" Opacity="1"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L154:             </Setter.Value>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L155:         </Setter>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L156:         <Style.Triggers>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Resources\Styles.xaml L157:             <Trigger Property="IsMouseOver" Value="True">
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L121:                                Padding="0,0,0,10" VerticalAlignment="Center">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L122:                         <TextBlock.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L123:                             <DropShadowEffect ShadowDepth="0" BlurRadius="0" Opacity="0"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L124:                         </TextBlock.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L125:                     </TextBlock>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L126:                     <Button Grid.Column="1" x:Name="ExportBtn"
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\ForegroundTab.xaml L127:                             Content="ðŸ“‹ Export"
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L16:                             Background="{DynamicResource AccentBrush}" VerticalAlignment="Top">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L17:                         <Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L18:                             <DropShadowEffect Direction="315" ShadowDepth="6" BlurRadius="18"
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L19:                                               Color="#30000000" Opacity="0.8"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L20:                         </Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L21:                         <Image Source="/1MoreClick;component/Resources/Cursor.png" Width="28" Height="28" Stretch="Uniform"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L22:                     </Border>
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L93:             <!-- T5i - UNCLIP (root cause): NO Height/MaxHeight/clip exists on this Border or its StackPanel â€” the real cap is the
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L94:                  fixed-324 parent Grid: it constrains the panel's arrange slot to 324-88=236px while the content needs
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L95:                  242px (border 2 + padding 32 + rows 56+24+48+32 + gaps 16x3) â†’ the NeoCard's DropShadowEffect renders the
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L96:                  panel into a surface clipped at the capped bounds â†’ tone circles sliced at the panel's bottom edge.
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L97:                  Fix: negative bottom margin (-16) neutralizes the cap (slot = 324-88+16 = 252 â‰¥ 242) â†’ panel sizes to
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L98:                  content; the 6-8px overflow draws below the container as an overlay (ZIndex 10 + ClipToBounds=False). -->
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L99:             <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="24,16,24,16" Width="320"
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L329:                         <Border Background="{DynamicResource AccentBrush}" CornerRadius="88">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L330:                             <Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L331:                                 <DropShadowEffect Direction="315" ShadowDepth="12" BlurRadius="24"
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L332:                                                   Color="#30000000" Opacity="0.9"/>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L333:                             </Border.Effect>
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L334:                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\StartupTab.xaml L335:                                 <TextBlock Text="â»" FontSize="40" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center"/>
+---
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4644:                 BorderBrush = (Brush)Application.Current.FindResource("BorderBrush"),
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4645:                 BorderThickness = new Thickness(1),
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4646:                 Effect = new DropShadowEffect
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4647:                 {
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4648:                     BlurRadius = 10,
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4649:                     ShadowDepth = 3,
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4650:                     Opacity = 0.3,
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4651:                     Direction = 315
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4652:                 }
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4653:             };
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4654:             chrome.Child = root;
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4655:             Content = chrome;
+---
+DONE

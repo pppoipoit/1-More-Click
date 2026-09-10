@@ -8,31 +8,31 @@
             <ColumnDefinition Width="1.2*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ═══ LEFT HERO PANEL ═════════════════════════════════════════ -->
-        <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
-            <StackPanel Margin="0,0,0,18">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,12">
-                    <Image Source="/1MoreClick;component/Resources/Images/logo.png"
-                           Height="90" Stretch="Uniform" VerticalAlignment="Top">
-                        <Image.Effect>
-                            <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
-                                              Color="#30000000" Opacity="0.2"/>
-                        </Image.Effect>
-                    </Image>
-                </StackPanel>
-                
-                <!-- T6g — Banner artwork (owner PNGs). SET1: accent_0{index+1}_{dark|light}.png; SET2: {mood}_0{tone}.png (no suffix). -->
-                <Image x:Name="BannerArt" Height="90" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,18"/>
-                </StackPanel>
+        <!-- LEFT HERO PANEL (T6i: absolute positioning per master mock, content-area relative) -->
+        <Grid Grid.Column="0" VerticalAlignment="Top" HorizontalAlignment="Left">
+            <!-- T6i — logo: left 64, top 87, Height 100 (Width auto, Stretch=Uniform) -->
+            <Image Source="/1MoreClick;component/Resources/Images/logo.png"
+                   Height="100" Stretch="Uniform"
+                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                   Margin="64,87,0,0">
+                <Image.Effect>
+                    <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
+                                      Color="#30000000" Opacity="0.2"/>
+                </Image.Effect>
+            </Image>
 
-            <!-- T6d — TERMINAL BLOCK POLISH (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
+            <!-- T6g/T6i — Banner artwork: left 27, top 167, Width 680 (Height auto, Stretch=Uniform) -->
+            <Image x:Name="BannerArt" Width="680" Stretch="Uniform"
+                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                   Margin="27,167,0,0"/>
+            <!-- T6d/T6i — TERMINAL BLOCK POLISH (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
                  NOT a padded container. Text overflowing the fake box is THE LOOK — do not add padding
                  to "fix" containment. Fixed sizes/offsets, container-relative (container = 400 x 110):
                    chip     x=16  y=34  w=275  h=40   radius 8  TextMutedBrush Opacity=0.15  [Z0]
                    Line A   x=26  y=6   18px   TextMuted  "= [...] => {"                  [Z1]
                    Line B   dot x=46 y=46 10px AccentBrush; text x=64 y=43 17px TextPrimary  [Z1]
                    Line C   x=46  y=80  18px   TextMuted  "}"                            [Z1] -->
-            <Grid Width="400" Height="110" ClipToBounds="False" HorizontalAlignment="Left">
+            <Grid Width="400" Height="110" ClipToBounds="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,480,0,0">
 
                 <!-- Z0 — fake chip background (fixed 275x40, radius 8, TextMutedBrush tint at 0.15 opacity) -->
                 <Border Background="{DynamicResource TextMutedBrush}" CornerRadius="8" Opacity="0.15"
@@ -64,7 +64,7 @@
                            Margin="46,80,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
             </Grid>
-        </StackPanel>
+        </Grid>
 
         <!-- ═══ RIGHT ACTION PANEL ═══════════════════════════════════════ -->
         <!-- T5h - START DOWN: negative top margin moved OFF this StackPanel (back to 24,0,0,0 = pre-T5g)

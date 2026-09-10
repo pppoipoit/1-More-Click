@@ -1,6 +1,18 @@
 ﻿# CHANGELOG — 1MoreClick
 
-### [1.6.7] (T6g b78: banner artwork per theme) - 2026-09-09 (BUILD OK, 0 err / 4 pre-existing warn)
+### [1.6.7] (T6i b79: logo+banner matched to master mock) - 2026-09-10 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **T6i — LOGO + BANNER MATCHED TO MASTER MOCK (StartupTab only):** ปรับ layout ของ left hero panel จาก StackPanel (VerticalAlignment=Center) เป็น absolute positioning (Grid + Margin) ตาม master mock ที่ PM วัดโดยตรง (content-area relative, default window 1280x768):
+  - **logo:** Height 90→100, Margin left 64 top 87 (Width auto, Stretch=Uniform)
+  - **BannerArt:** Height 90→Width 680 (Height auto, Stretch=Uniform), Margin left 27 top 167
+  - **terminal block:** move VERTICAL ONLY to top 480 (x unchanged) — banner bottom = 167+~293 = ~460, must not overlap; mock gap ~20
+  - **กลไก:** เปลี่ยน outer container จาก StackPanel เป็น Grid (VerticalAlignment=Top) และใช้ Margin สำหรับ absolute positioning ของ logo, BannerArt, และ terminal block
+  - **ไม่แตะ:** banner Source switching (T6g), terminal block internal structure (T6d), right action panel, theme panel, tabs อื่น, dialogs, logic, MoodToneArt, ThemeLibrary
+  - **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (layout change), `version.json` (b79 ×3: root + Portable + OUTPUT_READY/Portable)
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+  - [ ] Owner: runtime verify logo และ banner ตรงตาม master mock (ตำแหน่ง + ขนาด)
+
+
 
 - **T6g — BANNER ARTWORK PER THEME (StartupTab only):** แทนที่ live-font banner TextBlocks (Bundy/Janetta) ด้วย `<Image x:Name="BannerArt" Stretch=Uniform>`. Banner สลับตาม theme state:
   - SET1 (accent): `accent_0{index+1}_{dark|light}.png` (8 ไฟล์ — isDark จาก ThemeManager)
