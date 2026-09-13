@@ -581,9 +581,11 @@ namespace OneMoreClick.Views
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
             WriteBrush("TextMutedBrush", p.TextMuted);   // T3e — muted text (set1 light/dark)
+            WriteBrush("DangerBrush", p.Danger);         // LAZ1 - danger tokens (live-switched)
+            WriteBrush("DangerBgBrush", p.DangerBg);
             WriteBrush("AccentBrush", _activeAccentHex);
             WriteBrush("OnAccentBrush", "#FFFFFF");
-            WriteBrush("DangerBrush", p.Danger);         // LAZ1 — danger tokens (live-switched)
+            WriteBrush("DangerBrush", p.Danger);         // LAZ1 - danger tokens (live-switched)
             WriteBrush("DangerBgBrush", p.DangerBg);
 
             // T5c — header artwork สลับตาม resolved isDark เดียวกับ TextPrimaryBrush (live บน Light/Dark/System)
@@ -611,8 +613,6 @@ namespace OneMoreClick.Views
             WriteBrush("BgLogBrush", p.BgLog);
             WriteBrush("TextPrimaryBrush", p.TextPrimary);
             WriteBrush("TextMutedBrush", p.TextMuted);   // T3e — muted text (per mood)
-            WriteBrush("DangerBrush", p.Danger);         // LAZ1 — danger tokens (live-switched)
-            WriteBrush("DangerBgBrush", p.DangerBg);
 
             // T5c — header artwork สลับตาม resolved isDark ของ SET2 (mood defines its own luminance)
             UpdateMoodToneArt(_currentMood == "neon");

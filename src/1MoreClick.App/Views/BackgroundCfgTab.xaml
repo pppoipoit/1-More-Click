@@ -49,10 +49,37 @@
                               HorizontalAlignment="Stretch" Margin="0,2"
                               Tag="security" Checked="Cat_Checked"/>
 
-                 <RadioButton x:Name="CatRescue" Content=" ✈️ LAZARUS PIT Rescue"
-                              Style="{StaticResource PillBtn}" GroupName="Cat"
-                              HorizontalAlignment="Stretch" Margin="0,2"
-                              Tag="rescue" Click="LazarusPitRescueAction"/>
+                <!-- LAZ1 - danger zone: 1px separator + standalone LAZARUS PIT button -->
+                <Separator Margin="0,12,0,10" Height="1" Background="{DynamicResource BorderBrush}"/>
+                <Button x:Name="LazarusPitBtn"
+                        Margin="0,2" Padding="10,9"
+                        Background="{DynamicResource DangerBgBrush}"
+                        BorderBrush="{DynamicResource DangerBrush}"
+                        BorderThickness="2"
+                        Cursor="Hand"
+                        Click="LazarusPitRescueAction"
+                        ToolTip="Snapshot current settings, then restore rescue defaults.">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border CornerRadius="12"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Margin="{TemplateBinding Padding}"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <StackPanel Orientation="Horizontal">
+                        <!-- LAZ1 - lifebuoy icon (ring + 4 spokes) in DangerBrush -->
+                        <Path Width="17" Height="17" Stretch="Uniform"
+                              Stroke="{DynamicResource DangerBrush}" StrokeThickness="1.8"
+                              Data="M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M14.83 9.17 A4 4 0 1 0 14.83 14.83 A4 4 0 1 0 14.83 9.17 M18.36 5.64 L14.83 9.17 M18.36 18.36 L14.83 14.83 M5.64 18.36 L9.17 14.83 M5.64 5.64 L9.17 9.17"/>
+                        <TextBlock Text="LAZARUS PIT" FontWeight="Bold" FontSize="12.5"
+                                   Margin="8,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource DangerBrush}"/>
+                    </StackPanel>
+                </Button>
 
             </StackPanel>
         </Border>

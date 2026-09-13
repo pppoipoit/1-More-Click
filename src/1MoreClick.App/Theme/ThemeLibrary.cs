@@ -72,6 +72,14 @@ namespace OneMoreClick.Theme
         private const string DarkMutedText  = "#94A3B8";
         private const string EarthMutedText = "#4E5A64";
         private const string OceanMutedText = "#2E4356";
+        // --- LAZ1 — DANGER (danger-zone token — owner values) ---
+        // DangerBrush  = สีแดง danger zone (icon/border/RUN button)
+        // DangerBgBrush = พื้นปุ่ม LAZARUS PIT ใน sidebar
+        private const string LightDanger    = "#C4373C";
+        private const string DarkDanger     = "#E06C75";
+        private const string LightDangerBg  = "#F6D5D6";
+        private const string DarkDangerBg   = "#4A2B2C";
+
 
         // ================================================================
         // ===== T3a — SURFACE TOKENS (owner-verified — ห้ามแก้ค่า ห้ามเดา) =====
@@ -174,6 +182,8 @@ namespace OneMoreClick.Theme
             public string AccentSoft { get; internal set; }
             public string OnAccent { get; internal set; }   // T3a per-tone on-accent text
             public string Base { get; internal set; }
+            public string Danger { get; internal set; }     // LAZ1 — danger-zone token
+            public string DangerBg { get; internal set; }   // LAZ1 — danger-zone surface token
         }
 
         /// <summary>
@@ -188,6 +198,8 @@ namespace OneMoreClick.Theme
             public string TextPrimary { get; internal set; }
             public string TextMuted { get; internal set; }   // T3e — muted text token (set1 light/dark)
             public string OnAccent { get; internal set; }  // T3a2: SET1 on-accent = #FFFFFF คงที่
+            public string Danger { get; internal set; }      // LAZ1 — danger-zone token
+            public string DangerBg { get; internal set; }    // LAZ1 — danger-zone surface token
         }
 
         /// <summary>
@@ -234,6 +246,10 @@ namespace OneMoreClick.Theme
                 default:      textMuted = LightMutedText; break; // smooth (fallback)
             }
 
+            // LAZ1 — danger tokens (light/dark pair — independent of accent/mood)
+            string danger     = isDark ? DarkDanger    : LightDanger;
+            string dangerBg   = isDark ? DarkDangerBg  : LightDangerBg;
+
             if (isDark)
             {
                 bgSurface = Mix(m.DarkBg, "#FFFFFF", 0.88); // DarkBg 88% + ขาว 12%
@@ -261,7 +277,9 @@ namespace OneMoreClick.Theme
                 Accent = tone,
                 AccentSoft = accentSoft,
                 OnAccent = GetOnAccent(mood, toneIndex), // T3a per-tone
-                Base = m.Base
+                Base = m.Base,
+                Danger = danger,       // LAZ1
+                DangerBg = dangerBg    // LAZ1
             };
         }
 
@@ -281,7 +299,9 @@ namespace OneMoreClick.Theme
                     BgLog = Set1DarkBgLog,
                     TextPrimary = DarkTextPrimary,
                     TextMuted = DarkMutedText,   // T3e set1 dark — keep current dark muted hex
-                    OnAccent = Set1OnAccent
+                    OnAccent = Set1OnAccent,
+                    Danger = DarkDanger,         // LAZ1 set1 dark
+                    DangerBg = DarkDangerBg      // LAZ1 set1 dark
                 }
                 : new Set1Palette
                 {
@@ -290,7 +310,9 @@ namespace OneMoreClick.Theme
                     BgLog = Set1LightBgLog,
                     TextPrimary = DarkBgShared,
                     TextMuted = LightMutedText,  // T3e set1 light — keep current light muted hex
-                    OnAccent = Set1OnAccent
+                    OnAccent = Set1OnAccent,
+                    Danger = LightDanger,        // LAZ1 set1 light
+                    DangerBg = LightDangerBg     // LAZ1 set1 light
                 };
         }
 

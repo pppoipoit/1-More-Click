@@ -1,5 +1,17 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.7] (LAZ1 b80: LAZARUS PIT danger zone + confirm dialog) - 2026-09-13 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **LAZ1 — LAZARUS PIT DANGER ZONE + CONFIRM DIALOG (BackgroundCfgTab + ThemeLibrary only):**
+  - **Tokens:** `ThemeLibrary.cs` เพิ่ม `Danger` / `DangerBg` (light/dark pairs, ไม่ผูก accent/mood): light `#C4373C` / `#F6D5D6`, dark `#E06C75` / `#4A2B2C` — expose ผ่าน `Palette` + `Set1Palette`; `StartupTab.xaml.cs` `ApplySet1Palette()`/`ApplySet2Palette()` เขียน `DangerBrush`/`DangerBgBrush` live; `Styles.xaml` เพิ่ม fallback brushes (UTF-16 BOM preserved)
+  - **Sidebar:** ถอด `CatRescue` RadioButton ออกจาก category list; เพิ่ม 1px separator (BorderBrush token) + standalone Button `LazarusPitBtn` — CornerRadius 12, Background `DangerBgBrush`, Border 2px `DangerBrush`, lifebuoy icon (ring + 4 spokes Path) สี `DangerBrush` + ข้อความ "LAZARUS PIT" bold `DangerBrush`; category logic/Tag อื่นๆ ไม่แตะ
+  - **Confirm dialog:** `LazarusConfirmDialog : Window` (code-only) — scrim semi-transparent (NO real blur), card `BgMainBrush` radius 16 + app shadow (10/3/0.15 เหมือน ModernDialogBase), warning triangle `DangerBrush`, title "LAZARUS PIT Rescue" `TextPrimaryBrush` bold, desc "Snapshot current settings, then restore rescue defaults." `TextMutedBrush`, bullets ×2 `TextMutedBrush`, ปุ่มขวา CANCEL (outline muted/transparent) + RUN RESCUE (filled `DangerBrush` white, radius full) — แดงมีเฉพาะ icon + RUN button; CANCEL/Esc/overlay click ปิดโดยไม่ทำอะไร; ทุก surface ใช้ `SetResourceReference` → live theme switch recolors dialog ที่เปิดอยู่
+  - **RUN RESCUE sequence:** (a) snapshot ก่อนเสมอ — reuse `SnapshotManager` API ถ้ามี `snapshot.json` ข้าง exe อยู่แล้ว ถ้าไม่มี export current settings (จาก `_allItems` WYSIWYG พร้อม pending overlay) ไป `snapshots\lazarus_rescue_<timestamp>.json` + log path ที่ใช้; (b) รัน rescue logic เดิม 4 ขั้น UNCHANGED (WMI/ACL/CachePurge/Store); (c) result lines ผ่าน `Log()` writer เดิม; (d) dialog ค้างเปิด (ปุ่ม disabled) จนจบค่อยปิด
+  - **ไม่แตะ:** category logic, tabs อื่น, startup tab, persistence format (snapshot.json format คงเดิม), rescue internals, DeferredQueue/Apply mechanism
+  - **Files:** `src/1MoreClick.App/Theme/ThemeLibrary.cs`, `src/1MoreClick.App/Views/StartupTab.xaml.cs`, `src/1MoreClick.App/Resources/Styles.xaml` (UTF-16 preserved), `src/1MoreClick.App/Views/BackgroundCfgTab.xaml`, `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 preserved), `version.json` (b80 ×3: root + Portable + OUTPUT_READY/Portable)
+  - **Build:** force-clean obj/bin (rule 03), dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+  - **Verify:** smoke launch `Portable/1MoreClick.exe` PROCESS_ALIVE (pid=4680, title "1 More Click v1.6.7 (b80)") → killed; [ ] Owner: runtime verify dialog (light/dark/set2 + live switch ขณะ dialog เปิด) + CANCEL/Esc/overlay + snapshot path log
+
 ### [1.6.7] (T6i b79: logo+banner matched to master mock) - 2026-09-10 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **T6i — LOGO + BANNER MATCHED TO MASTER MOCK (StartupTab only):** ปรับ layout ของ left hero panel จาก StackPanel (VerticalAlignment=Center) เป็น absolute positioning (Grid + Margin) ตาม master mock ที่ PM วัดโดยตรง (content-area relative, default window 1280x768):

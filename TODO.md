@@ -1,5 +1,14 @@
 ﻿TODO — 1MoreClick
 
+- [x] **LAZ1: LAZARUS PIT danger zone + confirm dialog** — v1.6.7 b80 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] ThemeLibrary tokens: Danger `#C4373C`/`#E06C75` + DangerBg `#F6D5D6`/`#4A2B2C` (light/dark, ไม่ผูก accent/mood); palette writers (ApplySet1/ApplySet2) เขียน `DangerBrush`/`DangerBgBrush` live; Styles.xaml fallback brushes
+  - [x] Sidebar: ถอด CatRescue radio ออก; เพิ่ม 1px separator + standalone danger button (CornerRadius 12, DangerBg bg, 2px DangerBrush border, lifebuoy ring+4-spokes Path DangerBrush, "LAZARUS PIT" bold DangerBrush)
+  - [x] `LazarusConfirmDialog`: scrim (no blur) + card BgMainBrush radius 16 app shadow; triangle icon/title/desc/bullets/ปุ่ม CANCEL outline + RUN RESCUE filled DangerBrush white radius full; แดงเฉพาะ icon + RUN; CANCEL/Esc/overlay = ปิดไม่ทำอะไร; SetResourceReference ทุก surface → live theme switch recolors
+  - [x] RUN RESCUE: snapshot ก่อน (reuse `SnapshotManager`/`snapshot.json` ถ้ามี ไม่งั้น export ไป `snapshots\lazarus_rescue_<ts>.json` + log path) → rescue 4 ขั้นเดิม UNCHANGED → log ผ่าน `Log()` เดิม → dialog ปิดหลังจบ
+  - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b80 ×3; smoke launch OK (pid=4680 b80)
+  - [ ] Owner: runtime verify dialog ทั้ง light/dark/set2 + live theme switch ขณะ dialog เปิด + CANCEL/Esc/overlay + snapshot path log
+
+
 - [x] **T6g: banner artwork per theme (owner PNGs)** — v1.6.7 b78 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] แทนที่ live-font banner TextBlocks (Bundy/Janetta) ด้วย `<Image x:Name="BannerArt" Stretch=Uniform>`
   - [x] SET1: `accent_0{index+1}_{dark|light}.png` (8 ไฟล์), SET2: `{mood}_0{tone+1}.png` (16 ไฟล์, no suffix)
