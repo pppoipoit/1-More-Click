@@ -1,5 +1,10 @@
 ﻿TODO — 1MoreClick
 
+- [x] **LAZ5: component-level WU repair (LAZ5-REPAIR)** — v1.6.8 b87 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] New `scripts/LAZ5-REPAIR.ps1` (elevated, #Requires-RunAsAdministrator): DISM RestoreHealth 600s -> sfc /scannow -> stop 4 svcs -> force-delete SD/* + catroot2/* (no backup) -> regsvr32 x7 -> start back -> [LAZ5] pipeline log + file; PSParser 1191 tokens 0 errors
+  - [x] WARN owner 10-20 min do NOT interrupt; DO NOT: registry/toggles/tabs/theme; version.json b87 x3
+  - [ ] Owner: run elevated (10-20 min) + check [LAZ5] pipeline log
+
 - [x] **LAZ3: fresh snapshot + warnings + cache robustness** — v1.6.8 b84 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] EnsureRescueSnapshot: ตัด HasSnapshot() branch — ทุก RUN เขียน `snapshots\lazarus_rescue_<ts>.json` ใหม่ + log path
   - [x] Confirm dialog warning line (TextMuted, small): "Warning: Windows Update cache will be moved to a backup folder. Pending updates may need to re-download."

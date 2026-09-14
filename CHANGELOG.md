@@ -1,5 +1,9 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.8] (LAZ5 b87: component-level WU repair script LAZ5-REPAIR) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
+- **LAZ5-REPAIR — AGGRESSIVE WU COMPONENT REPAIR (scripts/LAZ5-REPAIR.ps1, elevated only): DISM RestoreHealth (600s timeout) -> sfc /scannow -> stop wuauserv/cryptsvc/UsoSvc/WaaSMedicSvc -> force-delete SoftwareDistribution/* + System32/catroot2/* (no backup) -> regsvr32 /s wuapi/wuaueng/wuaueng1/wucltui/wups/wups2/wuweb -> start services back -> every step [LAZ5] PASS/FAIL/TIMEOUT/OK-SKIP to pipeline log + timestamped log file; WARN: 10-20 min do NOT interrupt; DO NOT: registry/toggles/tabs/theme.**
+- **Files:** `scripts/LAZ5-REPAIR.ps1` (new, PSParser 1191 tokens 0 errors), `version.json` (1.6.8/b87 x3: root + Portable + OUTPUT_READY/Portable), `CHANGELOG.md`, `TODO.md`
+- **Verify:** force-clean obj/bin, dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; script syntax check 0 errors; [ ] Owner: run elevated `scripts/LAZ5-REPAIR.ps1` (10-20 min, do NOT interrupt) + check [LAZ5] pipeline log
 ### [1.6.8] (LAZ3 b84: fresh snapshot + warnings + cache robustness) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
 - **LAZ3 — LAZARUS PIT: FRESH SNAPSHOT + WARNINGS + CACHE ROBUSTNESS (BackgroundCfgTab only):**
   - **Snapshot (owner decision ที่ lost ไปแล้ว):** ตัด `HasSnapshot()` reuse branch ออกจาก `EnsureRescueSnapshot()` — ทุก RUN RESCUE เขียนไฟล์ใหม่เสมอ `snapshots\lazarus_rescue_<yyyyMMdd_HHmmss>.json` (payload เดิมจาก `_allItems` WYSIWYG + pending overlay) + log path ผ่าน pipeline; ไฟล์เก่าไม่ auto-delete
