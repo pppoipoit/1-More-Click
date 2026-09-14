@@ -1,5 +1,18 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.8] (LAZ3 b84: fresh snapshot + warnings + cache robustness) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
+- **LAZ3 — LAZARUS PIT: FRESH SNAPSHOT + WARNINGS + CACHE ROBUSTNESS (BackgroundCfgTab only):**
+  - **Snapshot (owner decision ที่ lost ไปแล้ว):** ตัด `HasSnapshot()` reuse branch ออกจาก `EnsureRescueSnapshot()` — ทุก RUN RESCUE เขียนไฟล์ใหม่เสมอ `snapshots\lazarus_rescue_<yyyyMMdd_HHmmss>.json` (payload เดิมจาก `_allItems` WYSIWYG + pending overlay) + log path ผ่าน pipeline; ไฟล์เก่าไม่ auto-delete
+  - **Confirm dialog warning (TextMuted 12px):** "Warning: Windows Update cache will be moved to a backup folder. Pending updates may need to re-download."
+  - **Post-run notice modal:** `LazarusResultDialog : Window` (code-only) — scrim + card `BgMainBrush` radius 16 + app shadow (10/3/0.15 เหมือน dialog อื่น), info icon `AccentBrush` (circle + "i" cutout EvenOdd), title "LAZARUS PIT", body 2 กรณี: all pass → "All steps completed. A reboot is recommended to apply changes." / some fail → "Some steps failed. Check the pipeline log. A reboot may still help." + ปุ่ม OK (accent-filled pill); **NEVER call reboot APIs** — มีแค่ข้อความแนะนำ
+  - **Cache robustness (จาก b81 runtime log):**
+    - `net stop` ขึ้น "service is not started" → log `[LAZARUS] CachePurge: {svc} OK-SKIP (service is not started).` แทน error
+    - cryptSvc หยุดไม่ได้ → log `SKIP catroot2 rename (cryptSvc holding lock - continue)` + continue — **ไม่ FAIL**
+    - wuauserv start เจอ error 2186 → log waiting 3s, `Thread.Sleep(3000)`, retry ครั้งเดียว → log ผล retry
+  - **ไม่แตะ:** Revive step, WMI/ACL/Store, tabs อื่น, theme, DeferredQueue/Apply mechanism
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved), `version.json` (1.6.8/b84 ×3: root + Portable + OUTPUT_READY/Portable), `CHANGELOG.md`, `TODO.md`
+  - **Verify:** force-clean obj/bin, dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; [ ] Owner: runtime verify rescue จริง (snapshot file ใหม่ทุก run, notice modal ทั้ง 2 กรณี, log OK-SKIP/SKIP/retry)
+
 ### [1.6.8] (LAZ2 b81: cache-purge thread bug fix + hard-disable revive) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **LAZ2 — LAZARUS PIT: THREAD BUG FIX + HARD-DISABLE REVIVE STEP (BackgroundCfgTab only):**

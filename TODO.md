@@ -1,5 +1,12 @@
 ﻿TODO — 1MoreClick
 
+- [x] **LAZ3: fresh snapshot + warnings + cache robustness** — v1.6.8 b84 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] EnsureRescueSnapshot: ตัด HasSnapshot() branch — ทุก RUN เขียน `snapshots\lazarus_rescue_<ts>.json` ใหม่ + log path
+  - [x] Confirm dialog warning line (TextMuted, small): "Warning: Windows Update cache will be moved to a backup folder. Pending updates may need to re-download."
+  - [x] Post-run notice modal `LazarusResultDialog` (AccentBrush info icon + OK) — 2 ข้อความตาม allPassed; ไม่มี reboot API ใดๆ
+  - [x] CachePurge robustness: "not started"→OK-SKIP / cryptSvc lock→catroot2 SKIP (ไม่ FAIL) / start 2186→รอ 3s retry ครั้งเดียว
+  - [ ] Owner: runtime verify — ตะครุบ rescue จริง (snapshot ใหม่ทุก run, notice modal, log OK-SKIP/SKIP/retry)
+
 - [x] **LAZ1: LAZARUS PIT danger zone + confirm dialog** — v1.6.7 b80 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ThemeLibrary tokens: Danger `#C4373C`/`#E06C75` + DangerBg `#F6D5D6`/`#4A2B2C` (light/dark, ไม่ผูก accent/mood); palette writers (ApplySet1/ApplySet2) เขียน `DangerBrush`/`DangerBgBrush` live; Styles.xaml fallback brushes
   - [x] Sidebar: ถอด CatRescue radio ออก; เพิ่ม 1px separator + standalone danger button (CornerRadius 12, DangerBg bg, 2px DangerBrush border, lifebuoy ring+4-spokes Path DangerBrush, "LAZARUS PIT" bold DangerBrush)
