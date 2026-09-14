@@ -600,6 +600,13 @@
   - [x] Remove duplicate CatDefender RadioButton in XAML (CS0102)
   - [x] Build 0 errors; deployed to Portable/ + OUTPUT_READY/Portable/
 
+- [x] LAZ2 — Cache Purge thread bug fix + Hard-Disable Revive step (BackgroundCfgTab only)
+  - [x] Thread fix: Log() marshal ผ่าน Dispatcher; CachePurge รับ toggle states (wu_service/wu_uso) ที่ capture บน UI thread ก่อน background
+  - [x] Hard-Disable Revive: engine pass 8 รายการ WU → System Default ผ่าน toggle engine เดิม + raw pass start types (wuauserv/UsoSvc/cryptSvc/WaaSMedicSvc) + coverage log
+  - [x] ลำดับใหม่ snapshot -> WMI -> ACL -> Revive -> CachePurge -> Store -> summary
+  - [x] Confirm dialog bullet "Re-enables hard-disabled Windows Update (services + policies)"
+  - [x] Backend thread test ผ่าน (2 passes, 200 lines, no cross-thread exception) + Build 0 errors
+  - [ ] Owner: runtime verify rescue ×2 บน Win11 (ต้อง elevated interactive session)
 
 ## Priority 1 — Bug Fix (Cline)
 

@@ -1,5 +1,16 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.8] (LAZ2 b81: cache-purge thread bug fix + hard-disable revive) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
+
+- **LAZ2 — LAZARUS PIT: THREAD BUG FIX + HARD-DISABLE REVIVE STEP (BackgroundCfgTab only):**
+  - **Thread bug fix (Cache Purge FAIL "calling thread cannot access this object"):** root cause = `Log()` เขียน `LogText.Text` / `LogScroll` (WPF UI objects) ตรงๆ จาก `Task.Run` background thread; fix = `Log()` marshal ผ่าน `Dispatcher.CheckAccess()` → `Dispatcher.Invoke(() => AppendLogLine(...))` (แยก `AppendLogLine` helper); `AttemptCachePurgeAsync` เปลี่ยน signature รับ `restartWuauserv`/`restartUsoSvc` ที่ capture บน UI thread (`IsToggleOn`) ก่อน background work — background thread ไม่แตะ `_allItems` VMs อีกต่อไป; WMI/ACL/CachePurge/Revive/Store helper เดิมยัง `Task.Run` wrapping sync เดิม
+  - **New step "Hard-Disable Revive"** (หลัง ACL Reset, ก่อน Cache Purge): `AttemptReviveAsync` — engine pass ตั้งค่า 8 รายการ category "wu" (wu_os/wu_store/wu_latest/wu_driver/wu_msprod/wu_service/wu_medic/wu_uso) เป็น System Default ผ่าน **กลไก toggle engine เดิม** (`RegistryCatalog` + `GetValueToApply(item,true)` + routing เดียวกับ `ApplyToggle`: WuServiceIds/RequiresAclBypass → `WriteValueWithAclBypass`) + verify per item; raw pass บังคับ start types: wuauserv=Manual(3), UsoSvc=Manual(3), cryptSvc=Auto(2), WaaSMedicSvc=Manual(3) — log `[LAZARUS] Revive coverage: wuauserv=engine(3), WaaSMedicSvc=engine(3), UsoSvc=raw(3; engine gave 2), cryptSvc=raw(2)`; result line ผ่าน pipeline เดิม: `[LAZARUS] Hard-Disable Revive: PASS/FAIL - ...`
+  - **New order:** snapshot -> WMI -> ACL -> **Revive** -> CachePurge -> Store -> summary (ยัง independent 5 ขั้น ไม่ abort บน partial failure)
+  - **Legacy capture:** `CaptureReviveSpecs()` สร้าง `ReviveItemSpec` (immutable POCO) บน UI thread — background thread ใช้เฉพาะค่า snapshot
+  - **Confirm dialog:** เพิ่ม bullet `Re-enables hard-disabled Windows Update (services + policies)`
+  - **ไม่แตะ:** category logic, tabs อื่น, startup tab, DeferredQueue/Apply mechanism, rescue internals นอกเหนือจากที่ระบุ
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 preserved), `version.json` (1.6.8/b81 ×3: root + Portable + OUTPUT_READY/Portable), `CHANGELOG.md`, `TODO.md`, `tests/laz2_thread_test.cs` (backend thread-pattern verification), `scripts/build_release.ps1` (EXITCODE capture)
+  - **Verify:** force-clean obj/bin, dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; backend thread test `tests/laz2_thread_test.exe` → `THREAD-TEST: PASS - 2 rescue passes, 200 log lines, no cross-thread exception`; [ ] Owner: runtime verify rescue ×2 บนเครื่องจริง (ตอนนี้ shell ไม่มี elevate interactive session)
 ### [1.6.7] (LAZ1 b80: LAZARUS PIT danger zone + confirm dialog) - 2026-09-13 (BUILD OK, 0 err / 4 pre-existing warn)
 
 - **LAZ1 — LAZARUS PIT DANGER ZONE + CONFIRM DIALOG (BackgroundCfgTab + ThemeLibrary only):**
