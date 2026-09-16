@@ -1,5 +1,15 @@
 ﻿TODO — 1MoreClick
 
+- [x] **LAZ6: optional Deep Repair stage 2 + silent Store cache reset** — v1.6.8 b88 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] `ProcessHelper.RunCommand(cmd, timeoutMs, onOutput)` overload — custom timeout + process-tree kill (`taskkill /t /f`) + live line streaming (cap 2000, thread-safe, 150-char message เหมือนเดิม); overload เดิมไม่แตะ
+  - [x] LAZ6 confirm dialog: checkbox `Deep Repair (DISM + SFC, 30-60 min)` default **UNCHECKED** + caption 1s elapsed (DispatcherTimer UI thread); RUN RESCUE capture flag บน UI thread; `RunLazarusRescueAsync(bool deepRepair, Action onStage2Started)`
+  - [x] `RunDeepRepairAsync(bool restartWuauserv, bool restartUsoSvc)` — (a) DISM streamed 3600s → (b) sfc streamed 1800s → (c) net stop wuauserv/UsoSvc/cryptSvc (not-started = OK-SKIP) → (d) CONTENTS-only wipe SoftwareDistribution + catroot2 (per-child SKIP, ตัวโฟลเดอร์เก็บไว้) → (e) gated restart → (f) `n/m sub-steps OK`; try/catch ทุกขั้น ไม่มี reboot API
+  - [x] `wsreset.exe -i` silent Store cache reset (60s) หลัง AppX re-register + log `[LAZARUS] Store cache reset: OK/FAIL`; result dialog แสดง `Deep Repair included.`
+  - [x] Tests: `tests/laz6_stage2_test.cs` **17/17 PASS** (รวม wsreset จริง: silent + marker ถูกลบ, timeout tree-kill 1.7s, truncation parity old==new) + static safety audit **24/24 PASS** (children-only delete, ไม่มี shutdown API)
+  - [x] Build Release 0 err / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b88 ×3; smoke OK (pid=14792, title "1 More Click v1.6.8 (b88)", CRASH_EVENTS=0)
+  - [ ] Owner: runtime verify Deep Repair จริง 6 ขั้น (30-60 นาที ห้าม interrupt) + log Store cache reset + regression rescue 4 ขั้นเดิม
+
+
 - [x] **LAZ5: component-level WU repair (LAZ5-REPAIR)** — v1.6.8 b87 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] New `scripts/LAZ5-REPAIR.ps1` (elevated, #Requires-RunAsAdministrator): DISM RestoreHealth 600s -> sfc /scannow -> stop 4 svcs -> force-delete SD/* + catroot2/* (no backup) -> regsvr32 x7 -> start back -> [LAZ5] pipeline log + file; PSParser 1191 tokens 0 errors
   - [x] WARN owner 10-20 min do NOT interrupt; DO NOT: registry/toggles/tabs/theme; version.json b87 x3

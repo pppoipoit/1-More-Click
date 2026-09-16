@@ -626,5 +626,83 @@ namespace OneMoreClick.Core
             }
             catch (Exception ex) { return (false, $"ERROR: {ex.Message}"); }
         }
+
+        /// <summary>
+        /// LAZ6: รัน shell command ด้วย timeout ที่กำหนดเอง + STREAM stdout/stderr ออกทีละบรรทัด
+        /// แบบ live ผ่าน callback (ใช้กับ DISM / SFC ที่ใช้เวลานานถึงหลักชั่วโมง)
+        /// - timeoutMs: เกินเวลาแล้วจะ kill ทั้ง process tree (cmd.exe + ลูก) แล้วคืน false ไม่ค้าง UI
+        /// - onOutput: ถูกเรียกจาก background thread ของ async reader → ผู้เรียกต้อง marshal เอง
+        ///   (BackgroundCfgTab ส่ง Log() ที่ Dispatcher.Invoke อยู่แล้วตาม LAZ2) ; null = ไม่ stream
+        /// - stream เฉพาะ 2000 บรรทัดแรก กัน log ท่วมจาก progress line ของ DISM
+        /// - output ที่คืนกลับถูก truncate 150 ตัวเหมือน RunCommand ทุกประการ
+        /// </summary>
+        public static (bool ok, string msg) RunCommand(string cmd, int timeoutMs, Action<string> onOutput)
+        {
+            const int maxStreamedLines = 2000;
+            try
+            {
+                var expanded = Environment.ExpandEnvironmentVariables(cmd);
+                var psi = new ProcessStartInfo("cmd.exe", $"/c {expanded}")
+                {
+                    UseShellExecute        = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError  = true,
+                    CreateNoWindow         = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding  = System.Text.Encoding.UTF8
+                };
+
+                var captured = new List<string>();
+                var gate = new object();
+                int streamed = 0;
+
+                void OnLine(string raw)
+                {
+                    if (raw == null) return;
+                    var line = raw.Trim();
+                    if (line.Length == 0) return;
+                    bool send;
+                    lock (gate)
+                    {
+                        captured.Add(line);
+                        send = onOutput != null && streamed < maxStreamedLines;
+                        if (send) streamed++;
+                    }
+                    if (!send) return;
+                    try { onOutput(line); } catch { }
+                }
+
+                using var p = new Process { StartInfo = psi };
+                p.OutputDataReceived += (s, e) => OnLine(e.Data);
+                p.ErrorDataReceived  += (s, e) => OnLine(e.Data);
+                p.Start();
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+
+                if (!p.WaitForExit(timeoutMs))
+                {
+                    // kill ทั้ง tree (cmd.exe -> DISM/SFC) ไม่งั้น child จะค้างถือ lock ของ WU cache ต่อ
+                    try
+                    {
+                        var killer = Process.Start(new ProcessStartInfo("taskkill.exe", $"/PID {p.Id} /T /F")
+                        {
+                            UseShellExecute = false,
+                            CreateNoWindow  = true
+                        });
+                        if (killer != null) killer.WaitForExit(5000);
+                    }
+                    catch { }
+                    try { p.Kill(); } catch { }
+                    return (false, $"ERROR: timeout after {timeoutMs / 1000}s (process tree killed)");
+                }
+                p.WaitForExit(); // drain the async readers ให้อ่านบรรทัดสุดท้ายครบก่อน
+
+                string output;
+                lock (gate) { output = string.Join(" ", captured); }
+                string trimmed = output.Length > 150 ? output.Substring(0, 150) : output;
+                return p.ExitCode == 0 ? (true, $"OK: {trimmed}") : (false, $"ERROR: exit {p.ExitCode}: {trimmed}");
+            }
+            catch (Exception ex) { return (false, $"ERROR: {ex.Message}"); }
+        }
     }
 }

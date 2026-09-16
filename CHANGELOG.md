@@ -1,5 +1,28 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [1.6.8] (LAZ6 b88: optional Deep Repair stage 2 + silent Store cache reset) - 2026-09-16 (BUILD OK, 0 err / 4 pre-existing warn)
+- **LAZ6 — LAZARUS PIT STAGE 2 (opt-in Deep Repair) + Store cache reset:**
+  - **ProcessHelper overload (new, non-breaking):** `RunCommand(string cmd, int timeoutMs, Action<string> onOutput)` — custom per-command timeout (เดิม hard-code 10s ทำให้ DISM/SFC ถูก kill), process-**tree** kill ผ่าน `taskkill /t /f` เมื่อ timeout, stream stdout+stderr ทีละบรรทัดเข้า callback (cap 2000 บรรทัด, lock `gate` thread-safe) + คืน message แบบ truncate 150 ตัวอักษรเหมือน overload เดิม; **`RunCommand(string)` เดิมไม่ถูกแตะเลย** (regression-safe); EOL normalize เป็น CRLF
+  - **Confirm dialog (LAZ6 opt-in):** checkbox `Deep Repair (DISM + SFC, 30-60 min)` — default **UNCHECKED**, สี `TextMutedBrush`, ติ๊กได้; caption live 1s (`Deep Repair running - Ns elapsed (do not interrupt)`) ผ่าน `DispatcherTimer` (UI thread เท่านั้น); ปุ่มถูก disable ระหว่างรัน; `RUN RESCUE` อ่านค่าจาก checkbox **บน UI thread** แล้วส่งเป็น flag (background ไม่แตะ UI object)
+  - **Runner signature:** `RunLazarusRescueAsync(bool deepRepair, Action onStage2Started)` — stage 2 ทำงาน **หลัง** rescue 4 ขั้นเดิม (snapshot → WMI → ACL → CachePurge → Store) และ **ไม่กระทบ/ไม่ abort** ขั้นเดิม
+  - **`RunDeepRepairAsync(bool restartWuauserv, bool restartUsoSvc)`** sub-steps อิสระทุกขั้น (FAIL ขั้นหนึ่งไม่หยุดขั้นอื่น), ทั้งก้อนครอบ `try/catch`:
+    - (a) `DISM /Online /Cleanup-Image /RestoreHealth` streamed live 3600s, (b) `sfc /scannow` streamed live 1800s — output เข้า pipeline log ผ่าน `Log()` (LAZ2 dispatcher marshalling)
+    - (c) `net stop wuauserv / UsoSvc / cryptSvc /y` → ตัดสิน FAIL vs **OK-SKIP** ด้วย service state จริง (`ServiceController` ผ่าน `IsServiceRunningNow`)
+    - (d) wipe **เฉพาะ contents** ของ `C:\Windows\SoftwareDistribution` + `C:\Windows\System32\catroot2` — `Directory.Delete(child, recursive)` ต่อลูกเท่านั้น **ตัวโฟลเดอร์ไม่ rename/ไม่ลบ** (บทเรียน System32 ACL); ลูกที่ถูกล็อก = log SKIP + ชื่อไฟล์ แล้วไปต่อ
+    - (e) `net start` เฉพาะที่ toggle อนุญาต (`wu_service` / `wu_uso` capture บน UI thread) + `cryptSvc` เฉพาะเมื่อหยุดจริงในขั้น (c)
+    - (f) summary `[LAZARUS] Deep Repair: n/m sub-steps OK` + ส่งผลเข้า result dialog
+  - **ไม่มี reboot/shutdown API ใดๆ** (มีแต่ข้อความแนะนำ reboot เหมือนเดิม)
+  - **`wsreset.exe -i` silent Store cache reset:** หลัง AppX re-register ใน `AttemptStoreResetAsync` วิ่งผ่าน overload ใหม่ (60s) — build-machine probe ยืนยัน silent (ไม่มี Store window, ไม่มี output) แต่ล้าง `...\Microsoft.WindowsStore_8wekyb3d8bbwe\LocalCache` จริง; ล้มเหลวไม่ abort (log เท่านั้น) → `[LAZARUS] Store cache reset: OK/FAIL - variant wsreset.exe -i (silent, 60s timeout)`
+  - **Result dialog:** แสดง `Deep Repair included.` เมื่อรอบนั้นรัน stage 2 จริง (flag จาก runner)
+  - **ไม่แตะ:** DeferredQueue/Apply mechanism, toggle อื่นทุกตัว, rescue 4 ขั้นเดิม, tabs อื่น, theme, snapshot format, registry
+  - **Files:** `src/1MoreClick.App/Core/ProcessHelper.cs` (CRLF), `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved — verified `FE FF` after write), `tests/laz6_stage2_test.cs` (new harness), `version.json` (1.6.8/b88 ×3: root + Portable + OUTPUT_READY/Portable), `CHANGELOG.md`, `TODO.md`
+  - **Verify:** backup ก่อนแก้ (`backups/BackgroundCfgTab.xaml.cs_<stamp>_pre_laz6.bak`, 530,908 bytes); force-clean obj/bin (rule 03) + dotnet Release — **0 errors / 4 pre-existing CS0414 warnings**; harness `tests/laz6_stage2_test.cs` → **17/17 PASS**
+    (`T3`: production call `wsreset.exe -i` ผ่าน overload ใหม่ → ok=True, silent=True, marker ใน LocalCache ถูกลบจริง, streams=0; `T2`: timeout 1500ms → FAIL ใน 1.7s "process tree killed"; `T1` stream 3 บรรทัด; `T4` exit 3 → FAIL; `T5` truncation parity old==new 154 chars; `T6` reflection signature ครบ; `T7` dialog สร้างจริง + checkbox default UNCHECKED + ticker/caption start/stop ไม่ throw; `T8` result dialog แสดง "Deep Repair included.")
+    + static safety audit → **24/24 PASS** (delete = children only, ไม่มี Move/Rename/robocopy /MIR/rd /s, ไม่มี shutdown API ในโค้ด, timeouts 3600/1800s, net stop 3 services, per-child SKIP, gated restarts, n/m summary, try/catch, wsreset 60s)
+    + smoke `Portable/1MoreClick.exe` → `PROCESS_ALIVE pid=14792 title=[1 More Click v1.6.8 (b88)]`, CRASH_EVENTS=0, killed
+  - **[ ] Owner:** runtime verify Deep Repair จริงบนเครื่องเป้าหมาย (30-60 นาที **ห้าม interrupt**) ครบ 6 ขั้น + ดู log `Store cache reset` + ยืนยันว่า rescue 4 ขั้นเดิมยังผ่าน (regression)
+
+
 ### [1.6.8] (LAZ5 b87: component-level WU repair script LAZ5-REPAIR) - 2026-09-14 (BUILD OK, 0 err / 4 pre-existing warn)
 - **LAZ5-REPAIR — AGGRESSIVE WU COMPONENT REPAIR (scripts/LAZ5-REPAIR.ps1, elevated only): DISM RestoreHealth (600s timeout) -> sfc /scannow -> stop wuauserv/cryptsvc/UsoSvc/WaaSMedicSvc -> force-delete SoftwareDistribution/* + System32/catroot2/* (no backup) -> regsvr32 /s wuapi/wuaueng/wuaueng1/wucltui/wups/wups2/wuweb -> start services back -> every step [LAZ5] PASS/FAIL/TIMEOUT/OK-SKIP to pipeline log + timestamped log file; WARN: 10-20 min do NOT interrupt; DO NOT: registry/toggles/tabs/theme.**
 - **Files:** `scripts/LAZ5-REPAIR.ps1` (new, PSParser 1191 tokens 0 errors), `version.json` (1.6.8/b87 x3: root + Portable + OUTPUT_READY/Portable), `CHANGELOG.md`, `TODO.md`
