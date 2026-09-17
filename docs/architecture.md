@@ -9,7 +9,7 @@ WPF UI (MainWindow.xaml)
  ├── StartupTab
  ├── UtilitiesTab
  ├── LocationsTab
- ├── BackgroundCfgTab  ← writes Registry directly
+ ├── BackgroundCfgTab  ← DeferredQueue (toggle → pending queue; writes on Apply All)
  └── ForegroundTab     ← uses OneMoreClick.Core.dll
  ↓
  OneMoreClick.Core (library)
@@ -47,3 +47,21 @@ autoplay_off, wu_never, wu_store_off, wu_ci_off, wu_driver_off,
 wu_msprod_off, defender_off, tamper_off, smartscreen_off, enc_off
 
 Values: 0 | 1 | null (null = not yet applied)
+
+## Pending Features (Backlog)
+
+The following features are approved but BLOCKED by current critical bugs in Tab 4
+(Bug 1c `actctr_off`, Bug 2 WU category items). No C# code has been written yet.
+
+- **F1 — Enable Group Policy Editor (gpedit.msc) for Windows Home**
+  - Target: Tab 4 (BackgroundCfgTab) — new DeferredQueue toggle
+  - Mechanism: Same Queue/Apply path as `uac_off` (per `07_deferred_queue.md`)
+  - Tech: DISM/PowerShell installs `GroupPolicy-ClientTools`; Warning Popup required
+  - Blocker: Bug 1c + Bug 2 must be resolved first
+
+- **F2 — Launch Microsoft System Info (msinfo32)**
+  - Target: Tab 2 (UtilitiesTab) — new standard UtilityItem
+  - Tech: `Process.Start("msinfo32.exe")`
+  - Blocker: Project convention — no new features while Tab 4 bugs active
+
+Last Updated: 2026-09-17

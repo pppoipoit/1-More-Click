@@ -691,6 +691,18 @@
 - [ ] Create tests/integration/ test files
 - [ ] Update version.json to match actual build version
 
+## NEW FEATURE BACKLOG (PENDING BUG FIXES)
+
+- [ ] **F1: Enable Group Policy Editor (gpedit.msc) for Windows Home**
+  - Target: Tab 4 (BackgroundCfgTab) as a DeferredQueue Toggle.
+  - Tech Note: Requires DISM/PowerShell to install `GroupPolicy-ClientTools` package. Needs Warning Popup (takes time, may require reboot).
+  - Blocker: Blocked by Bug 1c (`actctr_off`) + Bug 2 (WU category items) in Tab 4 — both must be resolved first per `07_deferred_queue.md` ground-truth rule (all Tab 4 toggles share the same Queue/Apply mechanism as `uac_off`).
+
+- [ ] **F2: Launch Microsoft System Info (msinfo32)**
+  - Target: Tab 2 (UtilitiesTab) as a standard UtilityItem.
+  - Tech Note: Simple `Process.Start("msinfo32.exe")`.
+  - Blocker: Blocked by project convention — no new features while Tab 4 critical bugs (1c, 2) remain open.
+
 ## Done
 
 - [x] Recover source code (C# WPF)
