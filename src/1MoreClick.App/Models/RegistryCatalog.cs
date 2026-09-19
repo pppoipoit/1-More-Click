@@ -199,10 +199,17 @@ namespace OneMoreClick.Models
                 ValueName="EnableLUA", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=false,
                 InvertToggleValue=true,
                 SupportedOS=new[]{"win7","win10","win11"} },
+            // B1c (PM-verified key): the proven switch for the Security & Maintenance
+            // (Action Center) notification is HideSCAHealth (DWORD) under
+            // HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer.
+            //   1 = disable/hide the notification, 0 = enable it.
+            //   Missing value = Windows factory state = notifications enabled => ON.
+            // HKCU => plain write, no ACL bypass needed. Applied ONLY on APPLY ALL
+            // via ApplyActctrToggle (DeferredQueue rule 07).
             new RegistryEntry { Id="actctr_off", Category="system",
                 Label="Security & Maintenance Notification",
-                Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{E8433B72-5842-4d43-8645-BC2C35960837}.check.101",
-                ValueName="CheckSetting", ValueType="BINARY", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                Hive="HKCU", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer",
+                ValueName="HideSCAHealth", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="sys_protect", Category="system",
                 Label="System Restore Protection",
@@ -252,30 +259,39 @@ namespace OneMoreClick.Models
                 Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers",
                 ValueName="DisableAutoplay", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
                 SupportedOS=new[]{"win7","win10","win11"} },
+            // B2-Fix1 (PM decision): NoAutoUpdate under ...\WindowsUpdate\AU is a valid
+            // Windows 11 policy - the row must NOT be grayed/disabled on Win11.
+            // SupportedOS was wrongly missing "win11" (every other WU row has it).
             new RegistryEntry { Id="wu_os", Category="wu",
                 Label="Windows \"OS Update\" (NoAutoUpdate)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
                 ValueName="NoAutoUpdate", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true, MicrosoftDefault=0,
-                SupportedOS=new[]{"win7","win10"} },
+                SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="wu_store", Category="wu",
                 Label="Microsoft \"Store Update\" (WindowsStore)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\WindowsStore",
                 ValueName="AutoDownload", ValueType="DWORD", CfgValue=2, DefaultValue=2, OnValue=4, MissingMeansOn=true, MicrosoftDefault=4,
                 SupportedOS=new[]{"win10","win11"} },
+            // B2-Fix3 (PM decision, Windows Update Category List.md): the factory state of
+            // IsContinuousInnovationOptedIn is ABSENT -> MicrosoftDefault = null so OriDef
+            // DELETEs the value instead of writing the number 0.
             new RegistryEntry { Id="wu_latest", Category="wu",
                 Label="\"Get the Latest\" Updates (IsContinuousInnovationOptedIn)",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings",
-                ValueName="IsContinuousInnovationOptedIn", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                ValueName="IsContinuousInnovationOptedIn", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false, MicrosoftDefault=null,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="wu_driver", Category="wu",
                 Label="Windows \"Driver Update\" (ExcludeWUDriversInQualityUpdate)",
                 Hive="HKLM", Key=@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
                 ValueName="ExcludeWUDriversInQualityUpdate", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true, MicrosoftDefault=0,
                 SupportedOS=new[]{"win10","win11"} },
+            // B2-Fix3 (PM decision, Windows Update Category List.md): the factory state of
+            // AllowMUUpdateService is ABSENT -> MicrosoftDefault = null so OriDef DELETEs
+            // the value instead of writing the number 0.
             new RegistryEntry { Id="wu_msprod", Category="wu",
                 Label="\"Microsoft Products\" Updates (AllowMUUpdateService)",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings",
-                ValueName="AllowMUUpdateService", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
+                ValueName="AllowMUUpdateService", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false, MicrosoftDefault=null,
                 SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="wu_service", Category="wu",
                 Label="Windows Update Service (wuauserv)",

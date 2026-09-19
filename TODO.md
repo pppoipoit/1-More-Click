@@ -1,5 +1,17 @@
 ﻿TODO — 1MoreClick
 
+- [x] **FIX B1c + B2: actctr_off (HideSCAHealth) + Windows Update category** — v1.6.9 b89 (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] **B1c:** `ApplyActctrToggle` เลิก blob → เขียน `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\HideSCAHealth` (DWORD 32-bit, 1=ปิด 0=เปิด) + อ่านกลับ verify จริง (`ValueEquals`); ล้มเหลว = `BLOCKED:` + คืน toggle กลับ (ไม่โกหก UI)
+  - [x] **B1c:** `ComputeActctrIsOn()` อ่าน `HideSCAHealth`: `1→OFF`, `0→ON`, ไม่มีค่า = factory = ON; ลบ placeholder/11-subkey/`CheckSetting` blob ออกจากเส้นทาง apply ทั้งหมด
+  - [x] **B1c DeferredQueue (กฎ 07):** apply จาก 3 จุดเท่านั้น `ApplyAll_Click`/`SysDef_Click`/`OriDef_Click`; `ItemToggle_Click` = queue-only (ไม่มี registry write) — ผ่าน source audit
+  - [x] **B2 Fix #1:** `wu_os` (`NoAutoUpdate`) เติม `win11` ใน `SupportedOS` → แถว OS Update กดได้บน Windows 11 (เดิม `IsCompatible=false` → จาง+กดไม่ได้)
+  - [x] **B2 Fix #3:** `wu_latest` + `wu_msprod` เปลี่ยน `MicrosoftDefault` เป็น `null` → OriDef ลบค่า (factory=absent) ตาม `Windows Update Category List.md` แทนเขียน 0
+  - [x] **uac_off regression:** catalog + `UacPolicyValues` + `ComputeUacIsOn` + `ApplyUacToggle` + `RestoreUacFromSnapshot` + `_hasUacPending` wiring เหมือนเดิมทุกจุด (ไม่มี cross-contamination กับ actctr)
+  - [x] Tests: `tests/b1c_b2_regression_test.cs` **45/45 PASS** (รันกับ `1MoreClick.exe` ที่ build จริง + registry จริง: HideSCAHealth round-trip 1→1, 0→0 แล้วคืนค่าเดิม `<absent>`)
+  - [x] Build Release 0 err / 4 pre-existing CS0414; deploy `Portable/` + `OUTPUT_READY/Portable/`; `version.json` 1.6.9/b89 ×3; smoke OK (ALIVE, title "1 More Click v1.6.9 (b89)", CRASH_EVENTS=0)
+  - [ ] Owner: runtime verify Actctr toggle → APPLY ALL → regedit `HideSCAHealth=1` + แจ้งเตือน Action Center หาย (ต้อง sign-out/explorer restart) แล้ว toggle กลับ = `0`
+
+
 - [x] **LAZ6: optional Deep Repair stage 2 + silent Store cache reset** — v1.6.8 b88 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] `ProcessHelper.RunCommand(cmd, timeoutMs, onOutput)` overload — custom timeout + process-tree kill (`taskkill /t /f`) + live line streaming (cap 2000, thread-safe, 150-char message เหมือนเดิม); overload เดิมไม่แตะ
   - [x] LAZ6 confirm dialog: checkbox `Deep Repair (DISM + SFC, 30-60 min)` default **UNCHECKED** + caption 1s elapsed (DispatcherTimer UI thread); RUN RESCUE capture flag บน UI thread; `RunLazarusRescueAsync(bool deepRepair, Action onStage2Started)`

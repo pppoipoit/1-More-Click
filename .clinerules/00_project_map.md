@@ -50,8 +50,8 @@ Release: MSBuild src/1MoreClick.App/1MoreClick.App.csproj /p:Configuration=Relea
 | ---- | ------------------------------------------------ | ---------------- | ------------------------------------------- |
 | 1a   | uac_off toggle                                   | BackgroundCfgTab | ✅ ผ่านแล้ว                                    |
 | 1b   | Newtonsoft.Json.dll dependency                   | ทุก Tab           | ✅ ผ่านแล้ว                                    |
-| 1c   | actctr_off (Security & Maintenance Notification) | BackgroundCfgTab | 🔴 กำลังแก้ — ดู 08_notification_toggle_spec.md |
-| 2    | Windows Update category items                    | BackgroundCfgTab | 🔴 รอแก้                                      |
+| 1c   | actctr_off (Security & Maintenance Notification) | BackgroundCfgTab | ✅ ผ่านแล้ว — HideSCAHealth (HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer) 1=ปิด 0=เปิด |
+| 2    | Windows Update category items                    | BackgroundCfgTab | ✅ ผ่านแล้ว — wu_os เติม win11 + wu_latest/wu_msprod MicrosoftDefault=null |
 
 Patch reference มาจาก PM โดยตรงในแชท ไม่มีโฟลเดอร์ docs/patches/ ในโปรเจกต์นี้
 
