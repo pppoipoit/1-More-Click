@@ -1,5 +1,13 @@
 ﻿TODO — 1MoreClick
 
+- [x] **Phase 1: OSCapabilityService (runtime feature detection)** — Win7 Safe-Mode UI + Legacy Compatibility Layer (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] `Core/OSCapabilityService.cs`: singleton `Current` + idempotent `Initialize()` — flags `IsWin7`/`IsWin10OrNewer`/`IsWin11OrNewer`/`SupportsDwmColoring`/`SupportsGpEditHome` + `Tier` (`Full`/`Functional`/`SafeMode`); detect ผ่าน `RtlGetVersion` (fallback `Environment.OSVersion`); event `Logged` + `StartupLogLines`
+  - [x] `App.xaml.cs`: ต่อ sink + `Initialize()` ใน `OnStartup` ก่อน MainWindow; log 4 ทาง (stdout + `startup_os.log` + CONOUT$/WriteConsoleW + Trace); UTF-16 LE + BOM (`FF FE`) + CRLF เดิมครบ ไม่แตะ crash-log pipeline
+  - [x] Tests: `tests/phase1_oscapability_test.cs` **39/39 PASS** (รันกับ `1MoreClick.exe` ตัวจริง); smoke OK (`startup_os.log` 2 บรรทัด: tsundere + detail, Tier=FULL บน Win11 26100)
+  - [x] ไม่แตะ UI files, ไม่สร้าง Win7RegistryAdapter, ไม่ bump version
+  - [ ] Owner/Phase 2: bind `Current`/`StartupLogLines` ลง UI (`SupportsDwmColoring`→ข้าม `UpdateTitleBarChrome`, Tier→Safe-Mode theme + disable toggle บางตัว) — Terminal block Line A/B/C
+  - [ ] Owner/Phase 3: `Win7RegistryAdapter`
+
 - [x] **FIX B1c + B2: actctr_off (HideSCAHealth) + Windows Update category** — v1.6.9 b89 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] **B1c:** `ApplyActctrToggle` เลิก blob → เขียน `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\HideSCAHealth` (DWORD 32-bit, 1=ปิด 0=เปิด) + อ่านกลับ verify จริง (`ValueEquals`); ล้มเหลว = `BLOCKED:` + คืน toggle กลับ (ไม่โกหก UI)
   - [x] **B1c:** `ComputeActctrIsOn()` อ่าน `HideSCAHealth`: `1→OFF`, `0→ON`, ไม่มีค่า = factory = ON; ลบ placeholder/11-subkey/`CheckSetting` blob ออกจากเส้นทาง apply ทั้งหมด
