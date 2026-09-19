@@ -127,6 +127,31 @@ namespace OneMoreClick.Core
             }
         }
 
+        // ── Phase 2 — Win7 Safe-Mode UI: per-feature real-OS gate ──────────────
+        /// <summary>
+        /// ข้อความ tsundere (กฎ 7.1) แสดงบน toggle ที่ OS จริงไม่รองรับ —
+        /// source of truth เดียวกันทั้ง ConverterParameter ใน BackgroundCfgTab.xaml
+        /// (อ้างผ่าน x:Static) และ ToolTip ของ WU accordion ที่สร้างใน code-behind
+        /// (ไฟล์ code-behind เป็น UTF-16 BE จึงไม่ฝังสตริงไทยลงไปโดยตรง)
+        /// </summary>
+        public const string UnsupportedFeatureTooltip =
+            "ฟีเจอร์นี้ไม่รองรับ OS นี้นะยะ! บะ... บากะ!";
+
+        /// <summary>
+        /// Phase 2 — ตรวจว่าฟีเจอร์ที่ประกาศ SupportedOS (tag "win7"/"win10"/"win11"
+        /// ตาม RegistryCatalog) ใช้ได้จริงบน OS ที่รันอยู่หรือไม่ (Safe-Mode gate)
+        /// <para>real Win11 → ต้องมี tag "win11"; real Win10 → ต้องมี tag "win10";
+        /// Win8/8.1 และเก่ากว่า (SafeMode) → ต้องมี tag "win7" เท่านั้น</para>
+        /// <para>null/ว่าง = ฟีเจอร์ไม่จำกัด OS → ใช้ได้ทุกเครื่อง (เช่น uac_off)</para>
+        /// </summary>
+        public bool Supports(string[] supportedOs)
+        {
+            if (supportedOs == null || supportedOs.Length == 0) return true;
+            if (IsWin11OrNewer) return Array.IndexOf(supportedOs, "win11") >= 0;
+            if (IsWin10OrNewer) return Array.IndexOf(supportedOs, "win10") >= 0;
+            return Array.IndexOf(supportedOs, "win7") >= 0;
+        }
+
         // ── detection ───────────────────────────────────────────────────────────
         private static OSCapabilityService Detect()
         {
