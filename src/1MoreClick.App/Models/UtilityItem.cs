@@ -46,6 +46,8 @@ namespace OneMoreClick.Models
                 Description="เครื่องพังบ่อยใช่ไหม? ดูประวัติเสถียรภาพที่นี่... ฉันเป็นห่วงเครื่อง ไม่ใช่เจ้านายนะ!" },
             new UtilityItem { Name="Advanced Firewall",   IconChar="🔥", Command="wf.msc",
                 Description="กฎ Firewall ขั้นสูง อย่าบล็อก port สุ่มสี่สุ่มห้า... ฉันบอกเพราะจำเป็นต้องบอก 🔥" },
+            new UtilityItem { Name="Microsoft System Info", IconChar="🖥️", Command="msinfo32.exe",
+                Description="System Info เปิดเองได้นะ ฉันไม่ใช่เพราะอยากช่วย แต่เพราะเครื่องมันควรจะมีนะ!" },
         };
 
         public event PropertyChangedEventHandler PropertyChanged;

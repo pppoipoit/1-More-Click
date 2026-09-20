@@ -5,6 +5,7 @@
 - **Win7 Safe-Mode UI support** (Phases 1-3): OSCapabilityService, global DWM guard, toggle gating, Win7RegistryAdapter
 - **T8 margin/padding polish** on StartupTab theme cards
 - **Banner Artwork verified** by Owner (T6g complete)
+- **F2 — Microsoft System Info (msinfo32) added to UtilitiesTab** (`UtilityItem.cs` + `UtilitiesTab.xaml` — 14 → 15 items; ScrollViewer `CustomScrollViewer` with `VerticalScrollBarVisibility="Auto"` already wraps content; overflow triggers scrollbar via existing `CustomScrollBar` implicit style)
 
 ### Changed
 - Renamed tabs: `iamgroot` -> `i_am_groot`, `autopilot` -> `auto_pilot`
