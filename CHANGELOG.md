@@ -1,4 +1,16 @@
 ﻿# CHANGELOG — 1MoreClick
+### [UNRELEASED] (T8 margin/padding polish + cleanup) - 2026-09-20
+- **T8 — margin/padding polish (StartupTab):** commit `src/1MoreClick.App/Views/StartupTab.xaml` — งาน margin/padding เสร็จสมบูรณ์ ยืนยัน COMPLETE โดย Owner (commit เท่านั้น ไม่ build ไม่ bump version)
+- **T6g — Banner Artwork:** ✅ **Owner Verified** — runtime verify banner สลับถูกตาม accent/mood/tone/light/dark/system ผ่านแล้ว (TODO.md อัปเดตสถานะ)
+- **Cleanup working tree ก่อน build รอบใหม่:**
+  - ลบ `build_log.txt` (temp garbage)
+  - อัปเดต `.gitignore`: เพิ่ม `build_log.txt` + `assets/mock/` (reference images ไม่ถูก build ลงแอป); ยืนยัน `backups/`, `*.log`, `.DS_Store`, `Thumbs.db` มีอยู่แล้ว
+  - อัปเดต TODO.md: T6g → Owner Verified + เพิ่ม entry T8
+- **ไม่แตะ:** โค้ดทุกไฟล์ (เฉพาะ StartupTab.xaml ที่ commit ตามงาน T8 เดิม), DeferredQueue (กฎ 07), version.json (ไม่ bump — STOP หลัง commit)
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml`, `.gitignore`, `TODO.md`, `CHANGELOG.md`
+- **Verify:** backup ก่อนแก้ (`backups/v20260920_1506/src_snapshot.zip`); git status สะอาดหลัง commit (เหลือเฉพาะ workspace file + ignored files)
+
+
 ### [UNRELEASED] (Rename tab identifiers: i_am_groot / auto_pilot) - 2026-09-20
 - **Rename tab labels ใน MainWindow tab bar (Owner request — readability):**
   - `MainWindow.xaml` — Utilities tab label `iamgroot` → `i_am_groot` (L41), Foreground App tab label `autopilot` → `auto_pilot` (L68) — แก้เฉพาะข้อความ `Text` attribute ไม่แตะ `x:Name`/`Tag`/`ToolTip` ของ RadioButton และไม่เปลี่ยนชื่อไฟล์/โฟลเดอร์ใด

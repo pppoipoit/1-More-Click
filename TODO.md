@@ -1,4 +1,10 @@
 ﻿TODO — 1MoreClick
+- [x] **T8: margin/padding polish (StartupTab)** — COMMITTED (cleanup session 2026-09-20, ไม่ build / ไม่ bump version)
+  - [x] งาน margin/padding ใน `src/1MoreClick.App/Views/StartupTab.xaml` เสร็จสมบูรณ์ — Owner ยืนยัน COMPLETE แล้ว (commit เท่านั้น)
+  - [x] Cleanup working tree: ลบ `build_log.txt` (temp garbage); อัปเดต `.gitignore` (เพิ่ม `build_log.txt`, `assets/mock/`); TODO/CHANGELOG อัปเดต
+  - [x] ไม่แตะโค้ด logic, DeferredQueue (กฎ 07), version.json
+
+
 - [x] **Rename tab identifiers (i_am_groot / auto_pilot)** — Owner request readability (BUILD OK, 0 err)
   - [x] `MainWindow.xaml`: tab label `iamgroot` → `i_am_groot` (L41), `autopilot` → `auto_pilot` (L68) — เฉพาะ `Text` attribute, ไม่แตะ `x:Name`/`Tag`/logic
   - [x] หมายเหตุ: ในโค้ดไม่มี `aautopilot` ตัวสะกดซ้ำ — ตัวจริงคือ `autopilot`; historical entries v1.6.7 ใน CHANGELOG/TODO เก็บชื่อเก่าเดิม
@@ -65,14 +71,14 @@
   - [ ] Owner: runtime verify dialog ทั้ง light/dark/set2 + live theme switch ขณะ dialog เปิด + CANCEL/Esc/overlay + snapshot path log
 
 
-- [x] **T6g: banner artwork per theme (owner PNGs)** — v1.6.7 b78 (BUILD OK, 0 err / 4 pre-existing warn)
+- [x] **T6g: banner artwork per theme (owner PNGs)** — v1.6.7 b78 (BUILD OK, 0 err / 4 pre-existing warn) — ✅ **Owner Verified** (2026-09-20)
   - [x] แทนที่ live-font banner TextBlocks (Bundy/Janetta) ด้วย `<Image x:Name="BannerArt" Stretch=Uniform>`
   - [x] SET1: `accent_0{index+1}_{dark|light}.png` (8 ไฟล์), SET2: `{mood}_0{tone+1}.png` (16 ไฟล์, no suffix)
   - [x] `UpdateBannerArt()` เรียกจาก 7 theme state change points (ApplySet1Palette, ApplySet2Palette, ThemeBtn_Click, Accent_Click, Mood_Click, ToneSwatch_Click, LoadAndApplyPersistedTheme)
   - [x] Fallback: `accent_01_{dark|light}.png` ถ้าไฟล์ไม่พบ (ไม่ crash, report missing names)
   - [x] PNG 24 ไฟล์คัดลอกจาก `assets/banner/` → `Resources/Images/banner/`
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b78 ×3
-  - [ ] Owner: runtime verify banner สลับถูกตาม accent/mood/tone/light/dark/system
+  - [x] Owner: runtime verify banner สลับถูกตาม accent/mood/tone/light/dark/system — ✅ **Owner Verified**
 
 
 - [x] **T6c: hero fake-chip code block (owner mock, abs positioning)** — v1.6.7 b72 (BUILD OK, 0 err / 4 pre-existing warn)
