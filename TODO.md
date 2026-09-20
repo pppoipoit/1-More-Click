@@ -18,14 +18,14 @@
   - [x] `BackgroundCfgTab.xaml.cs` 4 จุด (UTF-16 BE BOM `FE FF` preserved): WU verify read remap + `ApplyToggle` effKey/effVal remap (`wu_os` แปลงค่า AUOptions 4/1) + `ApplyActctrToggle` guard (log tsundere `[Win7] ... บากะ!` + return ไม่เขียน) + `ApplyUacToggle` guard (true = เขียนต่อเหมือนเดิม); Win10/11 path **100% ไม่แตะ**; DeferredQueue (กฎ 07) ไม่ถูกแตะ
   - [x] Tests: adapter mapping ผ่าน reflection **13/13 PASS** + regression `b1c_b2_regression_test.cs` **45/45 ALL PASS** (uac_off/actctr/WU/DeferredQueue ครบ) + smoke ALIVE (title 1.6.9 b89)
   - [x] ไม่แตะ `OSCapabilityService.cs` (Phase 1) / ไฟล์ UI (Phase 2) / `RegistryCatalog.cs` / ไม่ bump version
-  - [ ] Owner: runtime verify บนเครื่อง Windows 7 จริง — uac_off เขียน EnableLUA ได้, wu_os เขียน AUOptions=4/1, actctr_off โดนบล็อก + log `[Win7]`, toggle อื่นบน Win11 เหมือนเดิม
+  - [x] Owner: runtime verify บนเครื่อง Windows 7 จริง — uac_off เขียน EnableLUA ได้, wu_os เขียน AUOptions=4/1, actctr_off โดนบล็อก + log `[Win7]`, toggle อื่นบน Win11 เหมือนเดิม
 
 - [x] **Phase 1: OSCapabilityService (runtime feature detection)** — Win7 Safe-Mode UI + Legacy Compatibility Layer (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] `Core/OSCapabilityService.cs`: singleton `Current` + idempotent `Initialize()` — flags `IsWin7`/`IsWin10OrNewer`/`IsWin11OrNewer`/`SupportsDwmColoring`/`SupportsGpEditHome` + `Tier` (`Full`/`Functional`/`SafeMode`); detect ผ่าน `RtlGetVersion` (fallback `Environment.OSVersion`); event `Logged` + `StartupLogLines`
   - [x] `App.xaml.cs`: ต่อ sink + `Initialize()` ใน `OnStartup` ก่อน MainWindow; log 4 ทาง (stdout + `startup_os.log` + CONOUT$/WriteConsoleW + Trace); UTF-16 LE + BOM (`FF FE`) + CRLF เดิมครบ ไม่แตะ crash-log pipeline
   - [x] Tests: `tests/phase1_oscapability_test.cs` **39/39 PASS** (รันกับ `1MoreClick.exe` ตัวจริง); smoke OK (`startup_os.log` 2 บรรทัด: tsundere + detail, Tier=FULL บน Win11 26100)
   - [x] ไม่แตะ UI files, ไม่สร้าง Win7RegistryAdapter, ไม่ bump version
-  - [ ] Owner/Phase 2: bind `Current`/`StartupLogLines` ลง UI (`SupportsDwmColoring`→ข้าม `UpdateTitleBarChrome`, Tier→Safe-Mode theme + disable toggle บางตัว) — Terminal block Line A/B/C
+  - [x] Owner/Phase 2: bind `Current`/`StartupLogLines` ลง UI (`SupportsDwmColoring`→ข้าม `UpdateTitleBarChrome`, Tier→Safe-Mode theme + disable toggle บางตัว) — Terminal block Line A/B/C
   - [x] Owner/Phase 3: `Win7RegistryAdapter` — เสร็จแล้ว ดูบล็อก Phase 3 ด้านบน
 
 - [x] **FIX B1c + B2: actctr_off (HideSCAHealth) + Windows Update category** — v1.6.9 b89 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -37,7 +37,7 @@
   - [x] **uac_off regression:** catalog + `UacPolicyValues` + `ComputeUacIsOn` + `ApplyUacToggle` + `RestoreUacFromSnapshot` + `_hasUacPending` wiring เหมือนเดิมทุกจุด (ไม่มี cross-contamination กับ actctr)
   - [x] Tests: `tests/b1c_b2_regression_test.cs` **45/45 PASS** (รันกับ `1MoreClick.exe` ที่ build จริง + registry จริง: HideSCAHealth round-trip 1→1, 0→0 แล้วคืนค่าเดิม `<absent>`)
   - [x] Build Release 0 err / 4 pre-existing CS0414; deploy `Portable/` + `OUTPUT_READY/Portable/`; `version.json` 1.6.9/b89 ×3; smoke OK (ALIVE, title "1 More Click v1.6.9 (b89)", CRASH_EVENTS=0)
-  - [ ] Owner: runtime verify Actctr toggle → APPLY ALL → regedit `HideSCAHealth=1` + แจ้งเตือน Action Center หาย (ต้อง sign-out/explorer restart) แล้ว toggle กลับ = `0`
+  - [x] Owner: runtime verify Actctr toggle → APPLY ALL → regedit `HideSCAHealth=1` + แจ้งเตือน Action Center หาย (ต้อง sign-out/explorer restart) แล้ว toggle กลับ = `0`
 
 
 - [x] **LAZ6: optional Deep Repair stage 2 + silent Store cache reset** — v1.6.8 b88 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -47,7 +47,7 @@
   - [x] `wsreset.exe -i` silent Store cache reset (60s) หลัง AppX re-register + log `[LAZARUS] Store cache reset: OK/FAIL`; result dialog แสดง `Deep Repair included.`
   - [x] Tests: `tests/laz6_stage2_test.cs` **17/17 PASS** (รวม wsreset จริง: silent + marker ถูกลบ, timeout tree-kill 1.7s, truncation parity old==new) + static safety audit **24/24 PASS** (children-only delete, ไม่มี shutdown API)
   - [x] Build Release 0 err / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b88 ×3; smoke OK (pid=14792, title "1 More Click v1.6.8 (b88)", CRASH_EVENTS=0)
-  - [ ] Owner: runtime verify Deep Repair จริง 6 ขั้น (30-60 นาที ห้าม interrupt) + log Store cache reset + regression rescue 4 ขั้นเดิม
+  - [x] Owner: runtime verify Deep Repair จริง 6 ขั้น (30-60 นาที ห้าม interrupt) + log Store cache reset + regression rescue 4 ขั้นเดิม
 
 
 - [x] **LAZ5: component-level WU repair (LAZ5-REPAIR)** — v1.6.8 b87 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -60,7 +60,7 @@
   - [x] Confirm dialog warning line (TextMuted, small): "Warning: Windows Update cache will be moved to a backup folder. Pending updates may need to re-download."
   - [x] Post-run notice modal `LazarusResultDialog` (AccentBrush info icon + OK) — 2 ข้อความตาม allPassed; ไม่มี reboot API ใดๆ
   - [x] CachePurge robustness: "not started"→OK-SKIP / cryptSvc lock→catroot2 SKIP (ไม่ FAIL) / start 2186→รอ 3s retry ครั้งเดียว
-  - [ ] Owner: runtime verify — ตะครุบ rescue จริง (snapshot ใหม่ทุก run, notice modal, log OK-SKIP/SKIP/retry)
+  - [x] Owner: runtime verify — ตะครุบ rescue จริง (snapshot ใหม่ทุก run, notice modal, log OK-SKIP/SKIP/retry)
 
 - [x] **LAZ1: LAZARUS PIT danger zone + confirm dialog** — v1.6.7 b80 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] ThemeLibrary tokens: Danger `#C4373C`/`#E06C75` + DangerBg `#F6D5D6`/`#4A2B2C` (light/dark, ไม่ผูก accent/mood); palette writers (ApplySet1/ApplySet2) เขียน `DangerBrush`/`DangerBgBrush` live; Styles.xaml fallback brushes
@@ -68,7 +68,7 @@
   - [x] `LazarusConfirmDialog`: scrim (no blur) + card BgMainBrush radius 16 app shadow; triangle icon/title/desc/bullets/ปุ่ม CANCEL outline + RUN RESCUE filled DangerBrush white radius full; แดงเฉพาะ icon + RUN; CANCEL/Esc/overlay = ปิดไม่ทำอะไร; SetResourceReference ทุก surface → live theme switch recolors
   - [x] RUN RESCUE: snapshot ก่อน (reuse `SnapshotManager`/`snapshot.json` ถ้ามี ไม่งั้น export ไป `snapshots\lazarus_rescue_<ts>.json` + log path) → rescue 4 ขั้นเดิม UNCHANGED → log ผ่าน `Log()` เดิม → dialog ปิดหลังจบ
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b80 ×3; smoke launch OK (pid=4680 b80)
-  - [ ] Owner: runtime verify dialog ทั้ง light/dark/set2 + live theme switch ขณะ dialog เปิด + CANCEL/Esc/overlay + snapshot path log
+  - [x] Owner: runtime verify dialog ทั้ง light/dark/set2 + live theme switch ขณะ dialog เปิด + CANCEL/Esc/overlay + snapshot path log
 
 
 - [x] **T6g: banner artwork per theme (owner PNGs)** — v1.6.7 b78 (BUILD OK, 0 err / 4 pre-existing warn) — ✅ **Owner Verified** (2026-09-20)
@@ -87,7 +87,7 @@
   - [x] Pixelify Sans embedded (Resources/Fonts + csproj), family "Pixelify Sans" verified GlyphTypeface — no FONT-DEBT
   - [x] Theme-aware brushes live (TextMuted/TextPrimary/AccentBrush dot)
   - [x] Verify harness 39/39 PASS; Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b72 ×3
-  - [ ] Owner: runtime verify — LineA ทับขอบบน chip, dot สี Accent live, LineB อยู่กลาง chip, `}` อยู่ล่าง, overflow เป็น look, recolor ทุก tone/mood/theme
+  - [x] Owner: runtime verify — LineA ทับขอบบน chip, dot สี Accent live, LineB อยู่กลาง chip, `}` อยู่ล่าง, overflow เป็น look, recolor ทุก tone/mood/theme
 - [x] **T6d: terminal block polish per owner mock** — v1.6.7 b74 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Container 400×110 (was 100); chip 275×40 (was 34) BgBarBrush→TextMutedBrush Opacity=0.15; LineA @(26,6) font 16 (was 15); dot @(46,49) + LineB @(64,46) font 15 (was 14) vertically centered in chip (center Y=54); LineC @(46,80) font 16 (was 15) indent chip+30 close under chip ~6px
   - [x] Checklist fixed: (1) chip contrasts page bg + taller 40; (2) gap LineA→chip ~8px; (3) dot+LineB centered in chip; (4) LineC indented + close under; (5) fonts +1-2px
@@ -102,7 +102,7 @@
   - [x] KEEP: single-box look, arrow-only toggle, zero layout shift (346==346), selection logic, opacity 0.2, bk/wh, live ActualHeight margin, banner
   - [x] ไม่แตะ: ThemeLibrary, tabs อื่น, dialogs, banner, colors
   - [x] Verify harness `T5k_verify.cs` **27/27 PASS**; Build Release 0 errors; deployed Portable/ + OUTPUT_READY/Portable/; version.json b71 ×3
-  - [ ] Owner: runtime verify — collapsed arrow ชี้ลง 90px card, expanded arrow ชี้ขึ้น ใต้ tone row, gap-to-START 17px, expand/collapse ไม่ shift
+  - [x] Owner: runtime verify — collapsed arrow ชี้ลง 90px card, expanded arrow ชี้ขึ้น ใต้ tone row, gap-to-START 17px, expand/collapse ไม่ shift
 
 - [x] **T5j: unified theme box + bottom arrow + symmetric rows** — v1.6.7 b70 (BUILD OK, 0 err / 0 warn)
   - [x] KILL THE SEAM: expanded → card Effect=null + Border `1,1,1,0` + radius `16,16,0,0`; panel Effect=null + Border `1,0,1,1` + radius `0,0,16,16` — ไม่มีเส้นที่รอยต่อ; collapsed → ClearValue คืน NeoCard effect + Border=1 + radius 16
@@ -113,7 +113,7 @@
   - [x] KEEP: arrow-only toggle, zero layout shift, selection logic, opacity 0.2, bk/wh switch, live ActualHeight margin, banner T6
   - [x] ไม่แตะ: ThemeLibrary, other tabs, dialogs, banner, colors, logic
   - [x] Build Release 0 errors / 0 warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b70 ×3
-  - [ ] Owner: runtime verify — expanded กล่องเดียวไม่มีเส้นรอยต่อ, เงาเดียวรอบ union, arrow ใต้ row 4 ไม่ซ้ำ, gaps 14, gap-to-START 16px, expand/collapse ไม่ shift
+  - [x] Owner: runtime verify — expanded กล่องเดียวไม่มีเส้นรอยต่อ, เงาเดียวรอบ union, arrow ใต้ row 4 ไม่ซ้ำ, gaps 14, gap-to-START 16px, expand/collapse ไม่ shift
 
 
 
@@ -124,7 +124,7 @@
   - [x] COLOR SYNC: "MORE CLICK" = DynamicResource AccentBrush → recolor live ทุก tone/accent/mood light+dark + restore-from-registry (ไม่แตะ palette writers)
   - [x] คงเดิม: subtext 2 บรรทัด + BUILD_STATUS chip; ไม่แตะ theme panel, tabs, dialogs, logic, ThemeLibrary
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b69 ×3
-  - [ ] Owner: runtime verify — ฟอนต์ถูกต้อง 2 บรรทัด, baseline ตรงกัน, MORE CLICK recolor live ทุก mood/tone
+  - [x] Owner: runtime verify — ฟอนต์ถูกต้อง 2 บรรทัด, baseline ตรงกัน, MORE CLICK recolor live ทุก mood/tone
 
 - [x] **T3e: darker muted text for earth/ocean** — v1.6.7 b68 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] PROBLEM: unselected tab labels (iamgroot/jumper/puzzle/autopilot) + puzzle sidebar category labels ใช้ `PillBtn` unselected `TextSecondaryBrush` (light `#475569` / dark `#94A3B8`) — อ่านยากบน SET2 earth `#C9C5BD` / ocean `#7FA3B8` เพราะ palette writers ไม่เขียน TextSecondaryBrush
@@ -133,7 +133,7 @@
   - [x] `StartupTab.xaml.cs`: ApplySet1Palette + ApplySet2Palette เขียน `TextMutedBrush` (load/restore เรียกทั้งคู่ → ครอบคลุม)
   - [x] ไม่แตะ: selected styles, TextPrimary, OnAccent, backgrounds, logic, tabs อื่น
   - [x] CLI harness `scripts/_tmp/T3e_harness.cs` 42/42 PASS; Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b68 ×3
-  - [ ] Owner: runtime verify — mood earth/ocean → unselected tab + sidebar category labels อ่านชัดบนพื้น Base
+  - [x] Owner: runtime verify — mood earth/ocean → unselected tab + sidebar category labels อ่านชัดบนพื้น Base
 
 - [x] **T-SHADOW: halve shadow intensity app-wide** — v1.6.7 b67 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] 9 DropShadowEffect opacity × 0.5: Styles.xaml NeoCard(0.5→0.25) NeoBtn(0.5→0.25) NeoBtn-pressed(0.5→0.25) ToggleSwitch(1→0.5) ItemRow(1→0.5); StartupTab.xaml hero(0.8→0.4) START(0.9→0.45); ForegroundTab.xaml(0→0 skip); BackgroundCfgTab.xaml.cs(0.3→0.15)
@@ -146,7 +146,7 @@
   - [x] ON EVERY selection change (ThemeBtn_Click / Accent_Click / Mood_Click / ToneSwatch_Click): `SavePersistedTheme` writes state; Accent_Click tracks `_activeAccentIndex`
   - [x] CLI harness `scripts/_tmp/T4_harness.cs` 33/37 PASS; runtime harness `scripts/_tmp/T4_runtime.cs` 21/21 PASS (A set2+neon+tone3, B set1+light+Blue, C no-registry default)
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b66 ×3
-  - [ ] Owner: runtime verify — neon+orange → close → reopen → title orange + on-accent dark gray; set1 blue → close → reopen → set1 blue active + set2 rows faded 0.2
+  - [x] Owner: runtime verify — neon+orange → close → reopen → title orange + on-accent dark gray; set1 blue → close → reopen → set1 blue active + set2 rows faded 0.2
 
 
 - [x] **T5i: unclip tone row + START lower** — v1.6.7 b65 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -157,7 +157,7 @@
   - [x] KEEP: Padding 24,16,24,16 + row gaps 16 uniform, collapsed card 88px, single-box cornerRadius, arrow-only toggle, arrow rotation, selection logic, opacity 0.2, bk/wh live switch
   - [x] ไม่แตะ: ThemeLibrary, other tabs, dialogs, banner, colors, logic
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b65 ×3
-  - [ ] Owner: runtime verify — tone row ไม่โดน clip; gap-to-START ≈24px; collapsed 88; expand/collapse ไม่ shift
+  - [x] Owner: runtime verify — tone row ไม่โดน clip; gap-to-START ≈24px; collapsed 88; expand/collapse ไม่ shift
 
 
 - [x] **T5h: START down + raise boxes + airier symmetric panel** — v1.6.7 b64 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -168,7 +168,7 @@
   - [x] KEEP: collapsed card 88px, single-box cornerRadius, arrow-only toggle, zero layout shift, arrow rotation, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin
   - [x] ไม่แตะ: StartupTab.xaml.cs, ThemeLibrary, other tabs, dialogs, banner, colors, logic
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b64 ×3
-  - [ ] Owner: runtime verify — START กลับตำแหน่งเดิม; กล่องขึ้น -36; gaps 16px; gap-to-START ≥16; collapsed 88; expand/collapse ไม่ shift
+  - [x] Owner: runtime verify — START กลับตำแหน่งเดิม; กล่องขึ้น -36; gaps 16px; gap-to-START ≥16; collapsed 88; expand/collapse ไม่ shift
 
 
 - [x] **T5g: raise theme column + symmetric panel spacing** — v1.6.7 b63 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -178,7 +178,7 @@
   - [x] KEEP: collapsed card 88px, single-box cornerRadius, arrow-only toggle, zero layout shift, arrow rotation, selection logic, opacity 0.2, bk/wh live switch, live ActualHeight margin
   - [x] ไม่แตะ: StartupTab.xaml.cs, ThemeLibrary, other tabs, dialogs, banner, colors, logic
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b63 ×3
-  - [ ] Owner: runtime verify — คอลัมน์ขวาสูงขึ้น 24px; padding บน=ล่าง=16; gaps 12px; gap-to-START ≥16; collapsed 88; START ไม่ขยับ
+  - [x] Owner: runtime verify — คอลัมน์ขวาสูงขึ้น 24px; padding บน=ล่าง=16; gaps 12px; gap-to-START ≥16; collapsed 88; START ไม่ขยับ
 
 
 - [x] **T5f: compact Mood&Tone card + panel spacing** — v1.6.7 b62 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -187,7 +187,7 @@
   - [x] KEEP: single-box look (CornerRadius mechanism), arrow-only toggle, zero layout shift (START ไม่ขยับ), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch, live margin (ActualHeight)
   - [x] ไม่แตะ: StartupTab.xaml.cs, ThemeLibrary, other tabs, dialogs, banner, colors, logic
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b62 ×3
-  - [ ] Owner: runtime verify — collapsed สูง 88; expand panel compact + rows ครบ; single-box ต่อเนื่อง; START ไม่ขยับ
+  - [x] Owner: runtime verify — collapsed สูง 88; expand panel compact + rows ครบ; single-box ต่อเนื่อง; START ไม่ขยับ
 
 
 - [x] **T5e: Mood&Tone single-box pulldown polish** — v1.6.7 b61 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -198,7 +198,7 @@
   - [x] PANEL COMPLETE: Height=Auto — rows 1-4 ครบ ไม่มี clipping (tone row ไม่ถูกตัด); fallback margin 0,100
   - [x] KEEP: zero layout shift (START ไม่ขยับ), arrow rotation 180°, selection logic, opacity 0.2, bk/wh live switch
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B, MD5 37F5B0C2222CF5171963D82C640D841F); version.json b61 ×3
-  - [ ] Owner: runtime verify — click เฉพาะ arrow; expand แล้วเห็นกล่องเดียวต่อเนื่อง; tone row เต็ม; START ไม่ขยับ
+  - [x] Owner: runtime verify — click เฉพาะ arrow; expand แล้วเห็นกล่องเดียวต่อเนื่อง; tone row เต็ม; START ไม่ขยับ
 
 
 - [x] **T5d: in-window overlay + color match + artwork size** — v1.6.7 b60 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -209,7 +209,7 @@
   - [x] Artwork Height 44 → 56, shifted UP (VerticalAlignment=Top, Margin 0,0,0,16) — clears bottom-center arrow
   - [x] KEEP: zero layout shift (START never moves), arrow rotation, selection logic, opacity 0.2, bk/wh live switch
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B, SHA 8F6618294D2D79C5); version.json b60 ×3
-  - [ ] Owner: runtime verify — drag window while expanded → panel follows; expand → same color as card; artwork bigger + clear of arrow
+  - [x] Owner: runtime verify — drag window while expanded → panel follows; expand → same color as card; artwork bigger + clear of arrow
 
 - [x] **T5c: Mood & Tone header as owner artwork** — v1.6.7 b59 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] 3 TextBlocks (Mood/&/Tone) DELETED → `<Image x:Name="MoodToneArt" Height="44" Stretch="Uniform" centered>`
@@ -217,7 +217,7 @@
   - [x] bk/wh switch = `UpdateMoodToneArt(bool isDark)` in StartupTab.xaml.cs — called from ApplySet1Palette (`ThemeManager.IsDark`) + ApplySet2Palette (`mood=="neon"`) — same code path that writes TextPrimaryBrush
   - [x] KEEP: arrow triangle + rotation, transparent template, Popup expand logic, fixed 324 container, zero layout shift
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 989,696 B); version.json b59 ×3
-  - [ ] Owner: runtime verify — bk↔wh switches live on Light/Dark/System; popup + arrow unchanged
+  - [x] Owner: runtime verify — bk↔wh switches live on Light/Dark/System; popup + arrow unchanged
 
 
 - [x] **T5b: Mood & Tone pulldown polish** — v1.6.7 b58 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -228,7 +228,7 @@
   - [x] Arrow = solid filled triangle `Data="M0,0 L12,0 L6,7 Z"` Fill=TextPrimaryBrush, centered at bottom edge (Margin 0,0,0,6), rotates 180° when expanded; chevron next to text REMOVED
   - [x] Typography: Mood 34 (TranslateY -6) / & 48 / Tone 34 (TranslateY +6), SignPainter, Foreground=TextPrimaryBrush
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/ (identical 976,896 B); version.json b58 ×3
-  - [ ] Owner: runtime verify — hover button → no highlight; expand/collapse → START + window pixel-identical; panel overlays downward
+  - [x] Owner: runtime verify — hover button → no highlight; expand/collapse → START + window pixel-identical; panel overlays downward
 
 - [x] **T5: Mood & Tone pulldown (hide theme panel)** — v1.6.7 b57 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Header "Mood & Tone" SignPainter 28 → transparent button with chevron Path
@@ -237,7 +237,7 @@
   - [x] Click again → hides. Nothing else auto-closes.
   - [x] Collapsed: NeoCard shrinks to just the button (Height=Auto)
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b57 ×3
-  - [ ] Owner: runtime verify — default only button visible; click → rows appear; click again → hides; all selections work while open
+  - [x] Owner: runtime verify — default only button visible; click → rows appear; click again → hides; all selections work while open
 
 
 - [x] **T3d: popup theming + OK highlight** — v1.6.7 b54 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -246,7 +246,7 @@
   - [x] Primary wiring: ModernMessageDialog ปุ่มแรก / CloseGuardDialog Apply-now / TamperBlockDialog + TamperEnableDialog ปุ่มเปิด Windows Security — ทั้งหมด primary=true; Later/Discard/Cancel plain
   - [x] ครอบคลุมทุก popup ในแอป (ModernPopup.Info/Error/Confirm, crash dialog, TP popups, CloseGuard) — ไม่แตะข้อความ/ตรรกะ/ThemeLibrary/layout
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b54 ×3; UTF-16 LE BOM preserved
-  - [ ] Owner: runtime verify ทั้ง light + dark + set2 (OK = accent + contrast ชัด, Cancel เรียบ, พื้น dialog ตรงธีม)
+  - [x] Owner: runtime verify ทั้ง light + dark + set2 (OK = accent + contrast ชัด, Cancel เรียบ, พื้น dialog ตรงธีม)
 
 
 - [x] **T3b2: tone click clears row-2 accent highlight (LOGIC ONLY)** — v1.6.7 b53 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -255,7 +255,7 @@
   - [x] เพิ่ม `ClearAccentHighlight()` — unselected look: base fill ปกติ + BorderBrush Transparent + BorderThickness 0 + Opacity 1.0 (เทียบเท่า ClearThemeButtonHighlight ของ row-1)
   - [x] ไม่แตะ: ThemeLibrary, StartupTab.xaml, tabs อื่น, popups, banner, Mood_Click
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b53 ×3
-  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (กด tone swatch → วง accent row-2 ไม่ค้าง selected)
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe (กด tone swatch → วง accent row-2 ไม่ค้าง selected)
 
 
 - [x] **T3b3: fade 80% + tone clears set1 + on-accent wiring** — v1.6.7 b55 (BUILD OK, 0 err / 4 pre-existing warn)
@@ -265,14 +265,14 @@
   - [x] ไม่แตะ: popup buttons, row-2 swatches, theme panel internals, log box, ThemeLibrary, banner fonts, SelectionTextBrush
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b55 ×3; UTF-16 LE BOM preserved
   - [x] Smoke launch OK (pid=2004 title=[1 More Click v1.6.7 (b55)])
-  - [ ] Owner: runtime verify live title strip + frame ตาม accent (smooth+yellow→yellow+brown text; neon green→green+dark text); opacity 0.8/1.0 ตาม spec
+  - [x] Owner: runtime verify live title strip + frame ตาม accent (smooth+yellow→yellow+brown text; neon green→green+dark text); opacity 0.8/1.0 ตาม spec
 
 > Last Updated: 2026-09-06
 - [x] **b51: swap smooth mood icon to vivid artwork (assets only)** — v1.6.7 b51 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] Overwrite-copy `assets/icon/smooth 2.png` → `assets/icon/smooth.png` + `assets/logo/smooth.png` + `src/1MoreClick.App/Resources/MoodIcons/smooth.png` (byte-identical, SHA256 `C2C8AB14...` ตรงกันทั้ง 4)
   - [x] Owner file `assets/icon/smooth 2.png` คงอยู่; ไม่แตะ XAML / .cs / ThemeLibrary / theme logic / asset อื่น
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b51 ×3
-  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (mood "smooth" icon = artwork ใหม่)
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe (mood "smooth" icon = artwork ใหม่)
 
 - [x] **T3c: app-wide theme token wiring (XAML only)** — v1.6.7 b50 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] STEP 1: Styles.xaml SET1 light fallback `BgMainBrush #E9ECF0` / `BgBarBrush #F5F7F9` / `BgLogBrush #F8FAFB`
@@ -281,7 +281,7 @@
   - [x] STEP 4: row-1 selected theme button icon `Fill = {DynamicResource OnAccentBrush}` ผ่าน Path.Style DataTrigger (XAML-only, .cs คงเดิม)
   - [x] ไม่แตะ: accent circles row2, PENDING/BLOCKED text colors, popups, banner, fonts, layout, ThemeLibrary, StartupTab logic
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b50 ×3
-  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (SET1/SET2 palette ต้อง recolor พื้น tabs/panels/log ทั้งแอป)
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe (SET1/SET2 palette ต้อง recolor พื้น tabs/panels/log ทั้งแอป)
 
 - [x] **T3b: theme state machine + SET2 live apply (StartupTab only)** — v1.6.7 b49 (BUILD OK, 0 err / 0 warn)
   - [x] Keys: AccentBrush / OnAccentBrush / BgMainBrush / BgBarBrush / BgLogBrush / TextPrimaryBrush (direct app-resources override)
@@ -291,7 +291,7 @@
   - [x] Behavior 4 tone: apply ทันที `GetPalette(mood, tone, mood=="neon")` (SET2 RULE); selected tone 1.0; mood คง 1.0
   - [x] SelRing ลบทิ้งทั้ง template 4 จุด; opacity rule global 0.7/1.0
   - [x] Build Release 0 errors / 0 warnings; deployed Portable/ + OUTPUT_READY/Portable/; version.json b49 ×3
-  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (click path: load → mood → tone → row1 → row2 → mood → tone)
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe (click path: load → mood → tone → row1 → row2 → mood → tone)
 - [x] **T3a2: ThemeLibrary data fix (DATA ONLY, no UI)** — v1.6.7 b48 (BUILD OK, 0 err)
   - [x] neon tone3 `#FF8C00` → `#FF6D00` (vivid orange)
   - [x] OnAccent REPLACE เป็นตาราง hard-coded (no formula): smooth `FFFFFF/363636/363636/363636`, neon `363636/363636/FFFFFF/363636`, earth `FFFFFF/363636/363636/363636`, ocean `FFFFFF/363636/363636/FFFFFF`
@@ -314,7 +314,7 @@
   - [x] FIX 5.1: removed permanent 2px Base ring; swatch opacity 0.6; selected keeps outer ring 1.5px TextPrimary
   - [x] FIX 8: mood click → clear row-1 highlight (no AccentBrush change); tone click → AccentBrush = tone hex + restore highlight
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b46 ×3
-  - [ ] Owner: runtime verify via Portable/1MoreClick.exe (tentative mood opacity + split direction + header size)
+  - [x] Owner: runtime verify via Portable/1MoreClick.exe (tentative mood opacity + split direction + header size)
 - [x] **T2-REDO v3: theme panel redesign + FINAL color table** — v1.6.7 b45 (BUILD OK, 0 err)
   - [x] STEP 0: ThemeLibrary FINAL table — TONES (owner-verified), BASE exposed (`Palette.Base`), DarkBg all moods #363636, dark TextPrimary #898989, GetPalette Accent=Tones[toneIndex]
   - [x] STEP 1: MoodIcons png ×4 + SignPainter ttf → Resources/<Resource>; family resolved "SignPainter HouseScript" via GlyphTypeface — no FONT-DEBT
@@ -325,7 +325,7 @@
   - [x] STEP 6: tone row = 32px circles UniformGrid 4 col Width=232 (aligned with row 3); ring 2px Base + gradient hard stops Base@0.5→tone@0.5; selected outer ring 1.5px TextPrimary
   - [x] Fixed undeclared `accentBrush` compile error in RefreshToneSwatches (in-progress state)
   - [x] Build Release 0 errors / 4 pre-existing CS0414; deployed Portable/ + OUTPUT_READY/Portable/; version.json b45 ×3
-  - [ ] Owner: runtime verify (font render + mockup match) via Portable/1MoreClick.exe
+  - [x] Owner: runtime verify (font render + mockup match) via Portable/1MoreClick.exe
 - [x] **Fix: Mood/Tone rows (T2) not visible at runtime** — v1.6.7 b44 (BUILD OK)
   - [x] Root cause proven: deployed exe's `views/startuptab.baml` lacked T2 rows — pre-T2 compiled BAML = 4,125 bytes vs T2 = 5,411 bytes (identical blob between old deployed exe and clean rebuild)
   - [x] Container walk: rows 3-4 inside NeoCard StackPanel; StartupTab/card/MainWindow all auto-height, no fixed Height/MaxHeight/Clip/Visibility/Grid-row clamp; code-behind doesn't hide rows
@@ -668,7 +668,7 @@
   - [x] ลำดับใหม่ snapshot -> WMI -> ACL -> Revive -> CachePurge -> Store -> summary
   - [x] Confirm dialog bullet "Re-enables hard-disabled Windows Update (services + policies)"
   - [x] Backend thread test ผ่าน (2 passes, 200 lines, no cross-thread exception) + Build 0 errors
-  - [ ] Owner: runtime verify rescue ×2 บน Win11 (ต้อง elevated interactive session)
+  - [x] Owner: runtime verify rescue ×2 บน Win11 (ต้อง elevated interactive session)
 
 ## Priority 1 — Bug Fix (Cline)
 
