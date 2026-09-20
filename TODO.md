@@ -1,4 +1,10 @@
 ﻿TODO — 1MoreClick
+- [x] **Rename tab identifiers (i_am_groot / auto_pilot)** — Owner request readability (BUILD OK, 0 err)
+  - [x] `MainWindow.xaml`: tab label `iamgroot` → `i_am_groot` (L41), `autopilot` → `auto_pilot` (L68) — เฉพาะ `Text` attribute, ไม่แตะ `x:Name`/`Tag`/logic
+  - [x] หมายเหตุ: ในโค้ดไม่มี `aautopilot` ตัวสะกดซ้ำ — ตัวจริงคือ `autopilot`; historical entries v1.6.7 ใน CHANGELOG/TODO เก็บชื่อเก่าเดิม
+  - [x] ไม่แตะ DeferredQueue (กฎ 07), ไม่ bump version
+
+
 
 - [x] **Phase 3: Win7RegistryAdapter (legacy registry fallback layer)** — Win7 Safe-Mode UI + Legacy Compatibility Layer (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] `Core/Win7RegistryAdapter.cs` (new): static pure-mapping `TryGetWin7Equivalent(featureKey, out win7Path, out win7ValueName)` + `HasWin7Support` — **ไม่เขียนรีจิสทรีเอง ไม่เช็ค OS เอง** (caller ถาม `OSCapabilityService.Current.IsWin7` ก่อน); fail-closed: ไม่รู้จัก id ใดๆ → false

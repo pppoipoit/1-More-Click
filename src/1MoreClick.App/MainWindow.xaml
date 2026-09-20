@@ -38,7 +38,7 @@
                                  ToolTip="Utilities">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0" >
                             <TextBlock Text="🔧" FontSize="14"/>
-                            <TextBlock Text="iamgroot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="i_am_groot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="TabLoc"
@@ -65,7 +65,7 @@
                                  ToolTip="Foreground App">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
                             <TextBlock Text="👻" FontSize="14"/>
-                            <TextBlock Text="autopilot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                            <TextBlock Text="auto_pilot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>

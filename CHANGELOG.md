@@ -1,4 +1,14 @@
 ﻿# CHANGELOG — 1MoreClick
+### [UNRELEASED] (Rename tab identifiers: i_am_groot / auto_pilot) - 2026-09-20
+- **Rename tab labels ใน MainWindow tab bar (Owner request — readability):**
+  - `MainWindow.xaml` — Utilities tab label `iamgroot` → `i_am_groot` (L41), Foreground App tab label `autopilot` → `auto_pilot` (L68) — แก้เฉพาะข้อความ `Text` attribute ไม่แตะ `x:Name`/`Tag`/`ToolTip` ของ RadioButton และไม่เปลี่ยนชื่อไฟล์/โฟลเดอร์ใด
+  - หมายเหตุ: ในโค้ดจริงไม่มี identifier `aautopilot` (ตัวสะกดซ้ำ) — ตัวจริงใน tab bar คือ `autopilot` จึงเปลี่ยนเป็น `auto_pilot` ตามเจตนาของ task
+  - Historical entries (v1.6.7 T3e) ใน CHANGELOG/TODO ที่ mention ชื่อเก่าถูกเก็บไว้เดิม (เป็นบันทึกย้อนหลัง)
+- **ไม่แตะ:** logic ทุก tab, DeferredQueue (กฎ 07), version.json (ยังไม่ bump — ไม่ release)
+- **Files:** `src/1MoreClick.App/MainWindow.xaml` (2 บรรทัด), `CHANGELOG.md`
+- **Verify:** backup (`backups/v20260920_1352/src_snapshot.zip`); force-clean `obj/`+`bin/` (กฎ 03) → `dotnet build -c Release` = 0 errors, smoke `Portable/1MoreClick.exe` ALIVE ทั้ง 5 tab
+
+
 
 ### [UNRELEASED] (Phase 3: Win7RegistryAdapter — Legacy Registry Fallback Layer) - 2026-09-20 (BUILD OK, 0 err / 4 pre-existing warn)
 - **Phase 3 — legacy registry fallback layer (ต่อจาก Phase 1 OSCapabilityService + Phase 2 UI gating):**
