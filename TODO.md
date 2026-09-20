@@ -1,12 +1,20 @@
 ﻿TODO — 1MoreClick
 
+- [x] **Phase 3: Win7RegistryAdapter (legacy registry fallback layer)** — Win7 Safe-Mode UI + Legacy Compatibility Layer (BUILD OK, 0 err / 4 pre-existing warn)
+  - [x] `Core/Win7RegistryAdapter.cs` (new): static pure-mapping `TryGetWin7Equivalent(featureKey, out win7Path, out win7ValueName)` + `HasWin7Support` — **ไม่เขียนรีจิสทรีเอง ไม่เช็ค OS เอง** (caller ถาม `OSCapabilityService.Current.IsWin7` ก่อน); fail-closed: ไม่รู้จัก id ใดๆ → false
+  - [x] Mappings: `uac_off` → true (path เดิม `Policies\System\EnableLUA` — คีย์เดียวกันทุก OS), `wu_os` → true (`Auto Update\AUOptions` — ค่าเลข 4=ON/1=OFF ต่างจาก `NoAutoUpdate`), `actctr_off` → **false** (HideSCAHealth มีแต่ Win10/11)
+  - [x] `BackgroundCfgTab.xaml.cs` 4 จุด (UTF-16 BE BOM `FE FF` preserved): WU verify read remap + `ApplyToggle` effKey/effVal remap (`wu_os` แปลงค่า AUOptions 4/1) + `ApplyActctrToggle` guard (log tsundere `[Win7] ... บากะ!` + return ไม่เขียน) + `ApplyUacToggle` guard (true = เขียนต่อเหมือนเดิม); Win10/11 path **100% ไม่แตะ**; DeferredQueue (กฎ 07) ไม่ถูกแตะ
+  - [x] Tests: adapter mapping ผ่าน reflection **13/13 PASS** + regression `b1c_b2_regression_test.cs` **45/45 ALL PASS** (uac_off/actctr/WU/DeferredQueue ครบ) + smoke ALIVE (title 1.6.9 b89)
+  - [x] ไม่แตะ `OSCapabilityService.cs` (Phase 1) / ไฟล์ UI (Phase 2) / `RegistryCatalog.cs` / ไม่ bump version
+  - [ ] Owner: runtime verify บนเครื่อง Windows 7 จริง — uac_off เขียน EnableLUA ได้, wu_os เขียน AUOptions=4/1, actctr_off โดนบล็อก + log `[Win7]`, toggle อื่นบน Win11 เหมือนเดิม
+
 - [x] **Phase 1: OSCapabilityService (runtime feature detection)** — Win7 Safe-Mode UI + Legacy Compatibility Layer (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] `Core/OSCapabilityService.cs`: singleton `Current` + idempotent `Initialize()` — flags `IsWin7`/`IsWin10OrNewer`/`IsWin11OrNewer`/`SupportsDwmColoring`/`SupportsGpEditHome` + `Tier` (`Full`/`Functional`/`SafeMode`); detect ผ่าน `RtlGetVersion` (fallback `Environment.OSVersion`); event `Logged` + `StartupLogLines`
   - [x] `App.xaml.cs`: ต่อ sink + `Initialize()` ใน `OnStartup` ก่อน MainWindow; log 4 ทาง (stdout + `startup_os.log` + CONOUT$/WriteConsoleW + Trace); UTF-16 LE + BOM (`FF FE`) + CRLF เดิมครบ ไม่แตะ crash-log pipeline
   - [x] Tests: `tests/phase1_oscapability_test.cs` **39/39 PASS** (รันกับ `1MoreClick.exe` ตัวจริง); smoke OK (`startup_os.log` 2 บรรทัด: tsundere + detail, Tier=FULL บน Win11 26100)
   - [x] ไม่แตะ UI files, ไม่สร้าง Win7RegistryAdapter, ไม่ bump version
   - [ ] Owner/Phase 2: bind `Current`/`StartupLogLines` ลง UI (`SupportsDwmColoring`→ข้าม `UpdateTitleBarChrome`, Tier→Safe-Mode theme + disable toggle บางตัว) — Terminal block Line A/B/C
-  - [ ] Owner/Phase 3: `Win7RegistryAdapter`
+  - [x] Owner/Phase 3: `Win7RegistryAdapter` — เสร็จแล้ว ดูบล็อก Phase 3 ด้านบน
 
 - [x] **FIX B1c + B2: actctr_off (HideSCAHealth) + Windows Update category** — v1.6.9 b89 (BUILD OK, 0 err / 4 pre-existing warn)
   - [x] **B1c:** `ApplyActctrToggle` เลิก blob → เขียน `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\HideSCAHealth` (DWORD 32-bit, 1=ปิด 0=เปิด) + อ่านกลับ verify จริง (`ValueEquals`); ล้มเหลว = `BLOCKED:` + คืน toggle กลับ (ไม่โกหก UI)

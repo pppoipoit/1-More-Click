@@ -1,5 +1,24 @@
 ﻿# CHANGELOG — 1MoreClick
 
+### [UNRELEASED] (Phase 3: Win7RegistryAdapter — Legacy Registry Fallback Layer) - 2026-09-20 (BUILD OK, 0 err / 4 pre-existing warn)
+- **Phase 3 — legacy registry fallback layer (ต่อจาก Phase 1 OSCapabilityService + Phase 2 UI gating):**
+  - `src/1MoreClick.App/Core/Win7RegistryAdapter.cs` (new, UTF-8 no BOM): static pure-mapping class — **ไม่เขียนรีจิสทรีเอง ไม่เช็ค OS เอง** (caller ต้องถาม `OSCapabilityService.Current.IsWin7` ก่อน); method หลัก `TryGetWin7Equivalent(featureKey, out win7Path, out win7ValueName)` + helper `HasWin7Support(featureKey)`
+  - **Mappings (fail-closed):** `uac_off` → true, path เดิม (`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA` — คีย์เดียวกันทุก Windows ตั้งแต่ Vista) / `wu_os` → true, คีย์ Win7 legacy `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update` + value `AUOptions` (ค่าเลขต่างจาก `NoAutoUpdate`: 4=auto ON, 1=disabled OFF) / `actctr_off` → **false** (HideSCAHealth เป็นคีย์ Win10/11 เท่านั้น บน Win7 ไม่มีทางเขียน) / ทุก id อื่น → **false** (fail-closed กันเดา path — กฎ 06)
+  - `BackgroundCfgTab.xaml.cs` (UTF-16 BE + BOM `FE FF` preserved, patch ผ่าน PowerShell BigEndianUnicode round-trip — 4 จุด):
+    - **E1 — WU apply loop verify:** อ่านกลับจากคีย์ remap (`Auto Update\AUOptions`) แทนคีย์ Win10/11 เมื่อ IsWin7 + `wu_os` แปลง `actualOn` เป็น semantics AUOptions (4=ON/1=OFF)
+    - **E2 — ApplyToggle generic write:** แทรก remap block (`effKey`/`effVal`) — Win10/11 **path เดิม 100% ไม่แตะ** (guard ยิงเมื่อ IsWin7 เท่านั้น); ถ้า adapter คืน false → ใช้ path เดิมต่อ (พวกคีย์เดียวกันทุก OS ยังทำงาน; ตัวที่ไม่รองรับจริงถูก disable โดย Phase 2 gating อยู่แล้ว); `wu_os` บน Win7 แปลงค่าเขียนเป็น AUOptions (turnOn?4:1) พร้อม log `[Win7] <id> -> <hive>\<key>\<value>`
+    - **E3 — ApplyActctrToggle:** Win7 guard — adapter คืน false → log tsundere `[Win7] ปุ่ม '<label>' ไม่มีบน Win7 หรอกนะ บะ... บากะ!` + คืน `item.IsOn` + return **โดยไม่เขียนรีจิสทรี** (safety net เหนือ Phase 2 disable; \u-escape ใน source เพราะไฟล์เป็น UTF-16 BE)
+    - **E4 — ApplyUacToggle:** Win7 guard — adapter คืน true (path เดิม) → log `[Win7] UAC: same key on Win7 ...` แล้วเขียนต่อแบบเดิมทุกอย่าง; คืน false → บล็อกเหมือน E3
+  - **DeferredQueue (กฎ 07) ไม่ถูกแตะ:** apply ยังจาก `ApplyAll_Click`/`SysDef_Click`/`OriDef_Click` เท่านั้น; guard ทั้ง 4 จุดอยู่ในเส้นทาง apply เท่านั้น (ไม่มี write ใน toggle click)
+- **ไม่แตะ:** `OSCapabilityService.cs` (Phase 1), ไฟล์ UI/XAML ทั้งหมด (Phase 2), `RegistryCatalog.cs`, `RegistryHelper.cs`, `version.json` (ยังไม่ bump — ไม่ release)
+- **Files:** `src/1MoreClick.App/Core/Win7RegistryAdapter.cs` (new), `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (4 จุด guard/remap), `CHANGELOG.md`, `TODO.md`
+- **Verify:** backup ก่อนแก้ (`backups/v20260920_1241` + `v20260920_1253/src_snapshot.zip`); force-clean `obj/`+`bin/` (กฎ 03) → `dotnet build -c Release` = **0 errors / 4 pre-existing CS0414 warnings** (ไม่มี warning ใหม่), PostBuildCopyPortable deploy `Portable/` + `OUTPUT_READY/Portable/`
+- **Tests:**
+  - Adapter mapping (reflection กับ `1MoreClick.exe` ตัวจริง): **13/13 PASS** — uac_off/wu_os คืน true+path ถูกต้อง, actctr_off + 7 WU/security/system ids อื่น + null/empty คืน false ครบ, `HasWin7Support` ถูกต้อง
+  - Regression: `tests/b1c_b2_regression_test.cs` → **45/45 ALL PASS** (รันกับ exe ใหม่): B2 8 ข้อ / B1c 9 ข้อ (รวม HideSCAHealth round-trip จริง + คืนค่าเดิม) / DeferredQueue 10 ข้อ / uac_off regression 15 ข้อ (catalog + `UacPolicyValues` + `ComputeUacIsOn` + `ApplyUacToggle` signature 3 พารามิเตอร์ + isolation)
+  - Smoke: `Portable/1MoreClick.exe` → ALIVE, title `1 More Click v1.6.9 (b89)`, kill สะอาด
+- **[ ] Owner:** runtime verify บนเครื่อง **Windows 7 จริง** — (1) toggle `uac_off` → APPLY ALL → `EnableLUA` เปลี่ยนจริง (2) toggle `wu_os` → `AUOptions=4/1` ที่ `Auto Update` + Windows Update ปิด/เปิดจริง (3) ปุ่ม `actctr_off` disabled + ถ้า force apply ต้องเจอ log `[Win7] ... บากะ!` และไม่มี write (4) toggle อื่นทุกตัวบน Win11 เหมือนเดิม (regression ผ่านแล้วบนเครื่องนี้)
+
 ### [UNRELEASED] (Phase 1: OSCapabilityService — Win7 Safe-Mode UI + Legacy Compatibility Layer) - 2026-09-19 (BUILD OK, 0 err / 4 pre-existing warn)
 - **Phase 1 — centralized OS detection service (runtime feature gating):**
   - `src/1MoreClick.App/Core/OSCapabilityService.cs` (new, UTF-8 no BOM): singleton `Current` + idempotent `Initialize()` (detect ครั้งเดียวตอน app start, cache ผล); flags `IsWin7` (6.1) / `IsWin10OrNewer` (10.0+) / `IsWin11OrNewer` (10.0.22000+) / `SupportsDwmColoring` (Win10 20H1 build 19041+ / Win11 — DWMWA_CAPTION_COLOR/BORDER/TEXT_COLOR) / `SupportsGpEditHome` (Win10+); `Tier` enum `Full/Functional/SafeMode` (Full=Win10 20H1+|Win11, Functional=Win10<20H1|Win8/8.1, SafeMode=Win7 และเก่ากว่า — XP/Vista รวมเป็น SafeMode เพื่อความปลอดภัย)
