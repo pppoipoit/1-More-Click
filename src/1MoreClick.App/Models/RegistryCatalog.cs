@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using OneMoreClick.Core;
 
@@ -419,6 +419,16 @@ namespace OneMoreClick.Models
                 ValueName="PreventDeviceEncryption", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false,
                 RequiresAclBypass=true,
                 SupportedOS=new[]{"win10","win11"} },
+            // gpedit_home: gpedit.msc install/uninstall for Windows Home
+            // Pro/Enterprise have gpedit.msc natively - this item will be grey/out when IsCompatible=false
+            // Home can install via DISM packages (ClientTools + ClientExtensions)
+            new RegistryEntry { Id="gpedit_home", Category="system",
+                Label="Group Policy Editor",
+                Hive=null, Key=null, ValueName=null, ValueType=null,
+                IsCmdType=true,
+                Command="dism /online /add-package /packagepath:\"Microsoft-Windows-GroupPolicy-ClientTools-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8,Microsoft-Windows-GroupPolicy-ClientExtensions-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8\" /norestart",
+                ReverseCmd="dism /online /remove-package /packagename:Microsoft-Windows-GroupPolicy-ClientTools-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8 /packagename:Microsoft-Windows-GroupPolicy-ClientExtensions-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8 /norestart",
+                SupportedOS=new[]{"win10","win11"}, },
             // HIDDEN from the security display list (B-3 P5 Task 2): superseded by the
             // three specific SmartScreen rows. Kept in the catalog so SysDef/OriDef/
             // Export/Import coverage is unchanged — see SecurityHiddenIds in code-behind.

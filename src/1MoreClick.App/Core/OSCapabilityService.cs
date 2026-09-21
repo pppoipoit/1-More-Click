@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace OneMoreClick.Core
 {
@@ -72,6 +73,9 @@ namespace OneMoreClick.Core
 
         /// <summary>gpedit / GP policy infrastructure = Win10 ขึ้นไป (Win7 Home ไม่มีให้ใช้)</summary>
         public bool SupportsGpEditHome { get; private set; }
+
+        /// <summary>Windows Pro/Enterprise/Education/Server (gpedit.msc native). Home = false.</summary>
+        public bool IsWindowsProOrHigher { get; private set; }
 
         /// <summary>Full / Functional / SafeMode (ดูกฎใน <see cref="OsTier"/>)</summary>
         public OsTier Tier { get; private set; }
@@ -207,6 +211,7 @@ namespace OneMoreClick.Core
             IsWin11OrNewer = IsWin10OrNewer && build >= Win11MinBuild;
             SupportsDwmColoring = IsWin10OrNewer && build >= DwmColoringMinBuild;
             SupportsGpEditHome = IsWin10OrNewer;
+            IsWindowsProOrHigher = DetectIsWindowsProOrHigher();
 
             if (SupportsDwmColoring) Tier = OsTier.Full;
             else if (IsWin10OrNewer || major > 6 || (major == 6 && minor >= 2)) Tier = OsTier.Functional;
@@ -215,6 +220,31 @@ namespace OneMoreClick.Core
             OsName = BuildOsName(major, minor, build);
             StartupMessage = BuildStartupMessage();
             DetailMessage = BuildDetailMessage();
+        }
+
+        // ── edition detection (F1: gpedit_home — Pro+ has gpedit.msc natively) ──
+        private static bool DetectIsWindowsProOrHigher()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    var edition = key?.GetValue("EditionID")?.ToString() ?? "";
+                    if (string.IsNullOrEmpty(edition)) return false;
+                    // Windows 10/11 Home reports "Core" — everything else on Win10+
+                    // (Professional/Enterprise/Education/Server*) has gpedit.msc natively.
+                    // Windows 7 Home editions (HomeBasic/HomePremium/Starter) have no gpedit.
+                    var home = new[] { "Core", "CoreCountrySpecific", "CoreSingleLanguage", "CoreN",
+                        "HomeBasic", "HomePremium", "Starter", "StarterN", "ProfessionalHome" };
+                    foreach (var h in home)
+                        if (edition.Equals(h, StringComparison.OrdinalIgnoreCase)) return false;
+                    return true;
+                }
+            }
+            catch
+            {
+                return false; // fail-safe: เปิด toggle ให้ user ลองติดตั้งได้
+            }
         }
 
         // ── messages ────────────────────────────────────────────────────────────
