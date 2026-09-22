@@ -9,6 +9,8 @@
     <LangVersion>9.0</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <OutputPath>bin\$(Configuration)\net48\</OutputPath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
 
   <Target Name="PostBuildCopyPortable" AfterTargets="PostBuildEvent">
@@ -43,6 +45,7 @@
 
     <Message Importance="high" Text="Copied to Portable: $(PortableDir)" Condition="Exists('$(BuiltExe)')" />
     <Message Importance="high" Text="Copied to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(BuiltExe)')" />
+
     <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />
   </Target>
   <ItemGroup>
