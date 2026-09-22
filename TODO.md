@@ -1,4 +1,8 @@
 ﻿TODO — 1MoreClick
+- [x] **F2 verify: msinfo32 renders in Utilities tab + scrollbar matches puzzle-tab faded spec** — 2026-09-22 (BUILD OK 0 err / eyes-open PASS)
+  - [x] `i_am_groot` UNION 15/15 cards; `Microsoft System Info` click → `ExecuteBtn` → `msinfo32` pid 20000 + System Information window; shots `v_top/bottom/clicked/run.png`
+  - [x] `CustomScrollViewer` + `CustomScrollBar` (Opacity 0.5/0.7/0.9) + `ComputedVerticalScrollBarVisibility`; UIA `scrollbars=0` = no overflow = correct
+  - [x] Files: `UtilitiesTab.xaml` (explicit Auto), `docs/architecture.md`; backup `v20260922_1259`; exe 2,052,608 bytes 13:00 both `Portable/` + `OUTPUT_READY/Portable/`; version.json b90 unchanged
 - [x] **T8: margin/padding polish (StartupTab)** — COMMITTED (cleanup session 2026-09-20, ไม่ build / ไม่ bump version)
   - [x] งาน margin/padding ใน `src/1MoreClick.App/Views/StartupTab.xaml` เสร็จสมบูรณ์ — Owner ยืนยัน COMPLETE แล้ว (commit เท่านั้น)
   - [x] Cleanup working tree: ลบ `build_log.txt` (temp garbage); อัปเดต `.gitignore` (เพิ่ม `build_log.txt`, `assets/mock/`); TODO/CHANGELOG อัปเดต

@@ -9,7 +9,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ═══ LEFT: 2-column grid ══════════════════════════════════════════════ -->
-        <ScrollViewer Grid.Column="0" Style="{StaticResource CustomScrollViewer}" Padding="24,20">
+        <ScrollViewer Grid.Column="0" Style="{StaticResource CustomScrollViewer}" VerticalScrollBarVisibility="Auto" Padding="24,20">
             <StackPanel>
                 <TextBlock Margin="20,0,0,16">
                     <Run Text="System " FontSize="28" FontWeight="Black"

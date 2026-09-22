@@ -48,6 +48,12 @@ wu_msprod_off, defender_off, tamper_off, smartscreen_off, enc_off
 
 Values: 0 | 1 | null (null = not yet applied)
 
+## UI — Canonical Scrollbar Spec
+
+Canonical scrollbar spec = puzzle tab style: faded (semi-transparent) thumb, always visible on overflow, never hidden.
+- Style name: `CustomScrollViewer` (middle list) / `TerminalBox` (log panel, BasedOn `CustomScrollViewer`) + `CustomScrollBar` thumb (base Opacity 0.5, hover 0.7, drag 0.9) — `src/1MoreClick.App/Resources/Styles.xaml`.
+- UtilitiesTab (`i_am_groot`) uses the IDENTICAL `CustomScrollViewer` + explicit `VerticalScrollBarVisibility="Auto"` so the 15th card (`Microsoft System Info` / msinfo32) is reachable by scrolling; thumb is `ComputedVerticalScrollBarVisibility`-bound faded, not hide-until-hover.
+
 ## Pending Features (Backlog)
 
 The following features are approved but BLOCKED by current critical bugs in Tab 4

@@ -1,4 +1,10 @@
 ﻿# CHANGELOG — 1MoreClick
+### [UNRELEASED] (Utilities msinfo32 eyes-open verify + scrollbar spec align) - 2026-09-22
+- **Verify:** `Portable/1MoreClick.exe` (build 13:00, 2,052,608 bytes) — `i_am_groot` UNION 15/15 cards incl `Microsoft System Info` (`msinfo32.exe`); click card → `ExecuteBtn` → `msinfo32` running (pid 20000, System Information window shows); shots `v_top/bottom/clicked/run.png`
+- **Scrollbar:** `UtilitiesTab.xaml` ScrollViewer `Style="{StaticResource CustomScrollViewer}"` + explicit `VerticalScrollBarVisibility="Auto"` (parity with puzzle-tab middle list); UIA `scrollbars=0` = CORRECT (no overflow at maximized 1280x720 — all 15 cards fit; `Visibility={TemplateBinding ComputedVerticalScrollBarVisibility}` collapses when no overflow); thumb spec `CustomScrollBar` Opacity 0.5 → 0.7 hover → 0.9 drag (faded, not hide-until-hover)
+- **Files:** `src/1MoreClick.App/Views/UtilitiesTab.xaml` (1 line), `docs/architecture.md` (Canonical Scrollbar Spec section)
+- **Build:** force-clean obj/bin → `dotnet build -c Release` 0 errors / 4 pre-existing CS0414; backup `backups/v20260922_1259/src_snapshot.zip`; deployed `Portable/` + `OUTPUT_READY/Portable/` via PostBuildCopyPortable
+
 ### [v1.6.10 / b90] - 2026-09-20
 
 ### Added
