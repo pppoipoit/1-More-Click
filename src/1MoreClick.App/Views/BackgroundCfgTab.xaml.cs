@@ -843,6 +843,22 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 }
 
 
+                // gpedit_home is command-type (DISM) but has a REAL load path
+                // (Pro+ = native ON+greyed / Home = DISM-package detection).
+                // It MUST be branched BEFORE the IsCmdType gate below — placing it
+                // inside `if (!item.IsCmdType)` makes it dead code (fall-through to
+                // the generic "command type, assumed off" else branch).
+
+                if (IsGpeditHomeItem(item))
+
+                {
+
+                    LoadGpeditHomeState(item, snapshotSeed);
+
+                    continue;
+
+                }
+
 
                 if (!item.IsCmdType)
                 {
@@ -855,12 +871,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     if (IsActctrItem(item))
                     {
                         LoadActctrState(item, snapshotSeed);
-                        continue;
-                    }
-
-                    if (IsGpeditHomeItem(item))
-                    {
-                        LoadGpeditHomeState(item, snapshotSeed);
                         continue;
                     }
 
@@ -1038,6 +1048,19 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     // 23H2+ (real OS build >= 22631). Grayed "not supported" ONLY below
                     // that build — never blanket-grayed anymore.
                     item.IsCompatible = OsBuild >= DevDriveMinBuild && _os == "win11";
+                    continue;
+                }
+
+                if (IsGpeditHomeItem(item))
+                {
+                    // gpedit_home: REAL edition gate (not an OS-tag gate).
+                    // Pro/Enterprise/Education/Server = gpedit.msc is NATIVE → the row
+                    // must render ON + greyed (IsCompatible=false drives the XAML
+                    // opacity + disabled bindings). Windows Home stays enabled so the
+                    // DISM install/remove path is reachable. The generic line below
+                    // would re-set IsCompatible=true (SupportedOS contains the tag)
+                    // and un-grey the row, so this branch must come first.
+                    item.IsCompatible = !OSCapabilityService.Current.IsWindowsProOrHigher;
                     continue;
                 }
 

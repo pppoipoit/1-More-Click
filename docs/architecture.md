@@ -56,18 +56,12 @@ Canonical scrollbar spec = puzzle tab style: faded (semi-transparent) thumb, alw
 
 ## Pending Features (Backlog)
 
-The following features are approved but BLOCKED by current critical bugs in Tab 4
-(Bug 1c `actctr_off`, Bug 2 WU category items). No C# code has been written yet.
+- **F1 — Enable Group Policy Editor (gpedit_home)** — IMPLEMENTED (commit 1d65699 + label/load/render fix 2026-09-22)
+  - Tab 4 (BackgroundCfgTab) DeferredQueue toggle in `system` category
+  - Pro/Enterprise/Education/Server = native → row renders **ON + greyed** (`LoadGpeditHomeState` + RenderList edition gate); Windows Home = DISM install/remove on APPLY ALL
+  - Label (owner spec): "Enable Group Policy Editor (Windows Home Edition)"
 
-- **F1 — Enable Group Policy Editor (gpedit.msc) for Windows Home**
-  - Target: Tab 4 (BackgroundCfgTab) — new DeferredQueue toggle
-  - Mechanism: Same Queue/Apply path as `uac_off` (per `07_deferred_queue.md`)
-  - Tech: DISM/PowerShell installs `GroupPolicy-ClientTools`; Warning Popup required
-  - Blocker: Bug 1c + Bug 2 must be resolved first
+- **F2 — Launch Microsoft System Info (msinfo32)** — IMPLEMENTED (commits c94a612 + 862f63c)
+  - Tab 2 (UtilitiesTab) 15th card `Microsoft System Info` → `msinfo32.exe`
 
-- **F2 — Launch Microsoft System Info (msinfo32)**
-  - Target: Tab 2 (UtilitiesTab) — new standard UtilityItem
-  - Tech: `Process.Start("msinfo32.exe")`
-  - Blocker: Project convention — no new features while Tab 4 bugs active
-
-Last Updated: 2026-09-17
+Last Updated: 2026-09-22

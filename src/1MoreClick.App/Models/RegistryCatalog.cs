@@ -423,7 +423,7 @@ namespace OneMoreClick.Models
             // Pro/Enterprise have gpedit.msc natively - this item will be grey/out when IsCompatible=false
             // Home can install via DISM packages (ClientTools + ClientExtensions)
             new RegistryEntry { Id="gpedit_home", Category="system",
-                Label="Group Policy Editor",
+                Label="Enable Group Policy Editor (Windows Home Edition)",
                 Hive=null, Key=null, ValueName=null, ValueType=null,
                 IsCmdType=true,
                 Command="dism /online /add-package /packagepath:\"Microsoft-Windows-GroupPolicy-ClientTools-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8,Microsoft-Windows-GroupPolicy-ClientExtensions-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8\" /norestart",

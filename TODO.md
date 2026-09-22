@@ -1,4 +1,10 @@
 ﻿TODO — 1MoreClick
+- [x] **3-in-1 FIX: msinfo32 rendering + scrollbar spec + gpedit label/ON-greyed correction** — 2026-09-22 (BUILD OK 0 err / runtime verified)
+  - [x] (A) `i_am_groot` UNION 15/15 cards (msinfo32 = 15th card, fixed by 862f63c — re-verified); scrollbar = canonical puzzle-tab `CustomScrollViewer` + `CustomScrollBar` faded thumb (0.5/0.7/0.9), visible on overflow
+  - [x] (B) `gpedit_home` label → "Enable Group Policy Editor (Windows Home Edition)" (owner spec) — `RegistryCatalog.cs` L426, verified in UI
+  - [x] (C) gpedit ON+greyed on Windows 10 Pro for Workstations — root cause ×2: (1) `IsGpeditHomeItem` branch อยู่ใน `!IsCmdType` gate = dead code → ย้ายก่อน gate; (2) RenderList OS-gate ทับ IsCompatible → เพิ่ม edition gate `!IsWindowsProOrHigher`
+  - [x] Runtime: `[LOAD] gpedit_home: Windows Pro+ detected...IsOn=true (greyed out)` + toggle `STATE=On EN=False` + tsundere tooltip บน hover; msinfo32 launch pid จริง; backup `v20260922_1315`
+  - [x] Files: `RegistryCatalog.cs`, `BackgroundCfgTab.xaml.cs`, `docs/architecture.md`, exe ×2
 - [x] **F2 verify: msinfo32 renders in Utilities tab + scrollbar matches puzzle-tab faded spec** — 2026-09-22 (BUILD OK 0 err / eyes-open PASS)
   - [x] `i_am_groot` UNION 15/15 cards; `Microsoft System Info` click → `ExecuteBtn` → `msinfo32` pid 20000 + System Information window; shots `v_top/bottom/clicked/run.png`
   - [x] `CustomScrollViewer` + `CustomScrollBar` (Opacity 0.5/0.7/0.9) + `ComputedVerticalScrollBarVisibility`; UIA `scrollbars=0` = no overflow = correct
