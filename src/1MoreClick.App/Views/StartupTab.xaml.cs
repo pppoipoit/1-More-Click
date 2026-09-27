@@ -539,7 +539,10 @@ namespace OneMoreClick.Views
         /// <summary>T6g — สลับภาพ BannerArt ตาม theme state ปัจจุบัน</summary>
         private void UpdateBannerArt()
         {
-            if (BannerArt == null) return;
+            // T6 WIP (2026-09-27): XAML banner artwork Image ถูกแทนที่ด้วย text banner แล้ว →
+            // element 'BannerArt' อาจไม่มีอยู่; FindName กันพัง + คง logic ไว้เผื่อ re-add ภายหลัง
+            var banner = FindName("BannerArt") as Image;
+            if (banner == null) return;
 
             string baseName;
             if (_activeSet == 1)
@@ -565,7 +568,7 @@ namespace OneMoreClick.Views
             }
 
             string uri = $"/1MoreClick;component/Resources/Images/banner/{baseName}.png";
-            BannerArt.Source = new BitmapImage(new Uri(uri, UriKind.Relative));
+            banner.Source = new BitmapImage(new Uri(uri, UriKind.Relative));
         }
 
         /// <summary>

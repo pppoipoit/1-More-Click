@@ -1,4 +1,15 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.11 / b91] - 2026-09-27
+- **Auto_Pilot tab (ForegroundTab) redesign per mock** (`assets/mock/autopilot.jpg`) — **Screen 1 (empty):** หัวข้อ `Auto_Pilot Queue`, ปุ่ม Browse ชิดขวาในคอลัมน์ซ้าย (~73.5% ความกว้าง window), `START FOREGROUND RUN` กินความกว้างเต็มคอลัมน์ซ้าย (w=893), `FOREGROUND LOG` + การ์ดคำอธิบายคอลัมน์ขวา; **Screen 2 (builder):** ปุ่มหัว `create_plist/export_plist/import_plist`, แผง `SOURCE` (breadcrumb + tree 35% + file list 65%) + แผง `PLIST`, ปุ่มท้าย `ADD/REMOVE/SAVE/RABBIT_RUN/SNAIL_TURBO`, footer log + hint card
+- **Fix — tree แสดงชื่อไดรฟ์ซ้ำทุกโฟลเดอร์:** `ForegroundTab.xaml.cs` `FolderDisplayName()` ใช้ `new DriveInfo(path)` กับ **ทุก path** → โฟลเดอร์ลูกใต้ C: แสดง "OS (C:)" ทั้งหมด → แยก case (1) drive root = volume label + ไดรฟ์ (2) โฟลเดอร์ปกติ = ชื่อโฟลเดอร์ — verify จริงหลังแก้: `$Recycle.Bin / 001 / inetpub / Intel / PerfLogs / Program Files ...`
+- **Verify (UIA automation, 2 scripts):**
+  - `tests/_verify_a.ps1` — Screen 1 geometry: `CHECK_S1_browse_rightside=True insideLeftCol=True`, `CHECK_S1_start_wide=True w=893`, single-instance + no builder buttons; Browse → modal `Select App List` (child Window ของ main window) → พิมพ์ path → load → `afterLoad_createPlistBtns=1` → `SCRIPT_A_DONE`
+  - `tests/_verify_b.ps1` — Screen 2: header/panels/tree/list/breadcrumb/footer ครบ (create=1 export=1 import=1, ADD/REMOVE/SAVE/RABBIT/SNAIL=1 ทุกตัว), pixel boundary `PX_split_visible=True delta=7` + `PX_leftcard_distinctColors=52 rendered=True`, regression 4 tabs (startup/utilities/locations/background_cfg) OK ครบ + app teardown → `SCRIPT_B_ALL_DONE`
+  - Shots: `tests/ui_autopilot_empty/builder/loaded_*.png`, `tests/ui_regress_*.png` เทียบ `assets/mock/autopilot.jpg`
+- **UIA gotcha (test scripts):** WPF strip `_` จาก `Content` (access-key) → UIA Name = `createplist`/`RABBITRUN` (ไม่ใช่ `create_plist`); tab ให้ใช้ AutomationId (`TabStart/TabUtil/TabLoc/TabCfg/TabFg`) เพราะ label แต่ละ tab ไม่ตรงกับชื่อ key
+- **Files:** `src/1MoreClick.App/Views/ForegroundTab.xaml` (+523), `ForegroundTab.xaml.cs` (+498), `StartupTab.xaml/.cs` (T6 text banner + tone swatch opacity + margin — ก่อนหน้า, verified ใน regression shot), `tests/_verify_a.ps1` `_verify_b.ps1` `_build.ps1` `_smoke.ps1` `_parse_check.ps1` `_dump_btns.ps1` (new/helper), `version.json` 1.6.10/b90 → **1.6.11/b91**, exe ×2
+- **Build:** force-clean obj/bin (กฎ 03) → `dotnet build -c Release` **0 errors / 4 pre-existing CS0414**; PostBuildCopyPortable → `Portable/` + `OUTPUT_READY/Portable/`; smoke title = `1 More Click v1.6.11 (b91)`; backup `backups/v20260927_1619/src_snapshot.zip` + `backups/ForegroundTab.xaml.cs_20260927_1615.bak`; DeferredQueue (กฎ 07) ไม่ถูกแตะ
+
 ### [UNRELEASED] (3-in-1: msinfo32 render + scrollbar spec + gpedit label/ON-greyed fix) - 2026-09-22
 - **gpedit label (owner spec):** `RegistryCatalog.cs` `gpedit_home` Label `"Group Policy Editor"` → **"Enable Group Policy Editor (Windows Home Edition)"** — flows to Tab 4 row via `CfgItemVm.Label` binding (runtime verified: label hit=1)
 - **gpedit ON+greyed root cause (2 ชั้น) — FIXED:**

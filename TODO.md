@@ -1,4 +1,10 @@
 ﻿TODO — 1MoreClick
+- [x] **Auto_Pilot UI redesign verify (Screen 1 empty + Screen 2 builder) + tree label fix** — 2026-09-27 (BUILD OK 0 err / UIA verify PASS → v1.6.11 b91)
+  - [x] `tests/_verify_a.ps1`: Screen 1 geometry ผ่านหมด (browse ขวา/ในคอลัมน์, START w=893, single instance) + Browse dialog → path → load (`afterLoad_createPlistBtns=1`) → `SCRIPT_A_DONE`
+  - [x] `tests/_verify_b.ps1`: Screen 2 ครบ (header/panels/tree/breadcrumb/footer=1 ทุกปุ่ม) + pixel `PX_split_visible=True` / `PX_leftcard_distinctColors=52 rendered=True` + regression 4 tabs OK → `SCRIPT_B_ALL_DONE`
+  - [x] Fix `FolderDisplayName` (DriveInfo กับทุก path → ลูกโฟลเดอร์แสดงชื่อไดรฟ์ซ้ำ "OS (C:)") — verify: `$Recycle.Bin/001/inetpub/Intel/...`
+  - [x] Shots เทียบ `assets/mock/autopilot.jpg` ผ่าน; force-clean build 0 err; version.json **1.6.11/b91**; exe ×2 deployed; backup `v20260927_1619` + `ForegroundTab.xaml.cs_20260927_1615.bak`
+
 - [x] **3-in-1 FIX: msinfo32 rendering + scrollbar spec + gpedit label/ON-greyed correction** — 2026-09-22 (BUILD OK 0 err / runtime verified)
   - [x] (A) `i_am_groot` UNION 15/15 cards (msinfo32 = 15th card, fixed by 862f63c — re-verified); scrollbar = canonical puzzle-tab `CustomScrollViewer` + `CustomScrollBar` faded thumb (0.5/0.7/0.9), visible on overflow
   - [x] (B) `gpedit_home` label → "Enable Group Policy Editor (Windows Home Edition)" (owner spec) — `RegistryCatalog.cs` L426, verified in UI
