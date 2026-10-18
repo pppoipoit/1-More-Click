@@ -1,4 +1,21 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.12 / b93] - 2026-10-18
+- **Refactor — actctr_off: full 4-group toggle architecture (spec 08 compliance)**
+  - **Fix — corrected key name typo from b92:** `Windows.SystemToast.SecurityAndManagement` → `Windows.SystemToast.SecurityAndMaintenance`
+  - **GRP1 (Master):** `HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\Enabled` (DWORD: 1=ON/0=OFF) — takes effect immediately on Win11 24H2, no sign-out needed
+  - **GRP2 (11 sub-channels):** `...\SecurityAndMaintenance\{sub-channel}\Enabled` (DWORD) — Internet Security, Network Firewall, User Account Control, Virus Protection, Windows Backup, Automatic Maintenance, Drive Status, Windows Troubleshooting, File History, Storage Spaces, Work Folders
+  - **GRP3 (11 CheckSetting blobs):** `HKCU\...\Security and Maintenance\Checks\{GUID}.check.{N}\CheckSetting` (BINARY) — 11 SecurityMaintenance entries from `RegistryCatalog.cs` (`sec_internet`, `sec_firewall`, `sec_uac`, `sec_virus`, `maint_backup`, `maint_auto`, `maint_drive`, `maint_trouble`, `maint_filehistory`, `maint_storage`, `maint_workfolders`); `maint_windowsupdate` is GRAYED (`ActctrGrayedIds`)
+  - **GRP4 (Legacy):** `HKCU\...\Policies\Explorer\HideSCAHealth` (DWORD: 1=OFF/0=ON) — backward compat, unchanged
+  - **Constants:** `ActctrPolicyKey`+`ActctrValueName` (HideSCAHealth, GRP4), `ActctrNotifBaseKey`+`ActctrNotifValueName` (GRP1-2), `ActctrSubChannelKeys` (GRP2, 11 entries), `ActctrGrayedIds` (`maint_windowsupdate`), `SecurityMaintenanceChecksBase` (GRP3)
+  - **ApplyActctrToggle (write):** Writes ALL 4 groups with read-back verification via `ValueEquals()` helper. `turnOn=true` → master/sub-channels Enabled=1, blobs=Checked, HideSCAHealth=0. `turnOn=false` → master/sub-channels Enabled=0, blobs=Unchecked, HideSCAHealth=1. Success = `item.IsOn = turnOn`; failure = toggle reverted + BLOCKED log. Win7 guard preserved.
+  - **ComputeActctrIsOn (read):** 3-tier fallback: GRP1 master channel → GRP2 sub-channels (all 11) → GRP4 HideSCAHealth. Missing value = factory = ON.
+  - **ApplySecurityMaintenanceToggle (dispatch):** Handles individual `sec_*`/`maint_*` items routed from `ApplyToggle` generic path (L2825-2828). Writes GRP3-only (single binary blob) with read-back verification. Uses `IsSecurityMaintenanceItem` classifier.
+  - **DebugActctrLog:** Writes detailed write/verify trace per group to `debug_actctr.log` in exe folder
+  - **DeferredQueue (Rule 07):** Untouched — `ApplyActctrToggle` called ONLY from `ApplyAll_Click` (L1264), `SysDef_Click` (L3392), `OriDef_Click` (L3578). `ItemToggle_Click` remains queue-only (no immediate write). No parallel mechanism created.
+  - **uac_off regression:** All untouched — `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending`/`UacPolicyValues` verified via source audit + build success
+  - **Verify:** `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1/2/4 full PASS, GRP3 partial (5/11 GUIDs tested, all PASS), `FAIL=0`
+  - **Build:** force-clean obj/bin → `dotnet build -c Release` **0 errors / 4 pre-existing CS0414**; PostBuildCopyPortable → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (+213), `src/OneMoreClick.App/Models/RegistryCatalog.cs` (doc comment), `version.json` x3 (1.6.12/b92 → 1.6.12/b93)
 ### [v1.6.12 / b92] - 2026-10-18
 - **Fix — actctr_off (Security & Maintenance Notification) Win11 24H2 compatibility:** `HideSCAHealth` alone is ineffective on Windows 11 24H2 for suppressing Security & Maintenance toast notifications. Added secondary registry write to `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndManagement` → `Enabled` (DWORD: **1=on, 0=off**). The notification channel key takes effect **immediately** (no sign-out or explorer restart needed). The old sign-out log message ("sign-out or an explorer restart") was removed since it's no longer needed.
   - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (constants L170-174, `ComputeActctrIsOn()` L2263-2279, `ApplyActctrToggle()` L2962-3001), `src/OneMoreClick.App/Models/RegistryCatalog.cs` (documentation comment L54-59) — wait, `src/1MoreClick.App/Models/RegistryCatalog.cs` (documentation comment L54-59)

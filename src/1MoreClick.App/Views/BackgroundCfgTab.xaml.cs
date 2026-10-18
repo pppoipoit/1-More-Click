@@ -167,11 +167,40 @@ namespace OneMoreClick.Views
         // no take-ownership/ACL bypass needed (unlike the HKLM service keys).
         private const string ActctrPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
         private const string ActctrValueName = "HideSCAHealth";
-        // Win11 24H2+: HideSCAHealth alone is INEFFECTIVE for suppressing Security &
-        // Maintenance toast notifications. The actually-effective key is the notification
-        // channel's Enabled DWORD - it takes effect IMMEDIATELY (no sign-out/restart needed).
-        private const string ActctrNotificationKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndManagement";
-        private const string ActctrNotificationValueName = "Enabled";
+        // ── actctr_off: writes to 4 storage groups (all HKCU) ─────────────────
+        // MASTER notification channel for Security & Maintenance.
+        // NOTE: correct name is "SecurityAndMaintenance" (NOT "SecurityAndManagement"
+        // which was the wrong name used in earlier builds and produced no effect).
+        // 1 = enabled (notifications shown => ON), 0 = disabled (hidden => OFF).
+        private const string ActctrNotifBaseKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance";
+        private const string ActctrNotifValueName = "Enabled";
+
+        // Maps each active SecurityMaintenance entry Id → sub-channel key path
+        // (relative to ActctrNotifBaseKey). Grayed items are excluded.
+        // These are the 11 active checkboxes in the Control Panel → Security and
+        // Maintenance → "Change Security and Maintenance settings" dialog.
+        private static readonly Dictionary<string, string> ActctrSubChannelKeys = new()
+        {
+            { "sec_internet",      @"Security\Internet Security" },
+            { "sec_firewall",      @"Security\Network Firewall" },
+            { "sec_uac",           @"Security\User Account Control" },
+            { "sec_virus",         @"Security\Virus Protection" },
+            { "maint_backup",      @"Maintenance\Windows Backup" },
+            { "maint_auto",        @"Maintenance\Automatic Maintenance" },
+            { "maint_drive",       @"Maintenance\Drive Status" },
+            { "maint_trouble",     @"Maintenance\Windows Troubleshooting" },
+            { "maint_filehistory", @"Maintenance\File History" },
+            { "maint_storage",     @"Maintenance\Storage Spaces" },
+            { "maint_workfolders", @"Maintenance\Work Folders" },
+        };
+
+        // Grayed/policy-managed items in the dialog that must NEVER be touched.
+        private static readonly HashSet<string> ActctrGrayedIds = new()
+        {
+            "maint_windowsupdate", // Windows Update (grayed in dialog)
+            // Spyware/MA, Microsoft account, Windows activation, Device software,
+            // Startup apps, HomeGroup - not in SecurityMaintenance catalog.
+        };
 
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
@@ -2241,6 +2270,16 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             catch { return value.ToString() == expected.ToString(); }
         }
 
+        // READ: byte-array equality for CheckSetting blob verification.
+        private static bool ValueEquals(object actual, byte[] expected)
+        {
+            if (actual == null || expected == null) return false;
+            if (actual is byte[] actualBytes)
+                return actualBytes.Length == expected.Length
+                    && Enumerable.SequenceEqual(actualBytes, expected);
+            return false;
+        }
+
         private static int SnapshotInt(Dictionary<string, object> snapshot, string key, int fallback)
         {
             if (snapshot == null || !snapshot.TryGetValue(key, out var value) || value == null)
@@ -2260,22 +2299,44 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         {
             try
             {
-                // Win11 24H2: try the Windows.SystemToast.SecurityAndManagement notification
-                // channel Enabled key first. 1 = enabled (notifications shown => ON), 0 = disabled (OFF).
-                var notifRaw = RegistryHelper.ReadValue("HKCU", ActctrNotificationKey, ActctrNotificationValueName);
-                if (notifRaw != null)
+                // ── Tier 1: MASTER notification channel ─────────────────────
+                // Read Windows.SystemToast.SecurityAndMaintenance\Enabled.
+                // 1 = enabled (notifications shown => ON), 0 = disabled (OFF).
+                var masterRaw = RegistryHelper.ReadValue("HKCU", ActctrNotifBaseKey, ActctrNotifValueName);
+                if (masterRaw != null)
                 {
-                    bool isOn = ValueEquals(notifRaw, 1);
-                    Log($"[LOAD] actctr_off: {ActctrNotificationValueName}={notifRaw ?? "null"} -> IsOn={isOn}");
+                    bool isOn = ValueEquals(masterRaw, 1);
+                    Log($"[LOAD] actctr_off: master {ActctrNotifValueName}={masterRaw ?? "null"} -> IsOn={isOn}");
                     return isOn;
                 }
 
-                // Fallback: HideSCAHealth (backward compatibility with older Windows).
-                //   1 = notifications disabled (OFF), 0 = enabled (ON).
-                //   Missing value = Windows factory state = notifications enabled = ON.
-                var raw = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
-                bool fallbackOn = !ValueEquals(raw, 1);
-                Log($"[LOAD] actctr_off: {ActctrValueName}={raw ?? "null"} -> IsOn={fallbackOn} (fallback HideSCAHealth)");
+                // ── Tier 2: any sub-channel present ───────────────────────
+                // If the master key is absent, check the 11 sub-channel Enabled values.
+                // If any sub-channel == 1 => ON; if all == 0 => OFF.
+                bool anySubPresent = false;
+                bool anySubOn = false;
+                foreach (var kvp in ActctrSubChannelKeys)
+                {
+                    string subKey = ActctrNotifBaseKey + "\\" + kvp.Value;
+                    var subRaw = RegistryHelper.ReadValue("HKCU", subKey, ActctrNotifValueName);
+                    if (subRaw != null)
+                    {
+                        anySubPresent = true;
+                        if (ValueEquals(subRaw, 1)) anySubOn = true;
+                    }
+                }
+                if (anySubPresent)
+                {
+                    Log($"[LOAD] actctr_off: sub-channels present (anyOn={anySubOn}) -> IsOn={anySubOn}");
+                    return anySubOn;
+                }
+
+                // ── Tier 3: LEGACY HideSCAHealth fallback ────────────────
+                // 1 = notifications disabled (OFF), 0 = enabled (ON).
+                // Missing value = Windows factory state = notifications enabled = ON.
+                var legacyRaw = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
+                bool fallbackOn = !ValueEquals(legacyRaw, 1);
+                Log($"[LOAD] actctr_off: {ActctrValueName}={legacyRaw ?? "null"} -> IsOn={fallbackOn} (fallback HideSCAHealth)");
                 return fallbackOn;
             }
             catch (Exception ex)
@@ -2942,7 +3003,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         {
             try
             {
-                DebugActctrLog("--- ApplyActctrToggle START ---");
+                DebugActctrLog("--- ApplyActctrToggle START (rev3) ---");
                 DebugActctrLog($"Requested state: {(turnOn ? "ON/enabled" : "OFF/disabled")}");
 
                 // PHASE3-WIN7-GUARD: actctr_off (HideSCAHealth) has NO Win7 equivalent.
@@ -2959,48 +3020,110 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     }
                 }
 
-                // B1c (PM-verified key): HideSCAHealth - backward compat for older Windows.
-                // 1 = disable the Security & Maintenance notification, 0 = enable it.
-                int desiredHide = turnOn ? 0 : 1;
-                var (okHide, msgHide) = RegistryHelper.WriteValue(
-                    "HKCU", ActctrPolicyKey, ActctrValueName, desiredHide, "DWORD", broadcast: false);
+                // Values: 1 = enabled/ON, 0 = disabled/OFF
+                //   master + sub-channels: 1=ON, 0=OFF
+                //   HideSCAHealth:       1=OFF, 0=ON (inverted legacy semantics)
+                int desiredNotif = turnOn ? 1 : 0;  // master + sub-channels
+                int desiredHide  = turnOn ? 0 : 1;  // legacy HideSCAHealth
 
-                // H2 hardening: never trust the writer - read the value back and compare.
-                var verifyHide = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
-                bool verifiedHide = okHide && ValueEquals(verifyHide, desiredHide);
-                DebugActctrLog($"HideSCAHealth write: desired={desiredHide} ok={okHide} verify={verifyHide ?? "null"} verified={verifiedHide}");
+                bool allVerified = true;
+                var failures = new List<string>();
 
-                // Win11 24H2: Windows.SystemToast.SecurityAndManagement notification channel.
-                // 1 = enabled (notifications shown => ON), 0 = disabled (hidden => OFF).
-                // Takes effect IMMEDIATELY on Win11 24H2 - no sign-out or explorer restart needed.
-                int desiredNotif = turnOn ? 1 : 0;
-                var (okNotif, msgNotif) = RegistryHelper.WriteValue(
-                    "HKCU", ActctrNotificationKey, ActctrNotificationValueName, desiredNotif, "DWORD", broadcast: false);
+                // ── GROUP 1: MASTER notification channel ──────────────────
+                {
+                    var (ok, msg) = RegistryHelper.WriteValue(
+                        "HKCU", ActctrNotifBaseKey, ActctrNotifValueName, desiredNotif, "DWORD", broadcast: false);
+                    var verify = RegistryHelper.ReadValue("HKCU", ActctrNotifBaseKey, ActctrNotifValueName);
+                    bool verified = ok && ValueEquals(verify, desiredNotif);
+                    DebugActctrLog($"GROUP1 master: {ActctrNotifBaseKey}\\{ActctrNotifValueName} desired={desiredNotif} ok={ok} verify={verify ?? "null"} verified={verified}");
+                    if (verified)
+                        Log($">> OK: master notification channel {ActctrNotifValueName}={desiredNotif} (verified)");
+                    else
+                    {
+                        allVerified = false;
+                        failures.Add($"master {ActctrNotifValueName}: {msg}");
+                    }
+                }
 
-                // H2 hardening: read back and verify.
-                var verifyNotif = RegistryHelper.ReadValue("HKCU", ActctrNotificationKey, ActctrNotificationValueName);
-                bool verifiedNotif = okNotif && ValueEquals(verifyNotif, desiredNotif);
-                DebugActctrLog($"Notification Enabled write: desired={desiredNotif} ok={okNotif} verify={verifyNotif ?? "null"} verified={verifiedNotif}");
+                // ── GROUP 2: 11 sub-channel Enabled values ─────────────────
+                foreach (var kvp in ActctrSubChannelKeys)
+                {
+                    string subChannel = kvp.Value;
+                    string subKey = ActctrNotifBaseKey + "\\" + subChannel;
+                    var (ok, msg) = RegistryHelper.WriteValue(
+                        "HKCU", subKey, ActctrNotifValueName, desiredNotif, "DWORD", broadcast: false);
+                    var verify = RegistryHelper.ReadValue("HKCU", subKey, ActctrNotifValueName);
+                    bool verified = ok && ValueEquals(verify, desiredNotif);
+                    DebugActctrLog($"GROUP2 sub-channel {subChannel}: desired={desiredNotif} ok={ok} verify={verify ?? "null"} verified={verified}");
+                    if (verified)
+                        Log($">> OK: sub-channel '{subChannel}' {ActctrNotifValueName}={desiredNotif} (verified)");
+                    else
+                    {
+                        allVerified = false;
+                        failures.Add($"sub-channel '{subChannel}': {msg}");
+                    }
+                }
 
-                bool allVerified = verifiedHide && verifiedNotif;
+                // ── GROUP 3: 11 CheckSetting blob patterns ─────────────────
+                // Uses the GUID/check-index mapping from the frozen
+                // SecurityMaintenance dictionary in RegistryCatalog.cs.
+                // CheckedBlob = checked-pattern (ON); UncheckedBlob = unchecked-pattern (OFF).
+                // Grayed/policy-managed items (maint_windowsupdate etc.) are NEVER touched.
+                foreach (var kvp in RegistryCatalog.SecurityMaintenance)
+                {
+                    string entryId = kvp.Key;
+                    if (entryId == "actctr_off") continue;           // master toggle, not a sub-item
+                    if (ActctrGrayedIds.Contains(entryId)) continue; // grayed in dialog, skip
+                    if (!ActctrSubChannelKeys.ContainsKey(entryId)) continue; // only active sub-channels
 
+                    var entry = kvp.Value;
+                    byte[] blob = turnOn ? entry.CheckedBlob : entry.UncheckedBlob;
+                    var (ok, msg) = RegistryHelper.WriteValue(
+                        "HKCU", entry.Key, entry.ValueName, blob, "BINARY", broadcast: false);
+                    var verify = RegistryHelper.ReadValue("HKCU", entry.Key, entry.ValueName);
+                    bool verified = ok && ValueEquals(verify, blob);
+                    DebugActctrLog($"GROUP3 blob {entryId} ({entry.Label}): {(turnOn ? "checked" : "unchecked")} ok={ok} verified={verified} blobLen={blob?.Length ?? 0}");
+                    if (verified)
+                        Log($">> OK: CheckSetting blob '{entry.Label}' = {(turnOn ? "checked" : "unchecked")} pattern (verified, {blob.Length} bytes)");
+                    else
+                    {
+                        allVerified = false;
+                        failures.Add($"blob {entryId} ({entry.Label}): {msg}");
+                    }
+                }
+
+                // ── GROUP 4: LEGACY HideSCAHealth ──────────────────────────
+                {
+                    var (ok, msg) = RegistryHelper.WriteValue(
+                        "HKCU", ActctrPolicyKey, ActctrValueName, desiredHide, "DWORD", broadcast: false);
+                    var verify = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
+                    bool verified = ok && ValueEquals(verify, desiredHide);
+                    DebugActctrLog($"GROUP4 HideSCAHealth: desired={desiredHide} ok={ok} verify={verify ?? "null"} verified={verified}");
+                    if (verified)
+                        Log($">> OK: HideSCAHealth={desiredHide} (verified)");
+                    else
+                    {
+                        allVerified = false;
+                        failures.Add($"HideSCAHealth: {msg}");
+                    }
+                }
+
+                // ── RESULT ──────────────────────────────────────────────────
                 if (allVerified)
                 {
                     item.IsOn = turnOn;
-                    Log($">> OK: {ActctrPolicyKey}\\{ActctrValueName} = {desiredHide} (verified) + {ActctrNotificationValueName} = {desiredNotif} (verified).");
-                    DebugActctrLog($"Wrote + verified both keys: HideSCAHealth={desiredHide}, Enabled={desiredNotif}");
+                    Log($">> OK: {item.Label} = {(turnOn ? "ON" : "OFF")} (master + 11 sub-channels + 11 blobs + HideSCAHealth all verified)");
+                    DebugActctrLog($"Wrote + verified ALL 4 groups: master={desiredNotif}, 11subs={desiredNotif}, 11blobs={(turnOn ? "checked" : "unchecked")}, HideSCAHealth={desiredHide}");
                 }
                 else
                 {
                     item.IsOn = !turnOn;
-                    var reason = !verifiedHide
-                        ? $"HideSCAHealth: registry still shows '{verifyHide ?? "null"}' instead of '{desiredHide}'"
-                        : $"Enabled: registry still shows '{verifyNotif ?? "null"}' instead of '{desiredNotif}'";
+                    var reason = string.Join("; ", failures);
                     Log($"BLOCKED: {item.Label}: {ClassifyWriteFailure(item, reason)}");
-                    DebugActctrLog($"FAILED: HideSCAHealth ok={okHide} verify={verifyHide ?? "null"}; Enabled ok={okNotif} verify={verifyNotif ?? "null"}");
+                    DebugActctrLog($"FAILED: {failures.Count} group(s) failed verification");
                 }
 
-                DebugActctrLog("--- ApplyActctrToggle END ---");
+                DebugActctrLog("--- ApplyActctrToggle END (rev3) ---");
             }
             catch (Exception ex)
             {

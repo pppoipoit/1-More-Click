@@ -1,13 +1,18 @@
 ﻿TODO — 1MoreClick
-- [x] **Fix: actctr_off Win11 24H2 compatibility — dual registry key write** — 2026-10-18 (BUILD OK 0 err → v1.6.12 b92)
-   - [x] Step 1: Add `ActctrNotificationKey` + `ActctrNotificationValueName` constants (L170-174)
-   - [x] Step 2: `ComputeActctrIsOn()` — read `Windows.SystemToast.SecurityAndManagement\Enabled` first, fallback to `HideSCAHealth`
-   - [x] Step 3: `ApplyActctrToggle()` — write BOTH keys with read-back verification; removed sign-out message
-   - [x] Step 4: `RegistryCatalog.cs` — documentation comment for dual-key approach
-   - [x] Regression: uac_off `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending`/`UacPolicyValues` untouched
-   - [x] Registry simulation test: both keys write/read in both directions, ALL PASS, state restored
-   - [x] Exe string scan: new strings FOUND, old sign-out message REMOVED
-   - [ ] Owner: interactive UI verify — Tab 4 → System Settings → Security & Maintenance Notification → toggle OFF → APPLY ALL → regedit shows HideSCAHealth=1 + Enabled=0; toggle back ON → APPLY ALL → HideSCAHealth=0 + Enabled=1; uac_off still works
+- [x] **Refactor: actctr_off — 4-group toggle architecture (spec 08 compliance)** — 2026-10-18 (BUILD OK 0 err → v1.6.12 b93)
+   - [x] GRP1: Master channel `Windows.SystemToast.SecurityAndMaintenance\Enabled` (corrected key name from b92 typo `SecurityAndManagement`); constants `ActctrNotifBaseKey` `ActctrNotifValueName`
+   - [x] GRP2: 11 sub-channels `...\SecurityAndMaintenance\{sub}\Enabled` with `ActctrSubChannelKeys` dictionary (Internet Security, Network Firewall, UAC, Virus Protection, Windows Backup, Automatic Maintenance, Drive Status, Windows Troubleshooting, File History, Storage Spaces, Work Folders)
+   - [x] GRP3: 11 CheckSetting blobs `...\Security and Maintenance\Checks\{GUID}.check.{N}\CheckSetting` (BINARY) from RegistryCatalog `SecurityMaintenance` entries; `maint_windowsupdate` grayed via `ActctrGrayedIds`
+   - [x] GRP4: Legacy `HideSCAHealth` — `ActctrPolicyKey`+`ActctrValueName` (backward compat, unchanged)
+   - [x] `ComputeActctrIsOn()`: 3-tier read (GRP1 master → GRP2 subs all 11 → GRP4 HideSCAHealth); missing = factory = ON
+   - [x] `ApplyActctrToggle()`: writes ALL 4 groups with read-back verification (`ValueEquals` helper); turnOn→Enabled=1/sub=1/Checked/HideSCAHealth=0, turnOff→Enabled=0/sub=0/Unchecked/HideSCAHealth=1; Win7 guard preserved
+   - [x] `ApplySecurityMaintenanceToggle()`: individual `sec_*`/`maint_*` dispatch via `ApplyToggle` (L2825-2828) — GRP3-only single blob write with verification
+   - [x] `DebugActctrLog()`: writes per-group write/verify trace to `debug_actctr.log`
+   - [x] DeferredQueue (Rule 07): `ApplyActctrToggle` called ONLY from `ApplyAll_Click`(L1264)/`SysDef_Click`(L3392)/`OriDef_Click`(L3578); toggle click remains queue-only
+   - [x] Regression: uac_off `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending`/`UacPolicyValues` untouched (source audit + build success)
+   - [x] Registry simulation test: `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1/2/4 PASS, GRP3 partial (5/11 GUIDs tested, all PASS), FAIL=0
+   - [x] Exe string scan: `SecurityAndMaintenance` (corrected) FOUND, `Windows.SystemToast.SecurityAndMaintenance` FOUND, `HideSCAHealth` FOUND, `debug_actctr.log` path FOUND
+   - [ ] Owner: interactive UI verify — Tab 4 → System Settings → Security & Maintenance Notification → toggle OFF → APPLY ALL → regedit shows HideSCAHealth=1 + Enabled=0 + 11 subs Enabled=0 + 11 blobs Unchecked; toggle back ON → APPLY ALL → HideSCAHealth=0 + Enabled=1 + 11 subs Enabled=1 + 11 blobs Checked; uac_off still works
 
 - [x] **Auto_Pilot UI redesign verify (Screen 1 empty + Screen 2 builder) + tree label fix** — 2026-09-27 (BUILD OK 0 err / UIA verify PASS → v1.6.11 b91)
   - [x] `tests/_verify_a.ps1`: Screen 1 geometry ผ่านหมด (browse ขวา/ในคอลัมน์, START w=893, single instance) + Browse dialog → path → load (`afterLoad_createPlistBtns=1`) → `SCRIPT_A_DONE`
