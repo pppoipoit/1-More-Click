@@ -51,6 +51,12 @@ namespace OneMoreClick.Models
                 UncheckedBlob = RegistryHelper.HexStringToByteArray("01 00 00 00 D0 8C 9D DF 01 15 D1 11 8C 7A 00 C0 4F C2 97 EB 01 00 00 00 61 F3 EC 85 60 19 68 4C 93 43 1B 19 69 22 9A A7 00 00 00 00 02 00 00 00 00 00 10 66 00 00 00 01 00 00 20 00 00 00 7B 05 E4 9B 6B C1 29 FD B2 E5 B5 1C FE 05 CA ED 41 65 EE FE 99 99 00 EA F7 3F 9E A1 1B AC FE 18 00 00 00 00 0E 80 00 00 00 02 00 00 20 00 00 00 7C 62 CC 8F DA E3 9D 9A A0 FD E3 57 A2 87 6E 85 04 F3 91 D0 A1 6D E5 6E 42 F9 FC 5E BA 91 D4 1F 30 00 00 00 4B 81 5C B6 10 C5 98 13 29 CC 92 A5 9C C5 69 D6 7F 6C F3 1F 07 2E 6F 14 27 2F E2 06 92 92 15 C0 21 1E 57 6E F8 B7 40 D8 51 1C D7 6E 30 EF 10 05 40 00 00 00 1A E8 FB D2 04 4C FD 22 EA A0 7B BB CF ED E1 60 68 6D 23 24 C0 9D E9 14 8C 63 B7 9A DA 35 53 7F 03 20 D2 25 98 69 DF 6A FA 80 36 9F 15 8E 2F 9F 20 4F 94 FE DD 14 E7 CA A0 C0 F3 00 45 A2 D2 E3"),
                 SupportedOS=new[]{"win10","win11"}
             },
+            // B1c-Win11-24H2: actctr_off now writes TWO registry keys:
+            //   1. HKCU\...\Policies\Explorer\HideSCAHealth (DWORD: 1=off/0=on)  - backward compat
+            //   2. HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndManagement\Enabled (DWORD: 1=on/0=off) - Win11 24H2 effective
+            // The apply/compute code in BackgroundCfgTab.xaml.cs (ApplyActctrToggle / ComputeActctrIsOn)
+            // now reads/writes BOTH keys. The notification-channel key takes effect immediately on Win11 24H2
+            // (no sign-out or explorer restart needed). See ActctrNotificationKey / ActctrNotificationValueName.
             ["sec_internet"] = new SecurityMaintenanceEntry
             {
                 Id="sec_internet", Category="system", Label="Internet Security Settings",

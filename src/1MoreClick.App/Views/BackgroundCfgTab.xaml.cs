@@ -167,6 +167,11 @@ namespace OneMoreClick.Views
         // no take-ownership/ACL bypass needed (unlike the HKLM service keys).
         private const string ActctrPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
         private const string ActctrValueName = "HideSCAHealth";
+        // Win11 24H2+: HideSCAHealth alone is INEFFECTIVE for suppressing Security &
+        // Maintenance toast notifications. The actually-effective key is the notification
+        // channel's Enabled DWORD - it takes effect IMMEDIATELY (no sign-out/restart needed).
+        private const string ActctrNotificationKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndManagement";
+        private const string ActctrNotificationValueName = "Enabled";
 
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
@@ -2255,13 +2260,23 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         {
             try
             {
-                // B1c: HideSCAHealth is the proven switch (see ActctrPolicyKey).
+                // Win11 24H2: try the Windows.SystemToast.SecurityAndManagement notification
+                // channel Enabled key first. 1 = enabled (notifications shown => ON), 0 = disabled (OFF).
+                var notifRaw = RegistryHelper.ReadValue("HKCU", ActctrNotificationKey, ActctrNotificationValueName);
+                if (notifRaw != null)
+                {
+                    bool isOn = ValueEquals(notifRaw, 1);
+                    Log($"[LOAD] actctr_off: {ActctrNotificationValueName}={notifRaw ?? "null"} -> IsOn={isOn}");
+                    return isOn;
+                }
+
+                // Fallback: HideSCAHealth (backward compatibility with older Windows).
                 //   1 = notifications disabled (OFF), 0 = enabled (ON).
                 //   Missing value = Windows factory state = notifications enabled = ON.
                 var raw = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
-                bool isOn = !ValueEquals(raw, 1);
-                Log($"[LOAD] actctr_off: {ActctrValueName}={raw ?? "null"} -> IsOn={isOn}");
-                return isOn;
+                bool fallbackOn = !ValueEquals(raw, 1);
+                Log($"[LOAD] actctr_off: {ActctrValueName}={raw ?? "null"} -> IsOn={fallbackOn} (fallback HideSCAHealth)");
+                return fallbackOn;
             }
             catch (Exception ex)
             {
@@ -2944,32 +2959,45 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     }
                 }
 
-                // B1c (PM-verified key): HideSCAHealth - 1 = disable the Security &
-                // Maintenance notification, 0 = enable it. HKCU => plain WriteValue.
-                int desired = turnOn ? 0 : 1;
-                var (ok, msg) = RegistryHelper.WriteValue(
-                    "HKCU", ActctrPolicyKey, ActctrValueName, desired, "DWORD", broadcast: false);
+                // B1c (PM-verified key): HideSCAHealth - backward compat for older Windows.
+                // 1 = disable the Security & Maintenance notification, 0 = enable it.
+                int desiredHide = turnOn ? 0 : 1;
+                var (okHide, msgHide) = RegistryHelper.WriteValue(
+                    "HKCU", ActctrPolicyKey, ActctrValueName, desiredHide, "DWORD", broadcast: false);
 
                 // H2 hardening: never trust the writer - read the value back and compare.
-                var verify = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
-                bool verified = ok && ValueEquals(verify, desired);
+                var verifyHide = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
+                bool verifiedHide = okHide && ValueEquals(verifyHide, desiredHide);
+                DebugActctrLog($"HideSCAHealth write: desired={desiredHide} ok={okHide} verify={verifyHide ?? "null"} verified={verifiedHide}");
 
-                if (verified)
+                // Win11 24H2: Windows.SystemToast.SecurityAndManagement notification channel.
+                // 1 = enabled (notifications shown => ON), 0 = disabled (hidden => OFF).
+                // Takes effect IMMEDIATELY on Win11 24H2 - no sign-out or explorer restart needed.
+                int desiredNotif = turnOn ? 1 : 0;
+                var (okNotif, msgNotif) = RegistryHelper.WriteValue(
+                    "HKCU", ActctrNotificationKey, ActctrNotificationValueName, desiredNotif, "DWORD", broadcast: false);
+
+                // H2 hardening: read back and verify.
+                var verifyNotif = RegistryHelper.ReadValue("HKCU", ActctrNotificationKey, ActctrNotificationValueName);
+                bool verifiedNotif = okNotif && ValueEquals(verifyNotif, desiredNotif);
+                DebugActctrLog($"Notification Enabled write: desired={desiredNotif} ok={okNotif} verify={verifyNotif ?? "null"} verified={verifiedNotif}");
+
+                bool allVerified = verifiedHide && verifiedNotif;
+
+                if (allVerified)
                 {
                     item.IsOn = turnOn;
-                    Log($">> OK: {ActctrPolicyKey}\\{ActctrValueName} = {desired} (registry verified).");
-                    DebugActctrLog($"Wrote + verified {ActctrValueName}={desired}");
-                    if (!turnOn)
-                        Log(">> Note: the Security & Maintenance notification change takes effect after a sign-out or an explorer restart.");
+                    Log($">> OK: {ActctrPolicyKey}\\{ActctrValueName} = {desiredHide} (verified) + {ActctrNotificationValueName} = {desiredNotif} (verified).");
+                    DebugActctrLog($"Wrote + verified both keys: HideSCAHealth={desiredHide}, Enabled={desiredNotif}");
                 }
                 else
                 {
                     item.IsOn = !turnOn;
-                    var reason = ok
-                        ? $"registry still shows '{verify ?? "null"}' instead of '{desired}'"
-                        : msg;
+                    var reason = !verifiedHide
+                        ? $"HideSCAHealth: registry still shows '{verifyHide ?? "null"}' instead of '{desiredHide}'"
+                        : $"Enabled: registry still shows '{verifyNotif ?? "null"}' instead of '{desiredNotif}'";
                     Log($"BLOCKED: {item.Label}: {ClassifyWriteFailure(item, reason)}");
-                    DebugActctrLog($"FAILED: ok={ok}, verify={verify ?? "null"}, msg={msg}");
+                    DebugActctrLog($"FAILED: HideSCAHealth ok={okHide} verify={verifyHide ?? "null"}; Enabled ok={okNotif} verify={verifyNotif ?? "null"}");
                 }
 
                 DebugActctrLog("--- ApplyActctrToggle END ---");
