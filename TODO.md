@@ -10,8 +10,8 @@
    - [x] `DebugActctrLog()`: writes per-group write/verify trace to `debug_actctr.log`
    - [x] DeferredQueue (Rule 07): `ApplyActctrToggle` called ONLY from `ApplyAll_Click`(L1264)/`SysDef_Click`(L3392)/`OriDef_Click`(L3578); toggle click remains queue-only
    - [x] Regression: uac_off `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending`/`UacPolicyValues` untouched (source audit + build success)
-   - [x] Registry simulation test: `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1/2/4 PASS, GRP3 partial (5/11 GUIDs tested, all PASS), FAIL=0
-   - [x] Exe string scan: `SecurityAndMaintenance` (corrected) FOUND, `Windows.SystemToast.SecurityAndMaintenance` FOUND, `HideSCAHealth` FOUND, `debug_actctr.log` path FOUND
+   - [x] Registry simulation test: `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1 PASS, GRP2 11/11 PASS, GRP3 11/11 PASS (all 11 GUIDs from `SecurityMaintenance` dict tested), GRP4 PASS, FAIL=0
+   - [x] Exe string scan: `SecurityAndMaintenance` (corrected) FOUND, `Windows.SystemToast.SecurityAndMaintenance` FOUND, `HideSCAHealth` FOUND, `debug_actctr.log` path FOUND, `CheckSetting` (UTF-16LE at offset 0x32007) FOUND
    - [ ] Owner: interactive UI verify — Tab 4 → System Settings → Security & Maintenance Notification → toggle OFF → APPLY ALL → regedit shows HideSCAHealth=1 + Enabled=0 + 11 subs Enabled=0 + 11 blobs Unchecked; toggle back ON → APPLY ALL → HideSCAHealth=0 + Enabled=1 + 11 subs Enabled=1 + 11 blobs Checked; uac_off still works
 
 - [x] **Auto_Pilot UI redesign verify (Screen 1 empty + Screen 2 builder) + tree label fix** — 2026-09-27 (BUILD OK 0 err / UIA verify PASS → v1.6.11 b91)

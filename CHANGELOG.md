@@ -13,7 +13,7 @@
   - **DebugActctrLog:** Writes detailed write/verify trace per group to `debug_actctr.log` in exe folder
   - **DeferredQueue (Rule 07):** Untouched — `ApplyActctrToggle` called ONLY from `ApplyAll_Click` (L1264), `SysDef_Click` (L3392), `OriDef_Click` (L3578). `ItemToggle_Click` remains queue-only (no immediate write). No parallel mechanism created.
   - **uac_off regression:** All untouched — `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending`/`UacPolicyValues` verified via source audit + build success
-  - **Verify:** `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1/2/4 full PASS, GRP3 partial (5/11 GUIDs tested, all PASS), `FAIL=0`
+  - **Verify:** `scripts/_tmp/verify_actctr_runtime.ps1` — GRP1/2/4 full PASS, GRP3 11/11 PASS (all GUIDs from RegistryCatalog.cs SecurityMaintenance dictionary tested), `FAIL=0`
   - **Build:** force-clean obj/bin → `dotnet build -c Release` **0 errors / 4 pre-existing CS0414**; PostBuildCopyPortable → `Portable/` + `OUTPUT_READY/Portable/`
   - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (+213), `src/OneMoreClick.App/Models/RegistryCatalog.cs` (doc comment), `version.json` x3 (1.6.12/b92 → 1.6.12/b93)
 ### [v1.6.12 / b92] - 2026-10-18
