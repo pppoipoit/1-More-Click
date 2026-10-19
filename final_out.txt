@@ -1,0 +1,16 @@
+pid=16524
+title=1 More Click v1.6.10 (b90)
+TabCfg selected
+System Settings selected
+LOG> [13:44:41] [LOAD] gpedit_home: Windows Pro+ detected - gpedit.msc is native, IsOn=true (greyed out)
+GPEDIT_LABEL_HITS=1
+GPEDIT_TOGGLE rect=1536,799,50,26 EN=False STATE=On
+shot: final_gpedit.png
+TabUtil selected
+CARDS_FOUND=15/15
+SCROLLBARS=0
+clicked Microsoft System Info
+ExecuteBtn invoked
+MSINFO32_RUNNING pid=17640
+shot: final_groot.png
+DONEFINAL

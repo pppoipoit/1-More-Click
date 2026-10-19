@@ -1,0 +1,2 @@
+$text = [IO.File]::ReadAllText('e:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs', [Text.Encoding]::Unicode)
+$text.Substring(0, 5000) | Out-File -Encoding utf8 'e:\Project\1 More Click\1 More Click v0.5\bg_part1.txt'

@@ -1,4 +1,23 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.14 / b95] - 2026-10-20
+- **Fix — actctr_off REV6 (FINAL): EXACT owner-provided CheckSetting blobs (no delete, no dummy)**
+  - **พบ (จาก checks_OFF.reg / checks_ON.reg):** "ON" ไม่ใช่ absence — Windows เขียนค่า `#ACBlob` plaintext (36 B, UAC 163 B) คงคีย์ไว้; "OFF" เขียน DPAPI-encrypted blob (262 B, UAC 390 B) — ทั้งคู่มี value อยู่จริง
+  - **แก้ (owner-approved Option A):**
+    - `SecurityMaintenanceBlobs.cs` ใหม่: เก็บ exact bytes 11×2 จากไฟล์เจ้าของ (checked=ON, unchecked=OFF)
+    - `ComputeActctrIsOn()`: อ่าน 11 CheckSetting ตามกฎ IsCheckedState() (absent/ON blob = checked; DPAPI/dummy = unchecked)
+    - `ApplyActctrToggle()`: เขียน 11 CheckSetting blobs แบบ exact bytes — ON เขียน checked blob, OFF เขียน unchecked blob — **ไม่ลบค่า, ไม่เขียน dummy 16-byte** — read-back verify ทุกคีย์
+    - ลบ legacy writes (HideSCAHealth, notification-channel master/sub-channel Enabled) ออกจากเส้นทาง toggle นี้ทั้งหมด (พิสูจน์แล้วว่าไม่มีผลกับ checkbox)
+    - `ApplySecurityMaintenanceToggle()`: ใช้ blob เดียวกันกับ actctr_off เพื่อ consistency
+  - **Verify:** `scripts/_tmp/verify_rev6.ps1` — Phase 0 (cs==owner .reg) + Phase 1 (ON write 11/11 verified) + Phase 2 (OFF write 11/11 verified) + Phase 3 (restore ON 11/11 verified) → **RESULT: PASS (FAIL=0)**
+  - **Smoke:** `Portable/1MoreClick.exe` PROCESS_ALIVE 6s → killed, NO crash.log
+  - **Build:** force-clean obj/bin+Core (rule 03) → `dotnet build -c Release` **0 errors / 4 pre-existing CS0414**; PostBuildCopyPortable → `Portable/` + `OUTPUT_READY/Portable/`
+- **Files:**
+  - `src/1MoreClick.App/Models/SecurityMaintenanceBlobs.cs` (NEW)
+  - `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (ComputeActctrIsOn, ApplyActctrToggle, ApplySecurityMaintenanceToggle)
+  - `Portable/1MoreClick.exe`, `OUTPUT_READY/Portable/1MoreClick.exe`
+  - `version.json` ×3 (root, Portable, OUTPUT_READY/Portable) 1.6.13/b94 → 1.6.14/b95
+  - `CHANGELOG.md`, `TODO.md`
+
 ### [v1.6.13 / b94] - 2026-10-19
 - **Fix — actctr_off ON: ลบ CheckSetting ทั้ง 11 แทนเขียน dummy 16-byte blob (PATCH rev 5)**
   - **ปัญหา (REV5):** `ApplyActctrToggle()` GROUP3 เขียน `CheckedBlob` = dummy 16 bytes (`23 00 41 00 43 00 42 00 6C 00 6F 00 62 00 00 00` = `#ACBlob`) ทุก entry ตอน `turnOn=true` → Windows parse ไม่ได้ → checkbox Security & Maintenance ยังค้าง unchecked (หลักฐานจริง: BASELINE บนเครื่อง test = 16-byte dummy ทั้ง 11 keys)

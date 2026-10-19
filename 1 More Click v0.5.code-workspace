@@ -1,0 +1,18 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../Scan Me!"
+		},
+		{
+			"path": "D:/Inst_WinOS/Library/Chocolatey"
+		},
+		{
+			"name": "1MoreClick.App",
+			"path": "../../1-More-Click/src/1MoreClick.App"
+		}
+	],
+	"settings": {}
+}

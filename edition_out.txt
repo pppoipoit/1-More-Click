@@ -1,0 +1,5 @@
+ProductName=Windows 10 Pro for Workstations
+EditionID=ProfessionalWorkstation
+DisplayVersion=24H2
+CurrentBuild=26100
+gpedit_exists=True

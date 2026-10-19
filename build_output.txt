@@ -1,0 +1,23 @@
+Build started 18/10/2569 20:45:41.
+Logging verbosity is set to: Normal.
+     0>E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error : Could not resolve SDK "Microsoft.NET.Sdk". Exactly one of the probing messages below indicates why we could not resolve the SDK. Investigate and resolve that message to correctly specify the SDK.
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error :   The NuGetSdkResolver did not resolve this SDK because there was no version specified in the project or global.json.
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error :   MSB4276: The default SDK resolver failed to resolve SDK "Microsoft.NET.Sdk" because directory "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Sdks\Microsoft.NET.Sdk\Sdk" did not exist.
+     1>Project "E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj" on node 1 (Clean;Build target(s)).
+     1>E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error MSB4236: The SDK 'Microsoft.NET.Sdk' specified could not be found.
+     1>Done Building Project "E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj" (Clean;Build target(s)) -- FAILED.
+
+Build FAILED.
+
+         E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error : Could not resolve SDK "Microsoft.NET.Sdk". Exactly one of the probing messages below indicates why we could not resolve the SDK. Investigate and resolve that message to correctly specify the SDK.
+       E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error :   The NuGetSdkResolver did not resolve this SDK because there was no version specified in the project or global.json.
+       E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error :   MSB4276: The default SDK resolver failed to resolve SDK "Microsoft.NET.Sdk" because directory "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Sdks\Microsoft.NET.Sdk\Sdk" did not exist.
+
+
+       "E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj" (Clean;Build target) (1) ->
+         E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj : error MSB4236: The SDK 'Microsoft.NET.Sdk' specified could not be found.
+
+    0 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:00.28

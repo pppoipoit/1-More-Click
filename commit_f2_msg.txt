@@ -1,0 +1,5 @@
+fix: msinfo32 renders in Utilities tab + scrollbar matches puzzle tab faded spec
+
+Files: UtilitiesTab.xaml (explicit Auto), docs/architecture.md (Canonical Scrollbar Spec), CHANGELOG.md, TODO.md, Portable/1MoreClick.exe, OUTPUT_READY/Portable/1MoreClick.exe
+Reason: 15th card reachable; CustomScrollViewer+CustomScrollBar opacity 0.5/0.7/0.9 ComputedVertical-bound (scrollbars=0 means no overflow, correct)
+Test: build 0 err / 4 pre-existing CS0414, backup v20260922_1259, verify3 UNION 15/15 + msinfo32 pid 20000 + v_top/bottom/clicked/run.png

@@ -1,0 +1,32 @@
+﻿[BUILD] start 16:24:59
+[BUILD] removed src\1MoreClick.App\obj
+[BUILD] removed src\1MoreClick.App\bin
+[BUILD] removed src\OneMoreClick.Core\obj
+[BUILD] removed src\OneMoreClick.Core\bin
+  Determining projects to restore...
+  Restored E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj (in 731 ms).
+  Restored E:\Project\1 More Click\1 More Click v0.5\src\OneMoreClick.Core\OneMoreClick.Core.csproj (in 731 ms).
+C:\Program Files\dotnet\sdk\11.0.100-preview.5.26302.115\Sdks\Microsoft.NET.Sdk\targets\Microsoft.NET.RuntimeIdentifierInference.targets(383,5): message NETSDK1057: You are using a preview version of .NET. See: https://aka.ms/dotnet-support-policy [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj]
+  OneMoreClick.Core -> E:\Project\1 More Click\1 More Click v0.5\src\OneMoreClick.Core\bin\Release\net48\OneMoreClick.Core.dll
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(186,22): warning CS0414: The field 'BackgroundCfgTab._isCustom' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App_qdi2gnwm_wpftmp.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(288,22): warning CS0414: The field 'BackgroundCfgTab._hasAppliedHEADSHOT' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App_qdi2gnwm_wpftmp.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(186,22): warning CS0414: The field 'BackgroundCfgTab._isCustom' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(288,22): warning CS0414: The field 'BackgroundCfgTab._hasAppliedHEADSHOT' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj]
+  1MoreClick.App -> E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\bin\Release\net48\net48\1MoreClick.exe
+  PostBuildCopyPortable: BuiltExe=bin\Release\net48\net48\1MoreClick.exe
+  Copied version.json to Portable: E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\..\..\Portable
+  Copied version.json to OUTPUT_READY: E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\..\..\OUTPUT_READY\Portable
+  Copied to Portable: E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\..\..\Portable
+  Copied to OUTPUT_READY: E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\..\..\OUTPUT_READY\Portable
+
+Build succeeded.
+
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(186,22): warning CS0414: The field 'BackgroundCfgTab._isCustom' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App_qdi2gnwm_wpftmp.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(288,22): warning CS0414: The field 'BackgroundCfgTab._hasAppliedHEADSHOT' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App_qdi2gnwm_wpftmp.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(186,22): warning CS0414: The field 'BackgroundCfgTab._isCustom' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj]
+E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs(288,22): warning CS0414: The field 'BackgroundCfgTab._hasAppliedHEADSHOT' is assigned but its value is never used [E:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj]
+    4 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:11.68
+[BUILD] exit=0 end 16:25:13

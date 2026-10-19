@@ -1,10 +1,14 @@
 ﻿TODO — 1MoreClick
-- [x] **Fix: actctr_off ON ลบ CheckSetting แทนเขียน dummy 16-byte blob (PATCH rev 5)** — 2026-10-19 (force-clean build 0 err + verify PASS → v1.6.13 b94)
-   - [x] `ApplyActctrToggle()` GROUP3 แยก branch: **ON** = `RegistryHelper.DeleteValue("HKCU", subkey, "CheckSetting")` ×11 owner-approved subkeys + read-back verify (null=absent, log `>> OK: ... deleted (verified absent)`); **OFF** ไม่แตะ (ยังเขียน UncheckedBlob 262B)
-   - [x] Verify `scripts/_tmp/verify_rev5.ps1`: parse catalog 13 entries → OFF-write 11/11 distinct; ON 11/11 absent; OFF 11/11 present 262B byte-identical; **FAIL=0**; BASELINE เป็น dummy 16B ×11 (หลักฐานบั๊กจริง) → clear คืน absence=checked
-   - [x] Smoke `Portable/1MoreClick.exe` PROCESS_ALIVE 5s → killed, ไม่มี crash.log
-   - [x] DeferredQueue/uac_off regression: source audit ไม่แตะ (ApplyActctrToggle ยัง 3 จุดเดิม)
-   - [ ] Owner: interactive UI verify — Tab 4 → System Settings → S&M Notification → toggle OFF → APPLY ALL → 11 blobs 262B present; toggle ON → APPLY ALL → 11 values absent + checkbox กลับมา checked; uac_off ยังทำงาน
+- [x] **Fix: actctr_off REV6 (FINAL) — EXACT owner-provided CheckSetting blobs (no delete, no dummy)** — 2026-10-20 (force-clean build 0 err + verify PASS → v1.6.14 b95)
+   - [x] `SecurityMaintenanceBlobs.cs` ใหม่: exact bytes 11×2 จาก checks_OFF.reg (DPAPI 262B/390B) + checks_ON.reg (#ACBlob 36B/163B)
+   - [x] `ComputeActctrIsOn()`: ใช้ IsCheckedState() — absent/ON blob = checked; DPAPI/dummy = unchecked
+   - [x] `ApplyActctrToggle()`: ON เขียน checked blob, OFF เขียน unchecked blob — read-back verify 11/11 — **ไม่ลบค่า, ไม่เขียน dummy 16B**
+   - [x] ลบ legacy writes (HideSCAHealth, notification-channel Enabled) ออกจาก toggle นี้ทั้งหมด
+   - [x] `ApplySecurityMaintenanceToggle()`: ใช้ blob เดียวกันกับ actctr_off (consistency)
+   - [x] Verify `scripts/_tmp/verify_rev6.ps1`: Phase 0 (cs==owner) + ON/OFF/ON restore → 11/11 verified → **FAIL=0**
+   - [x] Smoke `Portable/1MoreClick.exe` PROCESS_ALIVE 6s → killed, NO crash.log
+   - [x] DeferredQueue/uac_off regression: source audit clean (ApplyActctrToggle ยัง 3 จุดเดิม)
+   - [ ] Owner: interactive UI verify — Tab 4 → System Settings → S&M Notification → toggle OFF → 11 blobs 262B; toggle ON → 11 blobs 36B (#ACBlob); uac_off ยังทำงาน
 
 - [x] **Refactor: actctr_off — 4-group toggle architecture (spec 08 compliance)** — 2026-10-18 (BUILD OK 0 err → v1.6.12 b93)
    - [x] GRP1: Master channel `Windows.SystemToast.SecurityAndMaintenance\Enabled` (corrected key name from b92 typo `SecurityAndManagement`); constants `ActctrNotifBaseKey` `ActctrNotifValueName`
