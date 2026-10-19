@@ -1,4 +1,17 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.13 / b94] - 2026-10-19
+- **Fix — actctr_off ON: ลบ CheckSetting ทั้ง 11 แทนเขียน dummy 16-byte blob (PATCH rev 5)**
+  - **ปัญหา (REV5):** `ApplyActctrToggle()` GROUP3 เขียน `CheckedBlob` = dummy 16 bytes (`23 00 41 00 43 00 42 00 6C 00 6F 00 62 00 00 00` = `#ACBlob`) ทุก entry ตอน `turnOn=true` → Windows parse ไม่ได้ → checkbox Security & Maintenance ยังค้าง unchecked (หลักฐานจริง: BASELINE บนเครื่อง test = 16-byte dummy ทั้ง 11 keys)
+  - **แก้ (owner-approved spec):** ON branch = `RegistryHelper.DeleteValue("HKCU", subkeyPath, "CheckSetting")` ทั้ง 11 subkeys (ลบเฉพาะ VALUE เก็บ key ไว้) + read-back verify (`ReadValue` = null → absent) log `>> OK: CheckSetting '...' deleted (verified absent)`; verify fail → `allVerified=false` + `failures.Add(...)` → toggle ถูกคืนตำแหน่งเดิม (ไม่โกหก UI)
+  - **11 targets (owner list = 11 distinct keys ของ `SecurityMaintenance` dictionary):** `{A5268B8E}.check.100`, `{E8433B72}.check.101` (sec_firewall ใช้ key ซ้ำกับ actctr_off), `{E8433B72}.check.100` (sec_virus), `{E8433B72}.check.104`, `{01979c6a}.check.100`, `{C8E6F269}.check.0` (sec_uac ซ้ำกับ maint_windowsupdate), `{B447B4DB}.check.100`, `{3FF37A1C}.check.100`, `{DE7B24EA}.check.800`, `{AA4C798D}.check.100`, `{34A3697E}.check.9001`
+  - **OFF branch: ไม่แตะ (CORRECT อยู่แล้ว)** — ยังเขียน `UncheckedBlob` 262 bytes ผ่าน filter เดิม (skip `actctr_off` + grayed `maint_windowsupdate`)
+  - **DeferredQueue (กฎ 07): ไม่แตะ** — `ApplyActctrToggle` ยังเรียกจาก 3 จุดเดิม (`ApplyAll_Click`/`SysDef_Click`/`OriDef_Click`); `ItemToggle_Click` ยัง queue-only
+  - **uac_off regression:** ไม่แตะ `ApplyUacToggle`/`ComputeUacIsOn`/`_hasUacPending` (source audit)
+  - **Verify:** `scripts/_tmp/verify_rev5.ps1` — parse catalog จริง (13 entries → OFF-write 11/11 distinct) → BASELINE dummy 16B ×11 (หลักฐานบั๊ก) → **ON: 11/11 deleted + verified absent** → **OFF: 11/11 present, 262 bytes, byte-identical กับ catalog** → **RESULT: PASS (FAIL=0)**; dummy baseline ถูก clear คืนสถานะ absence=checked
+  - **Smoke:** `Portable/1MoreClick.exe` PROCESS_ALIVE 5s (PID 19956) → KILLED, ไม่มี crash.log
+  - **Build:** force-clean obj/bin+Core (กฎ 03) → `dotnet build -c Release` **0 errors / 4 pre-existing CS0414**; PostBuildCopyPortable → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (GROUP3 แยก ON=delete / OFF=write), `Portable/1MoreClick.exe`, `OUTPUT_READY/Portable/1MoreClick.exe`, `version.json` ×3 (1.6.12/b93 → 1.6.13/b94), `CHANGELOG.md`, `TODO.md`
+  - [ ] Owner: interactive UI verify — toggle ON → APPLY ALL → regedit 11 values absent + S&M checkbox checked; toggle OFF → APPLY ALL → 11 blobs 262B present; uac_off ยังทำงาน
 ### [v1.6.12 / b93] - 2026-10-18
 - **Refactor — actctr_off: full 4-group toggle architecture (spec 08 compliance)**
   - **Fix — corrected key name typo from b92:** `Windows.SystemToast.SecurityAndManagement` → `Windows.SystemToast.SecurityAndMaintenance`

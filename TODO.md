@@ -1,4 +1,11 @@
 ﻿TODO — 1MoreClick
+- [x] **Fix: actctr_off ON ลบ CheckSetting แทนเขียน dummy 16-byte blob (PATCH rev 5)** — 2026-10-19 (force-clean build 0 err + verify PASS → v1.6.13 b94)
+   - [x] `ApplyActctrToggle()` GROUP3 แยก branch: **ON** = `RegistryHelper.DeleteValue("HKCU", subkey, "CheckSetting")` ×11 owner-approved subkeys + read-back verify (null=absent, log `>> OK: ... deleted (verified absent)`); **OFF** ไม่แตะ (ยังเขียน UncheckedBlob 262B)
+   - [x] Verify `scripts/_tmp/verify_rev5.ps1`: parse catalog 13 entries → OFF-write 11/11 distinct; ON 11/11 absent; OFF 11/11 present 262B byte-identical; **FAIL=0**; BASELINE เป็น dummy 16B ×11 (หลักฐานบั๊กจริง) → clear คืน absence=checked
+   - [x] Smoke `Portable/1MoreClick.exe` PROCESS_ALIVE 5s → killed, ไม่มี crash.log
+   - [x] DeferredQueue/uac_off regression: source audit ไม่แตะ (ApplyActctrToggle ยัง 3 จุดเดิม)
+   - [ ] Owner: interactive UI verify — Tab 4 → System Settings → S&M Notification → toggle OFF → APPLY ALL → 11 blobs 262B present; toggle ON → APPLY ALL → 11 values absent + checkbox กลับมา checked; uac_off ยังทำงาน
+
 - [x] **Refactor: actctr_off — 4-group toggle architecture (spec 08 compliance)** — 2026-10-18 (BUILD OK 0 err → v1.6.12 b93)
    - [x] GRP1: Master channel `Windows.SystemToast.SecurityAndMaintenance\Enabled` (corrected key name from b92 typo `SecurityAndManagement`); constants `ActctrNotifBaseKey` `ActctrNotifValueName`
    - [x] GRP2: 11 sub-channels `...\SecurityAndMaintenance\{sub}\Enabled` with `ActctrSubChannelKeys` dictionary (Internet Security, Network Firewall, UAC, Virus Protection, Windows Backup, Automatic Maintenance, Drive Status, Windows Troubleshooting, File History, Storage Spaces, Work Folders)

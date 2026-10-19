@@ -3064,31 +3064,64 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     }
                 }
 
-                // ── GROUP 3: 11 CheckSetting blob patterns ─────────────────
-                // Uses the GUID/check-index mapping from the frozen
-                // SecurityMaintenance dictionary in RegistryCatalog.cs.
-                // CheckedBlob = checked-pattern (ON); UncheckedBlob = unchecked-pattern (OFF).
-                // Grayed/policy-managed items (maint_windowsupdate etc.) are NEVER touched.
-                foreach (var kvp in RegistryCatalog.SecurityMaintenance)
+                // ── GROUP 3: 11 CheckSetting values ─────────────────
+                // ON = DELETE all 11 CheckSetting values (absence = checked by default).
+                // OFF = write UncheckedBlob (existing correct behavior).
+                // Do NOT write any dummy/fabricated 16-byte blobs.
+                if (turnOn)
                 {
-                    string entryId = kvp.Key;
-                    if (entryId == "actctr_off") continue;           // master toggle, not a sub-item
-                    if (ActctrGrayedIds.Contains(entryId)) continue; // grayed in dialog, skip
-                    if (!ActctrSubChannelKeys.ContainsKey(entryId)) continue; // only active sub-channels
-
-                    var entry = kvp.Value;
-                    byte[] blob = turnOn ? entry.CheckedBlob : entry.UncheckedBlob;
-                    var (ok, msg) = RegistryHelper.WriteValue(
-                        "HKCU", entry.Key, entry.ValueName, blob, "BINARY", broadcast: false);
-                    var verify = RegistryHelper.ReadValue("HKCU", entry.Key, entry.ValueName);
-                    bool verified = ok && ValueEquals(verify, blob);
-                    DebugActctrLog($"GROUP3 blob {entryId} ({entry.Label}): {(turnOn ? "checked" : "unchecked")} ok={ok} verified={verified} blobLen={blob?.Length ?? 0}");
-                    if (verified)
-                        Log($">> OK: CheckSetting blob '{entry.Label}' = {(turnOn ? "checked" : "unchecked")} pattern (verified, {blob.Length} bytes)");
-                    else
+                    var checkSettingSubkeys = new[]
                     {
-                        allVerified = false;
-                        failures.Add($"blob {entryId} ({entry.Label}): {msg}");
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{A5268B8E-7DB5-465b-BAB7-BDCDA39A394A}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{E8433B72-5842-4d43-8645-BC2C35960837}.check.101",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{E8433B72-5842-4d43-8645-BC2C35960837}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{E8433B72-5842-4d43-8645-BC2C35960837}.check.104",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{01979c6a-42fa-414c-b8aa-eee2c8202018}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{C8E6F269-B90A-4053-A3BE-499AFCEC98C4}.check.0",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{B447B4DB-7780-11E0-ADA3-18A90531A85A}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{3FF37A1C-A68D-4D6E-8C9B-F79E8B16C482}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{DE7B24EA-73C8-4A09-985D-5BDADCFA9017}.check.800",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{AA4C798D-D91B-4B07-A013-787F5803D6FC}.check.100",
+                        @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{34A3697E-0F10-4E48-AF3C-F869B5BABEBB}.check.9001",
+                    };
+                    foreach (var subkey in checkSettingSubkeys)
+                    {
+                        var (ok, msg) = RegistryHelper.DeleteValue("HKCU", subkey, "CheckSetting");
+                        var verify = RegistryHelper.ReadValue("HKCU", subkey, "CheckSetting");
+                        bool verified = verify == null;
+                        DebugActctrLog($"GROUP3 delete CheckSetting '{subkey}': ok={ok} verified={verified}");
+                        if (verified)
+                            Log($">> OK: CheckSetting '{subkey}' deleted (verified absent)");
+                        else
+                        {
+                            allVerified = false;
+                            failures.Add($"CheckSetting '{subkey}': {msg}");
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (var kvp in RegistryCatalog.SecurityMaintenance)
+                    {
+                        string entryId = kvp.Key;
+                        if (entryId == "actctr_off") continue;
+                        if (ActctrGrayedIds.Contains(entryId)) continue;
+                        if (!ActctrSubChannelKeys.ContainsKey(entryId)) continue;
+
+                        var entry = kvp.Value;
+                        byte[] blob = entry.UncheckedBlob;
+                        var (ok, msg) = RegistryHelper.WriteValue(
+                            "HKCU", entry.Key, entry.ValueName, blob, "BINARY", broadcast: false);
+                        var verify = RegistryHelper.ReadValue("HKCU", entry.Key, entry.ValueName);
+                        bool verified = ok && ValueEquals(verify, blob);
+                        DebugActctrLog($"GROUP3 blob {entryId} ({entry.Label}): unchecked ok={ok} verified={verified} blobLen={blob.Length}");
+                        if (verified)
+                            Log($">> OK: CheckSetting blob '{entry.Label}' = unchecked pattern (verified, {blob.Length} bytes)");
+                        else
+                        {
+                            allVerified = false;
+                            failures.Add($"blob {entryId} ({entry.Label}): {msg}");
+                        }
                     }
                 }
 
