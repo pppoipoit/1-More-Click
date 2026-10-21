@@ -30,8 +30,6 @@ namespace OneMoreClick.Views
         private bool _uacPendingState = false;
         private bool _hasActctrPending = false;
         private bool _actctrPendingState = false;
-        private bool _hasGpeditPending = false;
-        private bool _gpeditPendingState = false;
 
         private static readonly Dictionary<string, string> CatLabels = new()
         {
@@ -161,15 +159,7 @@ namespace OneMoreClick.Views
         }
 
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
-        private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
-        // ── actctr_off REV6 (owner-verified) ──────────────────────────────────
-        // The toggle now writes ONLY the 11 CheckSetting REG_BINARY blobs using the
-        // EXACT owner-provided bytes stored in SecurityMaintenanceBlobs.cs:
-        //   ON  = checks_ON.reg  blobs (#ACBlob plaintext value, checkbox checked)
-        //   OFF = checks_OFF.reg blobs (DPAPI-encrypted value, checkbox unchecked)
-        // Legacy storage (HideSCAHealth, Windows.SystemToast.SecurityAndMaintenance
-        // master/sub-channel Enabled values) is NO LONGER written or read from this
-        // toggle's path — proven irrelevant to the dialog checkbox state.
+        
 
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
@@ -431,19 +421,14 @@ namespace OneMoreClick.Views
                 var blockedText = new TextBlock { Text = "◉ BLOCKED", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = (Brush)Application.Current.FindResource("ShockingPinkBrush"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
                 blockedText.SetBinding(UIElement.VisibilityProperty, new Binding("IsBlockedVisible") { Source = item, Converter = new BooleanToVisibilityConverter() });
                 labelPanel.Children.Add(blockedText);
-                // PHASE2-P4-SUPERCOMBO-TOGGLE: these WU rows render outside the XAML
-                // DataTemplate, so the real-OS gate is applied here - unsupported rows
-                // are disabled with the same tsundere tooltip as the ItemsControl rows.
-                bool osSupported = OSCapabilityService.Current.Supports(item.SupportedOS);
                 var toggle = new ToggleButton
                 {
                     Style = (Style)Application.Current.FindResource("ToggleSwitch"),
                     IsChecked = item.IsOn,
                     Tag = item.Id,
-                    IsEnabled = !extremeLocked && osSupported
+                    IsEnabled = !extremeLocked
                 };
                 if (extremeLocked) toggle.Opacity = 0.3;
-                if (!osSupported) toggle.ToolTip = OSCapabilityService.UnsupportedFeatureTooltip;
                 toggle.Click += ItemToggle_Click;
                 Grid.SetColumn(labelPanel, 0);
                 grid.Children.Add(labelPanel);
@@ -846,22 +831,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 }
 
 
-                // gpedit_home is command-type (DISM) but has a REAL load path
-                // (Pro+ = native ON+greyed / Home = DISM-package detection).
-                // It MUST be branched BEFORE the IsCmdType gate below — placing it
-                // inside `if (!item.IsCmdType)` makes it dead code (fall-through to
-                // the generic "command type, assumed off" else branch).
-
-                if (IsGpeditHomeItem(item))
-
-                {
-
-                    LoadGpeditHomeState(item, snapshotSeed);
-
-                    continue;
-
-                }
-
 
                 if (!item.IsCmdType)
                 {
@@ -1054,19 +1023,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     continue;
                 }
 
-                if (IsGpeditHomeItem(item))
-                {
-                    // gpedit_home: REAL edition gate (not an OS-tag gate).
-                    // Pro/Enterprise/Education/Server = gpedit.msc is NATIVE → the row
-                    // must render ON + greyed (IsCompatible=false drives the XAML
-                    // opacity + disabled bindings). Windows Home stays enabled so the
-                    // DISM install/remove path is reachable. The generic line below
-                    // would re-set IsCompatible=true (SupportedOS contains the tag)
-                    // and un-grey the row, so this branch must come first.
-                    item.IsCompatible = !OSCapabilityService.Current.IsWindowsProOrHigher;
-                    continue;
-                }
-
                 item.IsCompatible = item.SupportedOS?.Contains(_os) ?? true;
             }
 
@@ -1161,11 +1117,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 _actctrPendingState = turningOn;
                 _hasActctrPending = true;
             }
-            else if (IsGpeditHomeItem(item))
-            {
-                _gpeditPendingState = turningOn;
-                _hasGpeditPending = true;
-            }
 
             // WU items in SUPERCOMBO: reverse-map to update HEADSHOT button states
             if (WuItemIds.Contains(item.Id))
@@ -1232,26 +1183,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     Log(">> Applying pending Security & Maintenance Notification change...");
                     ApplyActctrToggle(actctrItem, _actctrPendingState);
                     _hasActctrPending = false;
-                }
-            }
-
-            if (_hasGpeditPending)
-            {
-                // Windows Pro+: gpedit.msc is native, nothing to apply (toggle is greyed out)
-                if (OSCapabilityService.Current.IsWindowsProOrHigher)
-                {
-                    Log(">> Applying pending gpedit_home change... Windows Pro+ - native, skipped");
-                    _hasGpeditPending = false;
-                }
-                else
-                {
-                    var gpeditItem = _allItems.FirstOrDefault(i => IsGpeditHomeItem(i));
-                    if (gpeditItem != null)
-                    {
-                        Log(">> Applying pending gpedit_home change...");
-                        ApplyGpeditHomeToggle();
-                        _hasGpeditPending = false;
-                    }
                 }
             }
 
@@ -1404,15 +1335,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
 
             foreach (var item in wuPending)
             {
-                // PHASE2-P5-WU-APPLY-GUARD: the real-OS gate wins over any queued state -
-                // a WU write for an unsupported OS is dropped, never attempted.
-                if (!OSCapabilityService.Current.Supports(item.SupportedOS))
-                {
-                    item.IsPending = false;
-                    item.PendingState = false;
-                    Log("[APPLY] WU " + item.Id + " -> SKIPPED (real OS not supported per OSCapabilityService)");
-                    continue;
-                }
                 bool desiredOn = _macroDesired.TryGetValue(item.Id, out var d) ? d : item.PendingState;
                 Log($"[APPLY] WU {item.Id} -> {(desiredOn ? "ON" : "OFF")}");
 
@@ -1421,30 +1343,8 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 // Refresh actual state; clear the PENDING chip only when the write truly
                 // landed (desired == actual). A blocked/wrong write leaves the PENDING chip
                 // so the user can retry after unlocking (turn the extreme off).
-                // PHASE3-WIN7: wu_os on Win7 lives under Auto Update\AUOptions, so the
-                // verify read must target the remapped key - not the Win10/11 policy key.
-                string wuEffKey = item.Key;
-                string wuEffVal = item.ValueName;
-                if (OSCapabilityService.Current.IsWin7 && item.Id == "wu_os"
-                    && Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out string wuW7Key, out string wuW7Val))
-                {
-                    wuEffKey = wuW7Key;
-                    wuEffVal = wuW7Val;
-                }
-                var actual = RegistryHelper.ReadValue(item.Hive, wuEffKey, wuEffVal);
-                bool actualOn;
-                if (OSCapabilityService.Current.IsWin7 && item.Id == "wu_os")
-                {
-                    // Win7 AUOptions semantics: 4 = auto (ON), 1 = disabled (OFF).
-                    // [OWNER-VERIFY] needs a real Win7 box to confirm the round-trip.
-                    actualOn = desiredOn
-                        ? (actual is int auOn7 && auOn7 == 4)
-                        : (actual is int auOff7 && auOff7 == 1);
-                }
-                else
-                {
-                    actualOn = ComputeIsOn(item, actual);
-                }
+                var actual = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
+                bool actualOn = ComputeIsOn(item, actual);
                 Log($"[VERIFY] {item.Id}: desired={desiredOn}, registry={actual ?? "null"}, actual={actualOn}");
                 if (ok && actualOn == desiredOn)
                 {
@@ -2239,16 +2139,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             catch { return value.ToString() == expected.ToString(); }
         }
 
-        // READ: byte-array equality for CheckSetting blob verification.
-        private static bool ValueEquals(object actual, byte[] expected)
-        {
-            if (actual == null || expected == null) return false;
-            if (actual is byte[] actualBytes)
-                return actualBytes.Length == expected.Length
-                    && Enumerable.SequenceEqual(actualBytes, expected);
-            return false;
-        }
-
         private static int SnapshotInt(Dictionary<string, object> snapshot, string key, int fallback)
         {
             if (snapshot == null || !snapshot.TryGetValue(key, out var value) || value == null)
@@ -2264,28 +2154,12 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             return ValueEquals(consentPrompt, 5) && ValueEquals(secureDesktop, 1);
         }
 
-        private bool ComputeActctrIsOn()
+                private bool ComputeActctrIsOn()
         {
             try
             {
-                // REV6 (owner-verified): the Control Panel dialog checkbox state is
-                // determined ONLY by the 11 CheckSetting REG_BINARY values. Rules from
-                // SecurityMaintenanceBlobs.IsCheckedState():
-                //   absent (factory)        => CHECKED
-                //   exact ON blob (#ACBlob) => CHECKED
-                //   DPAPI blob / dummy      => UNCHECKED
-                var offKeys = new List<string>();
-                foreach (var subkey in SecurityMaintenanceBlobs.SubKeys)
-                {
-                    var raw = RegistryHelper.ReadValue(
-                        "HKCU", SecurityMaintenanceBlobs.FullKey(subkey), SecurityMaintenanceBlobs.ValueName);
-                    if (!SecurityMaintenanceBlobs.IsCheckedState(subkey, raw))
-                        offKeys.Add(subkey);
-                }
-                bool isOn = offKeys.Count == 0;
-                Log($"[LOAD] actctr_off: CheckSetting x{SecurityMaintenanceBlobs.SubKeys.Count} -> IsOn={isOn}"
-                    + (isOn ? "" : $" (unchecked: {string.Join(", ", offKeys)})"));
-                return isOn;
+                // Use ActionCenterManager to read state from HKLM\Action Center\Checks
+                return OneMoreClick.Models.ActionCenterManager.ComputeActctrIsOn();
             }
             catch (Exception ex)
             {
@@ -2299,29 +2173,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             item.IsOn = ComputeActctrIsOn();
             snapshotSeed[item.Id] = item.IsOn ? 1 : 0;
             Log($"[LOAD] {item.Id}: IsOn={item.IsOn}");
-        }
-
-        private void LoadGpeditHomeState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
-        {
-            // Detect if gpedit.msc is already installed
-            bool isInstalled = IsGpeditInstalled();
-
-            // Windows Pro/Enterprise/Education: gpedit.msc is native, force ON and grey out toggle
-            if (OSCapabilityService.Current.IsWindowsProOrHigher)
-            {
-                item.IsOn = true;
-                item.IsCompatible = false; // Grey out the row via XAML opacity + disabled
-                snapshotSeed[item.Id] = 1;
-                Log($"[LOAD] {item.Id}: Windows Pro+ detected - gpedit.msc is native, IsOn=true (greyed out)");
-            }
-            else
-            {
-                // Windows Home: toggle state depends on whether packages are installed
-                item.IsOn = isInstalled;
-                item.IsCompatible = true;
-                snapshotSeed[item.Id] = isInstalled ? 1 : 0;
-                Log($"[LOAD] {item.Id}: Windows Home - gpedit.msc installed={isInstalled}, IsOn={item.IsOn}");
-            }
         }
 
         private void LoadUacState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
@@ -2342,40 +2193,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
 
         private static bool IsActctrItem(CfgItemVm item)
             => item?.Id == "actctr_off";
-
-        private static bool IsGpeditHomeItem(CfgItemVm item)
-            => item?.Id == "gpedit_home";
-
-        private bool IsGpeditInstalled()
-        {
-            try
-            {
-                // Check if the Group Policy packages are installed by looking for gpedit.msc
-                // or by querying DISM for the packages
-                string gpeditPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "gpedit.msc");
-                if (File.Exists(gpeditPath))
-                {
-                    return true;
-                }
-
-                // Also check via DISM package list
-                var (ok, output) = ProcessHelper.RunCommand("dism /online /get-packages /format:table");
-                if (ok && output != null)
-                {
-                    // Check for GroupPolicy ClientTools and ClientExtensions packages
-                    if (output.Contains("Microsoft-Windows-GroupPolicy-ClientTools-Package") &&
-                        output.Contains("Microsoft-Windows-GroupPolicy-ClientExtensions-Package"))
-                    {
-                        return true;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Log("[GPEDIT] Detection failed: " + ex.Message);
-            }
-            return false;
-        }
 
         private static bool IsMergedRowId(string id)
             => MergedRowDefs.ContainsKey(id);
@@ -2779,31 +2596,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 {
                     var valueToWrite = GetValueToApply(item, turnOn);
 
-                    // PHASE3-WIN7: legacy registry fallback via Win7RegistryAdapter.
-                    // Win10/11 path is 100% unchanged - this block only fires when
-                    // OSCapabilityService reports the machine is Windows 7.
-                    // No Win7 mapping (TryGetWin7Equivalent == false) -> keep the default
-                    // path (same-key items still work on Win7; truly unsupported rows
-                    // are already disabled by the Phase 2 gating).
-                    string effKey = item.Key;
-                    string effVal = item.ValueName;
-                    if (OSCapabilityService.Current.IsWin7
-                        && !item.IsCmdType
-                        && Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out string w7Key, out string w7Val))
-                    {
-                        effKey = w7Key;
-                        effVal = w7Val;
-                        if (item.Id == "wu_os")
-                        {
-                            // Win7 AUOptions semantics: 4 = auto update (ON), 1 = disabled (OFF).
-                            // The catalog NoAutoUpdate 0/1 does NOT translate 1:1 to AUOptions.
-                            // [OWNER-VERIFY] needs a real Win7 box to confirm the round-trip.
-                            valueToWrite = turnOn ? 4 : 1;
-                        }
-                        Log("[Win7] " + item.Id + " -> " + item.Hive + "\\" + effKey + "\\" + effVal);
-                    }
-
-
                     bool ok;
                     string msg;
                     if (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
@@ -2813,18 +2605,18 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                         // are ACL-locked on Win11 — write via take-ownership + FullControl
                         // bypass, then retry. Never a plain WriteValue for Defender keys.
                         (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
-                            item.Hive, effKey, effVal, valueToWrite, item.ValueType);
+                            item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
                         Log($"[APPLY] {item.Label} set to {valueToWrite} (ACL bypass).");
                     }
                     else
                     {
                         (ok, msg) = RegistryHelper.WriteValue(
-                            item.Hive, effKey, effVal, valueToWrite, item.ValueType);
+                            item.Hive, item.Key, item.ValueName, valueToWrite, item.ValueType);
                     }
 
                     if (ok)
                     {
-                        var verify = RegistryHelper.ReadValue(item.Hive, effKey, effVal);
+                        var verify = RegistryHelper.ReadValue(item.Hive, item.Key, item.ValueName);
                         if (verify?.ToString() != valueToWrite?.ToString())
                         {
                             ok = false;
@@ -2920,21 +2712,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 return;
             }
 
-            // REV6: use the owner-verified exact blobs (shared with actctr_off)
-            // instead of the catalog's legacy dummy CheckedBlob / old-machine
-            // UncheckedBlob. Individual sec_*/maint_* toggles stay byte-consistent
-            // with the actctr_off apply path (same 11 CheckSetting registry values).
-            string subkey = SecurityMaintenanceBlobs.SubKeyFromFullKey(target.Key);
-            byte[] valueToWrite;
-            if (SecurityMaintenanceBlobs.TryGetBlobs(subkey, out var checkedBlob, out var uncheckedBlob))
-            {
-                valueToWrite = turnOn ? checkedBlob : uncheckedBlob;
-            }
-            else
-            {
-                Log($"WARNING: {item.Id}: no owner-verified blob for '{subkey}' - using catalog blobs");
-                valueToWrite = turnOn ? target.CheckedBlob : target.UncheckedBlob;
-            }
+            var valueToWrite = turnOn ? target.CheckedBlob : target.UncheckedBlob;
             var (ok, msg) = RegistryHelper.WriteValue(
                 item.Hive, target.Key, target.ValueName, valueToWrite, "BINARY");
 
@@ -2961,76 +2739,21 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             }
         }
 
-        private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
+                private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
         {
             try
             {
-                DebugActctrLog("--- ApplyActctrToggle START (rev6) ---");
+                DebugActctrLog("--- ApplyActctrToggle START ---");
                 DebugActctrLog($"Requested state: {(turnOn ? "ON/enabled" : "OFF/disabled")}");
 
-                // PHASE3-WIN7-GUARD: actctr_off (HideSCAHealth) has NO Win7 equivalent.
-                // Phase 2 gating already disables this toggle on Win7 - this is the
-                // apply-side safety net. Never write a Win10/11-only key on Win7.
-                if (OSCapabilityService.Current.IsWin7)
-                {
-                    if (!Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out _, out _))
-                    {
-                        Log("[Win7] \u0e1b\u0e38\u0e48\u0e21 '" + item.Label + "' \u0e44\u0e21\u0e48\u0e21\u0e35\u0e1a\u0e19 Win7 \u0e2b\u0e23\u0e2d\u0e01\u0e19\u0e30 \u0e1a\u0e30... \u0e1a\u0e32\u0e01\u0e30!");
-                        DebugActctrLog("Win7: actctr_off has no Win7 equivalent - write skipped.");
-                        item.IsOn = !turnOn;
-                        return;
-                    }
-                }
+                // Use ActionCenterManager to write to HKLM\Action Center\Checks
+                OneMoreClick.Models.ActionCenterManager.ExecuteToggleAction(turnOn);
 
-                // REV6 (owner-verified): write ONLY the 11 CheckSetting blobs using the
-                // EXACT bytes from the owner's verified exports (SecurityMaintenanceBlobs):
-                //   turnOn=true  -> checked blobs   (checks_ON.reg,  #ACBlob plaintext)
-                //   turnOn=false -> unchecked blobs (checks_OFF.reg, DPAPI-encrypted)
-                // No dummy/fabricated bytes, no deletions, and NO legacy writes
-                // (HideSCAHealth / notification-channel Enabled are irrelevant here).
-                bool allVerified = true;
-                var failures = new List<string>();
+                item.IsOn = turnOn;
+                Log($">> OK: Action Center checkboxes updated (" + (turnOn ? "ON" : "OFF") + ")");
+                DebugActctrLog($"Action Center updated: " + (turnOn ? "ON" : "OFF"));
 
-                foreach (var subkey in SecurityMaintenanceBlobs.SubKeys)
-                {
-                    byte[] blob = turnOn
-                        ? SecurityMaintenanceBlobs.GetCheckedBlob(subkey)
-                        : SecurityMaintenanceBlobs.GetUncheckedBlob(subkey);
-                    string fullKey = SecurityMaintenanceBlobs.FullKey(subkey);
-                    var (ok, msg) = RegistryHelper.WriteValue(
-                        "HKCU", fullKey, SecurityMaintenanceBlobs.ValueName, blob, "BINARY", broadcast: false);
-                    var verify = RegistryHelper.ReadValue("HKCU", fullKey, SecurityMaintenanceBlobs.ValueName);
-                    bool verified = ok && ValueEquals(verify, blob);
-                    DebugActctrLog($"CheckSetting '{subkey}': {(turnOn ? "checked" : "unchecked")} ok={ok} verified={verified} blobLen={blob?.Length ?? -1}");
-                    if (verified)
-                        Log($">> OK: CheckSetting '{subkey}' written ({blob.Length} bytes, verified)");
-                    else
-                    {
-                        allVerified = false;
-                        failures.Add($"CheckSetting '{subkey}': {msg}");
-                    }
-                }
-
-                // (GROUP 3 delete-branch + GROUP 4 legacy HideSCAHealth writes were
-                //  removed in rev6 - this toggle now touches ONLY the 11 CheckSetting
-                //  values written above.)
-
-                // ── RESULT ──────────────────────────────────────────────────
-                if (allVerified)
-                {
-                    item.IsOn = turnOn;
-                    Log($">> OK: {item.Label} = {(turnOn ? "ON" : "OFF")} (11/11 CheckSetting blobs verified)");
-                    DebugActctrLog($"Wrote + verified 11 CheckSetting blobs: state={(turnOn ? "checked" : "unchecked")} (rev6)");
-                }
-                else
-                {
-                    item.IsOn = !turnOn;
-                    var reason = string.Join("; ", failures);
-                    Log($"BLOCKED: {item.Label}: {ClassifyWriteFailure(item, reason)}");
-                    DebugActctrLog($"FAILED: {failures.Count} group(s) failed verification");
-                }
-
-                DebugActctrLog("--- ApplyActctrToggle END (rev6) ---");
+                DebugActctrLog("--- ApplyActctrToggle END ---");
             }
             catch (Exception ex)
             {
@@ -3056,69 +2779,8 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // Dedicated gpedit.msc install/uninstall action (runs ONLY inside Apply pipeline).
-        // The toggle click handler remains queue-only — this never runs on click.
-        // ─────────────────────────────────────────────────────────────────────────
-        private void ApplyGpeditHomeToggle()
-        {
-            var gpeditItem = _allItems.FirstOrDefault(i => IsGpeditHomeItem(i));
-            if (gpeditItem == null)
-            {
-                Log("[GPEDIT] gpedit_home item not found in _allItems");
-                return;
-            }
-
-            bool turnOn = _gpeditPendingState;
-            Log($">> Applying gpedit_home toggle: turnOn={turnOn}");
-
-            if (turnOn)
-            {
-                // Install gpedit.msc packages via DISM
-                var (ok, output) = ProcessHelper.RunCommand(
-                    "dism /online /add-package /packagepath:\"Microsoft-Windows-GroupPolicy-ClientTools-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8,Microsoft-Windows-GroupPolicy-ClientExtensions-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8\" /norestart");
-                if (!ok)
-                {
-                    Log("[ERROR] gpedit_home: DISM install failed - " + output);
-                }
-                else
-                {
-                    Log("[GPEDIT] gpedit_home: installed successfully");
-                }
-            }
-            else
-            {
-                // Remove gpedit.msc packages via DISM
-                var (ok, output) = ProcessHelper.RunCommand(
-                    "dism /online /remove-package /packagename:Microsoft-Windows-GroupPolicy-ClientTools-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8 /packagename:Microsoft-Windows-GroupPolicy-ClientExtensions-Package~31bf3856ad364e35~amd64~~.NET Framework 4.8 /norestart");
-                if (!ok)
-                {
-                    Log("[ERROR] gpedit_home: DISM remove failed - " + output);
-                }
-                else
-                {
-                    Log("[GPEDIT] gpedit_home: removed successfully");
-                }
-            }
-        }
-
         private void ApplyUacToggle(CfgItemVm item, bool turnOn, bool showRestartMessage = true)
         {
-            // PHASE3-WIN7-GUARD: UAC uses the SAME key on Win7 (EnableLUA under
-            // HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System).
-            // The adapter returns true with the identical path, so the existing
-            // write below stays unchanged on Win7 too.
-            if (OSCapabilityService.Current.IsWin7)
-            {
-                if (!Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out string uacW7Path, out string uacW7Val))
-                {
-                    Log("[Win7] \u0e1b\u0e38\u0e48\u0e21 '" + item.Label + "' \u0e44\u0e21\u0e48\u0e21\u0e35\u0e1a\u0e19 Win7 \u0e2b\u0e23\u0e2d\u0e01\u0e19\u0e30 \u0e1a\u0e30... \u0e1a\u0e32\u0e01\u0e30!");
-                    item.IsOn = !turnOn;
-                    return;
-                }
-                Log("[Win7] UAC: same key on Win7 (HKLM\\" + uacW7Path + "\\" + uacW7Val + ") - write proceeds unchanged.");
-            }
-
             var desiredValues = UacPolicyValues.ToDictionary(
                 v => v.ValueName,
                 v => turnOn ? v.DefaultValue : v.DisabledValue);
