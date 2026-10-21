@@ -2154,17 +2154,111 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             return ValueEquals(consentPrompt, 5) && ValueEquals(secureDesktop, 1);
         }
 
-                private bool ComputeActctrIsOn()
+        // HKLM Action Center constants for actctr_off (Security & Maintenance Notification)
+        // Reads from HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks\{GUID}.check.{N}\CheckFiles
+        // Falls back to "Enabled" value if CheckFiles doesn't exist
+        private const string ActionCenterChecksBaseKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks";
+        private const string ActionCenterValueCheckFiles = "CheckFiles";
+        private const string ActionCenterValueEnabled = "Enabled";
+
+        /// <summary>
+        /// Reads the 11 Security & Maintenance check items from HKLM Action Center.
+        /// Returns true only if ALL 11 items are ON (checked).
+        /// 
+        /// INVERTED LOGIC (value 0 = ON/checked, value 1 = OFF/unchecked):
+        ///   - Windows Troubleshooting: {A5268B8E-7DB5-465b-BAB7-BDCDA39A394A}.check.101
+        ///   - Automatic Maintenance: {DE7B24EA-73C8-4A09-985D-5BDADCFA9017}.check.800
+        /// 
+        /// NORMAL LOGIC (value 1 = ON/checked, value 0 = OFF/unchecked):
+        ///   - Internet Security: {E8433B72-5842-4d43-8645-BC2C35960837}.check.104
+        ///   - Network Firewall: {E8433B72-5842-4d43-8645-BC2C35960837}.check.101
+        ///   - User Account Control: {C8E6F269-B90A-4053-A3BE-499AFCEC98C4}.check.0
+        ///   - Virus Protection: {E8433B72-5842-4d43-8645-BC2C35960837}.check.100
+        ///   - Windows Backup: {01979C6A-42FA-414C-B8AA-EEE2C8202018}.check.100
+        ///   - Drive Status: {3FF37A1C-A68D-4D6E-8C9B-F79E8B16C482}.check.100
+        ///   - File History: {B447B4DB-7780-11E0-ADA3-18A90531A85A}.check.100
+        ///   - Storage Spaces: {AA4C798D-D91B-4B07-A013-787F5803D6FC}.check.100
+        ///   - Work Folders: {34A3697E-0F10-4E48-AF3C-F869B5BABEBB}.check.9001
+        /// </summary>
+        private bool ComputeActctrIsOn()
         {
             try
             {
-                // Use ActionCenterManager to read state from HKLM\Action Center\Checks
-                return OneMoreClick.Models.ActionCenterManager.ComputeActctrIsOn();
+                // Define the 11 check items with their subkeys and inverted/normal logic
+                var checks = new (string Subkey, string Label, bool IsInverted)[]
+                {
+                    (@"{A5268B8E-7DB5-465b-BAB7-BDCDA39A394A}.check.101", "Windows Troubleshooting", true),
+                    (@"{DE7B24EA-73C8-4A09-985D-5BDADCFA9017}.check.800", "Automatic Maintenance", true),
+                    (@"{E8433B72-5842-4d43-8645-BC2C35960837}.check.104", "Internet Security", false),
+                    (@"{E8433B72-5842-4d43-8645-BC2C35960837}.check.101", "Network Firewall", false),
+                    (@"{C8E6F269-B90A-4053-A3BE-499AFCEC98C4}.check.0", "User Account Control", false),
+                    (@"{E8433B72-5842-4d43-8645-BC2C35960837}.check.100", "Virus Protection", false),
+                    (@"{01979C6A-42FA-414C-B8AA-EEE2C8202018}.check.100", "Windows Backup", false),
+                    (@"{3FF37A1C-A68D-4D6E-8C9B-F79E8B16C482}.check.100", "Drive Status", false),
+                    (@"{B447B4DB-7780-11E0-ADA3-18A90531A85A}.check.100", "File History", false),
+                    (@"{AA4C798D-D91B-4B07-A013-787F5803D6FC}.check.100", "Storage Spaces", false),
+                    (@"{34A3697E-0F10-4E48-AF3C-F869B5BABEBB}.check.9001", "Work Folders", false),
+                };
+
+                bool allOn = true;
+                foreach (var (subkey, label, isInverted) in checks)
+                {
+                    string fullKey = ActionCenterChecksBaseKey + @"\" + subkey;
+                    
+                    // Try CheckFiles first, then fall back to Enabled
+                    var value = RegistryHelper.ReadValue("HKLM", fullKey, ActionCenterValueCheckFiles);
+                    if (value == null)
+                    {
+                        value = RegistryHelper.ReadValue("HKLM", fullKey, ActionCenterValueEnabled);
+                    }
+
+                    int intValue = 0;
+                    bool hasValue = false;
+                    if (value != null)
+                    {
+                        try
+        {
+                            intValue = Convert.ToInt32(value);
+                            hasValue = true;
+                        }
+                        catch
+                        {
+                            // Non-numeric value, treat as missing
+                        }
+                    }
+
+                    bool isOn;
+                    if (!hasValue)
+                    {
+                        // Missing value = factory default = ON (checked) per Windows behavior
+                        isOn = true;
+                    }
+                    else if (isInverted)
+                    {
+                        // INVERTED: 0 = ON (checked), 1 = OFF (unchecked)
+                        isOn = (intValue == 0);
+                    }
+                    else
+                    {
+                        // NORMAL: 1 = ON (checked), 0 = OFF (unchecked)
+                        isOn = (intValue == 1);
+                    }
+
+                    Log($"[LOAD] actctr_off: {label} ({subkey}) value={value ?? "null"} inverted={isInverted} => IsOn={isOn}");
+
+                    if (!isOn)
+                    {
+                        allOn = false;
+                    }
+                }
+
+                Log($"[LOAD] actctr_off: final IsOn={allOn} (all 11 checked={allOn})");
+                return allOn;
             }
             catch (Exception ex)
             {
                 Log($"[LOAD] actctr_off: ERROR reading registry: {ex.Message}");
-                return true;
+                return true; // Factory default = ON
             }
         }
 
