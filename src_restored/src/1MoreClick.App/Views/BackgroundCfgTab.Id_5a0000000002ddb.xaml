@@ -1,0 +1,319 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Principal;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using OneMoreClick.Core;
+using OneMoreClick.Models;
+
+namespace OneMoreClick.Views
+{
+    public partial class LocationsTab : UserControl
+    {
+        private LocationItem[] _items;
+
+        public LocationsTab()
+        {
+            InitializeComponent();
+            _items = LocationItem.All();
+            LocList.ItemsSource = _items;
+            // เลือกอันแรกเป็น default
+            SelectItem(_items[0]);
+        }
+
+        private void Item_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is Border border && border.Tag is LocationItem item)
+                SelectItem(item);
+        }
+
+        private void SelectItem(LocationItem item)
+        {
+            foreach (var it in _items) it.IsSelected = false;
+            item.IsSelected = true;
+
+            SideIcon.Text = item.IconChar;
+            SideName.Text = item.Name;
+            SidePath.Text = item.Path;
+            SideDesc.Text = item.Description;
+            StatusText.Text = "";
+        }
+
+        private void Open_Click(object sender, RoutedEventArgs e)
+        {
+            var item = FindItemByName(SideName.Text);
+            if (item == null) return;
+
+            (bool ok, string msg) result;
+
+            switch (item.Command)
+            {
+                case "folder":
+                    result = ProcessHelper.StartFile(item.Path);
+                    break;
+
+                case "notepad":
+                    result = ProcessHelper.StartFile("notepad.exe", item.Path);
+                    break;
+
+                case "bitlocker":
+                    result = ExportBitLockerKey(item);
+                    break;
+
+                default:
+                    result = ProcessHelper.StartFile(item.Path);
+                    break;
+            }
+
+            StatusText.Text = result.msg;
+            StatusText.Foreground = result.ok
+                ? System.Windows.Media.Brushes.LimeGreen
+                : System.Windows.Media.Brushes.OrangeRed;
+            StatusText.Visibility = string.IsNullOrEmpty(result.msg) ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private (bool ok, string msg) ExportBitLockerKey(LocationItem item)
+        {
+            try
+            {
+                // ตรวจสอบสิทธิ์ admin
+                var identity = WindowsIdentity.GetCurrent();
+                var principal = new WindowsPrincipal(identity);
+                bool isAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
+
+                if (!isAdmin)
+                {
+                    return (false, "ERROR: ต้องรันเป็น Administrator เท่านั้นロ luar เขียน Recovery Key ได้");
+                }
+
+                var desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                var outFile = System.IO.Path.Combine(desktop, "BitLocker_Recovery_Key.txt");
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = $"/c manage-bde -protectors -get C: -Type RecoveryPassword > \"{outFile}\"",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding = System.Text.Encoding.UTF8
+                };
+
+                using var p = Process.Start(psi);
+                string stdout = p.StandardOutput.ReadToEnd();
+                string stderr = p.StandardError.ReadToEnd();
+                p.WaitForExit(15000);
+
+                if (p.ExitCode == 0 && File.Exists(outFile))
+                {
+           
+# README — Build OneMoreClick.Core (Phase 1)
+
+คู่มือสั้นๆ สำหรับนำ Codebase นี้ไปคอมไพล์บนเครื่องที่มี Visual Studio หรือ .NET SDK
+เพื่อนำไปแพทช์/ทดแทน `1MoreClick.exe` (โครงสร้าง Tab 5 StartupTab)
+
+---
+
+## 1. ความต้องการของระบบ
+- Windows 10/11
+- Visual Studio 2019/2022 (Workload: .NET desktop development)
+  หรือ .NET Framework 4.8 Developer Pack + `dotnet` CLI / MSBuild
+- สิทธิ์ Administrator (โปรแกรมรัน installer ต้องเป็น Admin)
+
+---
+
+## 2. ไฟล์ในโปรเจกต์
+```
+src/OneMoreClick.Core/
+├─ OneMoreClick.Core.csproj     # โปรเจกต์ .NET Framework 4.8 (Library)
+├─ Models/UtilityItem.cs        # Model + InstallStatus enum
+├─ GroupDetector.cs             # ตรวจกลุ่มด้วย Keyword
+├─ ProcessLauncher.cs           # รัน runas + .msi ผ่าน msiexec
+├─ VerifyInstall.cs             # เช็ค Registry + Program Files snapshot
+├─ UiAutomation.cs              # ขับ UI ปุ่ม Agreement→Next→Install→Finish
+├─ SpecialHandlers.cs           # Phase 2: ลบแอปแถม (Advanced + Uncheck)
+├─ InstallerQueue.cs            # คิว Synchronous, max 10 นาที
+└─ Logger.cs                    # เก็บ log + export .txt
+```
+
+---
+
+## 3. ตั้งค่า References (สำคัญ)
+`UiAutomation.cs` ใช้ Windows UI Automation (`System.Windows.Automation`)
+ต้องเพิ่ม Reference 2 ตัวนี้ในโปรเจกต์ มิฉะนั้นคอมไพล์ไม่ผ่าน:
+
+### วิธี A: ผ่าน Visual Studio
+1. ขวาคลิกโปรเจกต์ → **Add → Reference...**
+2. ค้นหาและติ๊กเลือก:
+   - ✅ **UIAutomationClient**
+   - ✅ **UIAutomationTypes**
+3. กด OK
+
+### วิธี B: แก้ไข .csproj โดยตรง
+เพิ่มบล็อกต่อไปนี้ใน `<ItemGroup>` ของ `OneMoreClick.Core.csproj`:
+```xml
+<ItemGroup>
+  <Reference Include="UIAutomationClient" />
+  <Reference Include="UIAutomationTypes" />
+</ItemGroup>
+```
+(ทั้งสอง assembly มาพร้อม .NET Framework 4.8 ไม่ต้อง NuGet)
+
+---
+
+## 4. วิธี Build
+
+### ผ่าน Visual Studio
+1. เปิด `OneMoreClick.Core.csproj`
+2. เลือก Configuration = **Release** | Platform = **Any CPU**
+3. Build → Build Solution (Ctrl+Shift+B)
+4. ผลลัพธ์อยู่ที่ `bin\Release\OneMoreClick.Core.dll`
+
+### ผ่าน Command Line (MSBuild / dotnet)
+```bat
+:: ใช้ Developer Command Prompt for VS
+msbuild OneMoreClick.Core.csproj /p:Configuration=Release
+
+:: หรือถ้ามี dotnet SDK ที่รองรับ net48
+dotnet build OneMoreClick.Core.csproj -c Release
+```
+
+---
+
+## 5. การนำไปใช้แพทช์ 1MoreClick.exe
+- ไฟล์นี้เป็น **Library (.dll)** สำหรับนำโลจิกไปฝังใน 1MoreClick
+- หากต้องการแพทช์แบบ Decompile:
+  1. ใช้ dnSpy / ILSpy เปิด `net48\1MoreClick.exe`
+  2. แทนที่คลาส `InstallerQueue`, `GroupDetector`, `UiAutomation` ด้วยซอร์สนี้
+  3. เพิ่ม Reference `UIAutomationClient` / `UIAutomationTypes` ในโปรเจกต์ที่ decompile
+  4. คอมไพล์ใหม่ → ได้ `1MoreClick.exe` เวอร์ชันปรับปรุง
+- หรือเขียน WPF/WinForms Host เล็กๆ อ้างอิง `OneMoreClick.Core.dll` เรียก `InstallerQueue.RunAll()`
+
+---
+
+## 6. ข้อควรระวัง
+- UI Automation เปราะบาง ถ้า installer เปลี่ยน Layout อาจคลิกพลาด
+- ต้องรันโปรแกรมเป็น Administrator (คำสั่ง `runas`)
+- Phase 2 บางรายการ (AcroRdr, AnyDesk, PotPlayer) ยังเป็น stub รอขยาย
+- โปรแกรมต้องรันบน Windows เท่านั้น (ใช้ Registry / UIAutomation)
+
+---
+
+## 7. สรุปสถานะ Phase 1
+| ส่วน | สถานะ |
+|------|-------|
+| ลบ timeout 60 วิ → รอ process หาย (max 10 นาที) | ✅ |
+| UI Automation หาปุ่ม Active (ไม่ใช้ static delay) | ✅ |
+| VerifyInstall (Registry + Program Files) | ✅ |
+| คิว Synchronous | ✅ |
+| runas Admin | ✅ |
+| Keyword Detection ไม่ Hardcode | ✅ |
+| Phase 2: เคลียร์แอปแถม (Unlocker/Partition Wizard) | ✅ |
+| Build สำเร็จบนเครื่องมี VS | ⏳ (รอคอมไพล์บนเครื่องเป้าหมาย) |
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Windows.Automation;
+using System.Diagnostics;
+
+namespace OneMoreClick.Core
+{
+    /// <summary>
+    /// Drives installer UI: finds and clicks buttons in sequence, waiting for
+    /// each control to become Active (Enabled) instead of using static delays.
+    /// </summary>
+    public static class UiAutomation
+    {
+        // Multi-language button captions (TH/EN/FR/ES/DE/IT).
+        private static readonly string[] NextCaptions =
+            { "Next >", "&Next >", "ถัดไป >", "Suivant", "Siguiente", "Weiter", "Avanti" };
+        private static readonly string[] InstallCaptions =
+            { "&Install", "Install", "ติดตั้ง", "Installer", "Instalar", "Installieren" };
+        private static readonly string[] FinishCaptions =
+            { "&Finish", "Finish", "เสร็จสิ้น", "Terminer", "Finalizar", "Fertigstellen", "Close", "Close " };
+        private static readonly string[] AgreeCaptions =
+            { "I &Agree", "I Agree", "&Agree", "Agree", "ยอมรับ", "Accepter", "Aceptar" };
+
+        private const int ControlWaitMs = 500;
+        private const int MaxWaitMs = 10 * 60 * 1000; // 10 minutes hard cap
+
+        public static void RunStandardFlow(IntPtr mainWindowHandle, Action<string> log)
+        {
+            // 1. Agreement checkbox / Agree button
+            ClickAny(mainWindowHandle, AgreeCaptions, log, "Agreement");
+            // 2. Next
+            ClickAny(mainWindowHandle, NextCaptions, log, "Next");
+            // 3. Install
+            ClickAny(mainWindowHandle, InstallCaptions, log, "Install");
+            // 4. Wait for Finish/Close to become Active, then click
+            WaitAndClick(mainWindowHandle, FinishCaptions, log, "Finish");
+        }
+
+        private static void ClickAny(IntPtr hwnd, string[] captions, Action<string> log, string label)
+        {
+            var btn = FindButton(hwnd, captions);
+            if (btn == null)
+            {
+                log($"  [UI] '{label}' button not found (may not exist in this installer) - skip");
+                return;
+            }
+            if (!WaitEnabled(btn)) { log($"  [UI] '{label}' not enabled - skip"); return; }
+            try { Invoke(btn); log($"  [UI] clicked '{label}'"); }
+            catch (Exception ex) { log($"  [UI] click '{label}' failed: {ex.Message}"); }
+        }
+
+        private static void WaitAndClick(IntPtr hwnd, string[] captions, Action<string> log, string label)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < MaxWaitMs)
+            {
+                var btn = FindButton(hwnd, captions);
+                if (btn != null && WaitEnabled(btn))
+                {
+                    try { Invoke(btn); log($"  [UI] clicked '{label}'"); return; }
+                    catch (Exception ex) { log($"  [UI] click '{label}' failed: {ex.Message}"); return; }
+                }
+                Thread.Sleep(ControlWaitMs);
+            }
+            log($"  [UI] '{label}' never became active within timeout - skip");
+        }
+
+        private static AutomationElement FindButton(IntPtr hwnd, string[] captions)
+        {
+            if (hwnd == IntPtr.Zero) return null;
+            var root = AutomationElement.FromHandle(hwnd);
+            var cond = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button);
+            var buttons = root.FindAll(TreeScope.Descendants, cond);
+            foreach (AutomationElement b in buttons)
+            {
+                var name = b.Current.Name ?? string.Empty;
+                foreach (var c in captions)
+                    if (name.IndexOf(c, StringComparison.OrdinalIgnoreCase) >= 0) return b;
+            }
+            return null;
+        }
+
+        private static bool WaitEnabled(AutomationElement el)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < MaxWaitMs)
+            {
+                if (el.Current.IsEnabled) return true;
+                Thread.Sleep(ControlWaitMs);
+            }
+            return false;
+        }
+
+        private static void Invoke(AutomationElement el)
+        {
+            if (el.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern p)
+                p.Invoke();
+        }
+    }
+}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            

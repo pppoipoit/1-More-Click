@@ -1,0 +1,3 @@
+@echo off
+set "SRC=e:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs"
+powershell -version 2 -Command "$c=[IO.File]::ReadAllText('%SRC%'); $idx=$c.IndexOf('private void ApplyActctrToggle'); if($idx -ge 0){ $ctx=$c.Substring($idx, 500); $lines=$ctx.Split(\"`r`n\"); for($i=0;$i -lt $lines.Count;$i++){ if($lines[$i].Trim().StartsWith('}')){ break } }; 'Found at line:'+($c.Substring(0,$idx).Split(\"`r`n\")).Count; } else { 'Not found' }"

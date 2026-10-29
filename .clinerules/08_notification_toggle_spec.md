@@ -6,27 +6,60 @@
 > **ห้าม revert กลับไปใช้กลไก A (blob) หรือกลไก B เดิม**
 
 
-## กลไกที่ต้องมีผล (2 กลไก ทำงานพร้อมกันเสมอ)
+## กลไกที่ใช้งาน (Plain DWORD Only — Cross-Machine Compatible)
 
-### กลไก A — Security and Maintenance Checks (11 รายการ)
+**ใช้เฉพาะ Plain DWORD 3 กลุ่ม (GRP1, GRP2, GRP4) — ห้ามเขียน/อ่าน `CheckSetting` binary blobs (GRP3) เด็ดขาด เพราะเป็น DPAPI ที่ผูกกับเครื่อง ทำให้ UI ไม่อัปเดตบนเครื่องอื่น**
 
-Path: HKCU\Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{GUID}.check.XXX
-ค่า binary "checked"/"unchecked" ของทั้ง 11 รายการ มาจากไฟล์ที่ผู้ใช้ (PM/เจ้าของโปรเจกต์)
-capture ด้วย procmon เองโดยตรง ห้ามเดาค่า ห้ามคำนวณเอง ต้องรอไฟล์นี้ก่อนเริ่ม implement
+### GRP1 — Master Notification Channel (HKCU)
+**Path:** `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance`
+**Value:** `Enabled` (DWORD 32-bit)
+- **1 = ON** (แจ้งเตือนเปิด)
+- **0 = OFF** (แจ้งเตือนปิด)
 
-### กลไก B — DisableNotificationCenter (Windows Notification Center ทั้งระบบ)
+### GRP2 — 11 Sub-Channels (HKCU)
+**Base Path:** `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\{sub}`
+**Value:** `Enabled` (DWORD 32-bit)
+- **1 = ON** (แจ้งเตือนเปิด)
+- **0 = OFF** (แจ้งเตือนปิด)
 
-Path: HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer
-Value: DisableNotificationCenter (DWORD 32-bit)
-หมายเหตุ: กลไกนี้กว้างกว่าแค่ 11 checkbox — จะปิด Notification Center
-ทั้งระบบ (รวมแจ้งเตือนแอปอื่น/ปฏิทิน) เป็นการตัดสินใจที่ PM รับทราบและอนุมัติแล้ว
+11 Sub-channels:
+- Security\Internet Security
+- Security\Network Firewall
+- Security\User Account Control
+- Security\Virus Protection
+- Maintenance\Windows Backup
+- Maintenance\Automatic Maintenance
+- Maintenance\Drive Status
+- Maintenance\Windows Troubleshooting
+- Maintenance\File History
+- Maintenance\Storage Spaces
+- Maintenance\Work Folders
 
-## ตรรกะ Toggle
+### GRP4 — Legacy HideSCAHealth (HKCU)
+**Path:** `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer`
+**Value:** `HideSCAHealth` (DWORD 32-bit)
+- **1 = OFF** (ปิด/ซ่อนแจ้งเตือน)
+- **0 = ON** (เปิดแจ้งเตือน)
+- ไม่มีค่า = factory = ON (เปิด)
 
-| Toggle ON (แจ้งเตือนเปิด)                            | Toggle OFF (แจ้งเตือนปิด)                                       |
-| ------------------------------------------------- | ------------------------------------------------------------ |
-| กลไก A: เขียนค่า "checked" ทั้ง 11 ตาม ref file       | กลไก A: เขียนค่า "unchecked" ทั้ง 11 ตาม ref file                |
-| กลไก B: DisableNotificationCenter = 0 (หรือลบค่าทิ้ง) | กลไก B: DisableNotificationCenter = 1 (สร้าง key Explorer ถ้ายังไม่มี) |
+### ❌ ข้อห้ามเด็ดขาด: GRP3 CheckSetting Blobs
+- **ห้ามเขียน** `CheckSetting` binary blobs ที่ `HKCU\Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{GUID}.check.{N}`
+- **ห้ามอ่าน** `CheckSetting` blobs สำหรับการตัดสินใจสถานะ ON/OFF
+- เหตุผล: DPAPI encryption ผูกกับเครื่อง/ผู้ใช้ → ไม่ทำงาน cross-machine → Windows จะ fallback ให้ UI ค้างที่ "Checked" (ON) แม้ DWORD จะเขียนถูกต้อง
+
+## ตรรกะ Toggle (Plain DWORD Only)
+
+| Toggle ON (แจ้งเตือนเปิด) | Toggle OFF (แจ้งเตือนปิด) |
+|--------------------------|--------------------------|
+| GRP1: Enabled = 1 | GRP1: Enabled = 0 |
+| GRP2: ทั้ง 11 sub-channels Enabled = 1 | GRP2: ทั้ง 11 sub-channels Enabled = 0 |
+| GRP4: HideSCAHealth = 0 | GRP4: HideSCAHealth = 1 |
+
+## การอ่านสถานะ (ComputeActctrIsOn) — 2-Tier Fallback
+
+1. **Tier 1:** อ่าน GRP1 Master channel `Enabled` → ถ้ามีค่า return `value == 1`
+2. **Tier 2:** อ่าน GRP4 `HideSCAHealth` → ถ้ามีค่า return `value == 0`
+3. **Default:** ถ้าไม่มีค่าทั้งคู่ = factory = ON (return `true`)
 
 ## ต้องเข้ากลไก DeferredQueue ตาม 07_deferred_queue.md เท่านั้น
 

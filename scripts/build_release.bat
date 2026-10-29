@@ -1,0 +1,2 @@
+@echo off
+"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" "e:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\1MoreClick.App.csproj" /p:Configuration=Release

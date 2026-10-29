@@ -161,6 +161,39 @@ namespace OneMoreClick.Views
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         
 
+// ── actctr_off (Security & Maintenance Notification) constants ──────────────────
+        // GRP3: HKCU\Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks\{GUID}.check.{N}\CheckSetting
+        private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
+
+        // GRP4: Legacy HideSCAHealth (HKCU\...\Policies\Explorer)
+        private const string ActctrPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
+        private const string ActctrValueName = "HideSCAHealth";
+
+        // GRP1: Master notification channel (HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance)
+        private const string ActctrNotifBaseKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance";
+        private const string ActctrNotifValueName = "Enabled";
+
+        // GRP2: 11 sub-channels (relative to ActctrNotifBaseKey)
+        private static readonly Dictionary<string, string> ActctrSubChannelKeys = new()
+        {
+            { "sec_internet",      @"Security\Internet Security" },
+            { "sec_firewall",      @"Security\Network Firewall" },
+            { "sec_uac",           @"Security\User Account Control" },
+            { "sec_virus",         @"Security\Virus Protection" },
+            { "maint_backup",      @"Maintenance\Windows Backup" },
+            { "maint_auto",        @"Maintenance\Automatic Maintenance" },
+            { "maint_drive",       @"Maintenance\Drive Status" },
+            { "maint_trouble",     @"Maintenance\Windows Troubleshooting" },
+            { "maint_filehistory", @"Maintenance\File History" },
+            { "maint_storage",     @"Maintenance\Storage Spaces" },
+            { "maint_workfolders", @"Maintenance\Work Folders" },
+        };
+
+        // Grayed items (excluded from GRP2/GRP3 writes)
+        private static readonly HashSet<string> ActctrGrayedIds = new()
+        {
+            "maint_windowsupdate"
+        };
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
             ("EnableLUA", 0, 1),
@@ -2806,7 +2839,30 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 return;
             }
 
-            var valueToWrite = turnOn ? target.CheckedBlob : target.UncheckedBlob;
+            byte[] valueToWrite;
+            if (turnOn)
+            {
+                // ON state: write plaintext CheckedBlob (works everywhere)
+                valueToWrite = target.CheckedBlob;
+                DebugActctrLog($"[ACTCTR-DPAPI] GRP3 ON ({item.Id}): using plaintext CheckedBlob ({valueToWrite.Length} bytes)");
+            }
+            else
+            {
+                // OFF state: generate DPAPI blob at runtime for THIS machine
+                try
+                {
+                    byte[] plaintext = DpapiHelper.CreateUncheckedPlaintext();
+                    valueToWrite = DpapiHelper.Protect(plaintext);
+                    DebugActctrLog($"[ACTCTR-DPAPI] GRP3 OFF ({item.Id}): runtime DPAPI blob generated ({valueToWrite.Length} bytes)");
+                }
+                catch (Exception dpEx)
+                {
+                    // Fallback to hardcoded blob if CryptProtectData fails
+                    DebugActctrLog($"[ACTCTR-DPAPI] CryptProtectData FAILED for {item.Id}: {dpEx.Message} — using hardcoded fallback");
+                    valueToWrite = target.UncheckedBlob;
+                }
+            }
+
             var (ok, msg) = RegistryHelper.WriteValue(
                 item.Hive, target.Key, target.ValueName, valueToWrite, "BINARY");
 

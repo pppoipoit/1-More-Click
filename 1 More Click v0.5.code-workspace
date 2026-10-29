@@ -12,6 +12,42 @@
 		{
 			"name": "1MoreClick.App",
 			"path": "../../1-More-Click/src/1MoreClick.App"
+		},
+		{
+			"name": "FixLines2",
+			"path": "C:/temp/FixLines2"
+		},
+		{
+			"name": "FixLines3",
+			"path": "C:/temp/FixLines3"
+		},
+		{
+			"name": "FixLines4",
+			"path": "C:/temp/FixLines4"
+		},
+		{
+			"name": "FixLines5",
+			"path": "C:/temp/FixLines5"
+		},
+		{
+			"name": "FixLines6",
+			"path": "C:/temp/FixLines6"
+		},
+		{
+			"name": "FixLines7",
+			"path": "C:/temp/FixLines7"
+		},
+		{
+			"name": "FixLines8",
+			"path": "C:/temp/FixLines8"
+		},
+		{
+			"name": "FixComplete",
+			"path": "C:/temp/FixComplete"
+		},
+		{
+			"name": "1MoreClick.App",
+			"path": "../../1MOREC~1/1MOREC~1.5/src/1MoreClick.App"
 		}
 	],
 	"settings": {}

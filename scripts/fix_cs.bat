@@ -1,0 +1,10 @@
+@echo off
+powershell -Command ^
+"$content = [IO.File]::ReadAllText('e:\\Project\\1 More Click\\1 More Click v0.5\\src\\1MoreClick.App\\Views\\BackgroundCfgTab.xaml.cs', [System.Text.Encoding]::Unicode); ^
+$content = $content -replace 'DebugActctrLog\(\\\$\\\"GRP3 blob \\{entryId\\} \\(\\{entry\\.Label\\}\\): \\{\\(turnOn \\? \\\\\\\"CHECKED\\\\\\\" : \\\\\\\"UNCHECKED\\\\\\\"\\)\\} ok=\\{okBlob\\} verified=\\{verifiedBlob\\} blobLen=\\{blob\\.Length\\}\\\"\\)', 'DebugActctrLog($\"GRP3 blob {entryId} ({entry.Label}): {(turnOn ? \"CHECKED\" : \"UNCHECKED\")} ok={okBlob} verified={verifiedBlob} blobLen={blob.Length}\")'; ^
+$content = $content -replace 'DebugActctrLog\(\\\$\\\"GRP4 HideSCAHealth: desired=\\{desiredHide\\} ok=\\{okHide\\} verify=\\{verifyHideStr\\} verified=\\{verifiedHide\\}\\\"\\)', 'DebugActctrLog($\"GRP4 HideSCAHealth: desired={desiredHide} ok={okHide} verify={verifyHideStr} verified={verifiedHide}\")'; ^
+$content = $content -replace 'Log\(\\\$\\\">> OK: actctr_off set to \\{\\(turnOn \\? \\\\\\\"ON\\\\\\\" : \\\\\\\"OFF\\\\\\\"\\)\\} \\(all 4 groups verified\\)\\\"\\)', 'Log($\">> OK: actctr_off set to {(turnOn ? \"ON\" : \"OFF\")} (all 4 groups verified)\")'; ^
+$content = $content -replace 'DebugActctrLog\(\\\$\\\"BLOCKED: \\{string\\.Join\\(\\\\\\\"\\\\; \\\\\\\"\\, failures\\)\\}\\\"\\)', 'DebugActctrLog($\"BLOCKED: {string.Join(\\\"; \\\", failures)}\")'; ^
+$content = $content -replace 'DebugActctrLog\(\\\$\\\"Requested state: \\{\\(turnOn \\? \\\\\\\"ON/enabled\\\\\\\" : \\\\\\\"OFF/disabled\\\\\\\"\\)\\}\\\"\\);', ''; ^
+$content = $content -replace 'var line = \\$\\\"\\{DateTime\\.Now:yyyy-MM-dd HH:mm:ss\\.fff\\} \\{message\\}\\\"', 'var line = $\"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}\"'; ^
+[IO.File]::WriteAllText('e:\\Project\\1 More Click\\1 More Click v0.5\\src\\1MoreClick.App\\Views\\BackgroundCfgTab.xaml.cs', $content, [System.Text.Encoding]::Unicode)"

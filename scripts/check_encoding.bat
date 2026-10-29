@@ -1,0 +1,3 @@
+@echo off
+set "SRC=e:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs"
+powershell -version 2 -Command "$b=[IO.File]::ReadAllBytes('%SRC%'); 'Bytes 0-3:'+$b[0..3]; if($b[0]-eq 254 -and $b[1]-eq 255){'UTF-16 BE'} elseif($b[0]-eq 255 -and $b[1]-eq 254){'UTF-16 LE'} elseif($b[0]-eq 239 -and $b[1]-eq 187 -and $b[2]-eq 191){'UTF-8 BOM'} else {'Other'}; 'Size:'+$b.Length"

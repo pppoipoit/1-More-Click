@@ -1,0 +1,2 @@
+@echo off
+copy "e:\Project\1 More Click\1 More Click v0.5\src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs" "e:\Project\1 More Click\1 More Click v0.5\backups\BackgroundCfgTab.xaml.cs_20261029_143000.bak"
