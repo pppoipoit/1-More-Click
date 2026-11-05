@@ -1,4 +1,15 @@
 ﻿TODO — 1MoreClick
+- [x] **Phase 3: Win7RegistryAdapter Integration + Real OS Gate (Rule 09)** — 2026-11-05 (BUILD OK 0 err → v1.6.14 b96)
+  - [x] ApplyToggle: Win7RegistryAdapter remap for uac_off (same key) + wu_os (AUOptions value remap 0→4, 1→1)
+  - [x] RenderList IsCompatible: Added HasWin7Support check — real OS gates UI (Win7 gray-out items without mapping)
+  - [x] ApplyUacToggle: Explicit Win7RegistryAdapter guard (confirms EnableLUA)
+  - [x] Real OS Gate in Apply paths: ApplyToggle, securityBatch, specialActions — drop writes + tsundere log + UI revert
+  - [x] ActionCenterHandler: Retains independent Win7 path (EnableBalloonTips) — not via adapter
+  - [x] Build: force-clean obj/bin (Rule 03), dotnet Release — 0 errors / 0 warnings
+  - [x] Smoke: Portable/1MoreClick.exe launch → OS detection OK (Win11 Tier=FULL), no crash.log
+  - [x] Files: BackgroundCfgTab.xaml.cs (UTF-16 BE BOM preserved), version.json ×3 b96, CHANGELOG.md, TODO.md
+  - [ ] Owner: verify Win7 gray-out behavior on real Win7 / verify wu_os remap on Win7
+
 - [x] **Fix: actctr_off REV6 (FINAL) — EXACT owner-provided CheckSetting blobs (no delete, no dummy)** — 2026-10-20 (force-clean build 0 err + verify PASS → v1.6.14 b95)
    - [x] `SecurityMaintenanceBlobs.cs` ใหม่: exact bytes 11×2 จาก checks_OFF.reg (DPAPI 262B/390B) + checks_ON.reg (#ACBlob 36B/163B)
    - [x] `ComputeActctrIsOn()`: ใช้ IsCheckedState() — absent/ON blob = checked; DPAPI/dummy = unchecked

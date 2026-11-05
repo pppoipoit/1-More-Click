@@ -1,0 +1,7 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color  x:Key="AccentColor">#FF0078D4</Color>
+    <Color  x:Key="AccentGlowColor">#400078D4</Color>
+    <SolidColorBrush x:Key="AccentBrush"     Color="#FF0078D4"/>
+    <SolidColorBrush x:Key="AccentGlowBrush" Color="#400078D4"/>
+</ResourceDictionary>

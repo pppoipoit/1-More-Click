@@ -1,4 +1,23 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.14 / b96] - 2026-11-05
+- **Phase 3 Completion — Win7RegistryAdapter Integration + Real OS Gate (Rule 09)**
+  - **ApplyToggle (generic registry path):** Added Win7RegistryAdapter remap for items with Win7 equivalents
+    - `uac_off`: Confirms same key path (`Policies\System\EnableLUA`) via adapter on Win7
+    - `wu_os`: Remaps `NoAutoUpdate` (0=ON, 1=OFF) → `Auto Update\AUOptions` (4=ON, 1=OFF) with value conversion
+    - Other items: No remap (fail-closed) — writes dropped if no Win7 mapping
+  - **RenderList IsCompatible:** Added `Win7RegistryAdapter.HasWin7Support(item.Id)` check
+    - Real OS now gates UI compatibility: Win7 gray-out items without adapter mapping (uac_off, wu_os stay enabled; actctr_off, sec_devdrive, etc. grayed)
+    - Target OS (_os) AND Real OS must both support — real OS wins
+    - sec_devdrive: Additional build check + adapter check
+  - **ApplyUacToggle:** Explicit Win7RegistryAdapter guard (confirms EnableLUA path)
+  - **Real OS Gate in Apply paths (ApplyToggle, securityBatch, specialActions):**
+    - Drops writes for unsupported OS with tsundere log: `[win7] actctr_off บากะ! ไม่รองรับบน Windows 7...`
+    - Reverts UI state on drop
+  - **ActionCenterHandler:** Retains independent Win7 path (EnableBalloonTips) — not via adapter (actctr_off has no Win7 mapping)
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin (Rule 03), dotnet Release — **0 errors / 0 warnings**; PostBuildCopyPortable deployed `Portable/` + `OUTPUT_READY/Portable/`
+  - **Smoke:** `Portable/1MoreClick.exe` launch → OS detection OK (Win11 Tier=FULL), no crash.log
+
 ### [v1.6.14 / b95] - 2026-10-20
 - **Fix — actctr_off REV6 (FINAL): EXACT owner-provided CheckSetting blobs (no delete, no dummy)**
   - **พบ (จาก checks_OFF.reg / checks_ON.reg):** "ON" ไม่ใช่ absence — Windows เขียนค่า `#ACBlob` plaintext (36 B, UAC 163 B) คงคีย์ไว้; "OFF" เขียน DPAPI-encrypted blob (262 B, UAC 390 B) — ทั้งคู่มี value อยู่จริง
