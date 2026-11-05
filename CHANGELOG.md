@@ -1,4 +1,16 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.15 / b97] - 2026-11-05
+- **Fix — sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)**
+  - **Root cause:** DisableSR global registry (HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\DisableSR) is NOT the authoritative source on Win11 — ShadowStorage (Win32_ShadowStorage) per-drive is. Owner evidence: machine protection ON → app reads OFF; OFF → write DisableSR=0 + verify OK but actual status unchanged.
+  - **Edit 0 — AreAllFixedDrivesProtected() (read):** Removed DisableSR override; now reads per-drive ShadowStorage via GetFixedDriveRoots() + WMI; DisableSR only as fallback when WMI fails + logs `[READ] sys_protect: WMI failed -> fallback DisableSR=<n>`; logs each drive `[READ] sys_protect <root>: shadow=<bool>`.
+  - **Edit 1 — ApplySystemRestore() (write):** Replaced DisableSR single-key write with per-drive cmdlet loop (Enable/Disable-ComputerRestore) on all internal fixed drives; Win7 and Win10/11 both use cmdlet route (probe winner); try/catch per-drive (one failure doesn't abort others); sleep 1s → verify via ShadowStorage; logs `[VERIFY] sys_protect <root>: desired=<bool>, actual=<bool>`; mismatch → logs `[BLOCKED] sys_protect <root>: ...` + counts blocked drives; blockedCount==0 → IsOn=turnOn + clear BLOCKED; blockedCount>0 → IsBlocked=true (truthful, no fake OK).
+  - **Edit 2 — LoadSystemSpecialState:** Log message "C:Protection" → "AllDrivesProtection" (accurate to multi-drive check).
+  - **OS routing (Rule 09):** Win7 = cmdlet (enabled); Win10/11 = cmdlet (enabled); button NOT grayed on any supported OS.
+  - **DeferredQueue (Rule 07):** Unchanged — toggle still queue-only; write happens only on Apply All/SysDef/OriDef.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin (Rule 03) — **Build pending on owner machine (no VS on this runner)**
+  - **Smoke/Owner verify:** Pending — owner must test on Win11: toggle ON → APPLY ALL → System Properties shows On for all internal drives; toggle OFF → shows Off + WARNING log; load truth both directions; uac_off regression.
+
 ### [v1.6.14 / b96] - 2026-11-05
 - **Phase 3 Completion — Win7RegistryAdapter Integration + Real OS Gate (Rule 09)**
   - **ApplyToggle (generic registry path):** Added Win7RegistryAdapter remap for items with Win7 equivalents

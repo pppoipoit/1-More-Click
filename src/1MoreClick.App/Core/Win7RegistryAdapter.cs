@@ -36,6 +36,15 @@ namespace OneMoreClick.Core
 
         private const string UacValueName = "EnableLUA";
 
+        // -- System Restore (sys_protect): Windows 7 uses the same DisableSR key
+        // Win10/11 = HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\DisableSR
+        // Win7     = Same key path, but per-drive control via Enable/Disable-ComputerRestore cmdlet
+        // Value: 0 = ON (factory), 1 = OFF (global disable)
+        private const string SysProtectWin7KeyPath =
+            @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
+
+        private const string SysProtectWin7ValueName = "DisableSR";
+
         // -- กลุ่ม Windows Update บน Win7: ใช้ Auto Update เก่า --
         // Win10/11 ใช้ Policies\...\WindowsUpdate\AU (NoAutoUpdate)
         // Win7 ใช้ Auto Update ตรงๆ (AUOptions = ว่าจะอัปเดตแบบไหน)
@@ -94,6 +103,20 @@ namespace OneMoreClick.Core
             // Phase 2 ปิดปุ่มนี้ไปแล้ว ใครหลุดมาถึงนี่ก็ให้ return กลับไปนะ บากะ
             if (string.Equals(featureKey, "actctr_off", StringComparison.OrdinalIgnoreCase))
                 return false;
+
+            // --- sys_protect: System Restore Protection ---
+            // Win7: System Restore uses DisableSR (same key as Win10/11) but per-drive
+            // control is via Enable-ComputerRestore / Disable-ComputerRestore cmdlets.
+            // HasWin7Support = true so the button stays enabled (not grayed out).
+            // Caller on Win7 should use cmdlet route, not registry write.
+            if (string.Equals(featureKey, "sys_protect", StringComparison.OrdinalIgnoreCase))
+            {
+                // Return the registry path for reference only.
+                // On Win7, the actual write route is cmdlet-based (per-drive).
+                win7Path = SysProtectWin7KeyPath;
+                win7ValueName = SysProtectWin7ValueName;
+                return true;
+            }
 
             // นอกนั้นยังไม่มี mapping - ตอบว่าไม่มีไว้ก่อน ปลอดภัยสุด
             // อยากรองรับตัวไหนเพิ่ม ค่อยมาเติม mapping พร้อมเทสต์บน Win7 จริงนะ

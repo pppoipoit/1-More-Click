@@ -1,4 +1,17 @@
 ﻿TODO — 1MoreClick
+- [ ] **Fix — sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)** — 2026-11-05 (v1.6.15 b97)
+  - [x] Edit 0 — AreAllFixedDrivesProtected(): Removed DisableSR override; per-drive ShadowStorage read via GetFixedDriveRoots() + WMI; DisableSR fallback only on WMI fail + log
+  - [x] Edit 1 — ApplySystemRestore(): Per-drive cmdlet loop (Enable/Disable-ComputerRestore) on all internal fixed drives; try/catch per drive; sleep 1s → ShadowStorage verify; logs VERIFY/BLOCKED; blockedCount logic (truthful BLOCKED chip)
+  - [x] Edit 2 — LoadSystemSpecialState: Log "C:Protection" → "AllDrivesProtection"
+  - [x] OS routing (Rule 09): Win7=cmdlet, Win10/11=cmdlet, button enabled on all supported OS
+  - [x] DeferredQueue (Rule 07): Unchanged — queue-only, write on Apply All/SysDef/OriDef
+  - [x] Files: BackgroundCfgTab.xaml.cs (UTF-16 BE BOM preserved)
+  - [ ] Build: force-clean obj/bin (Rule 03) — **pending on owner machine (no VS/MSBuild for .NET 4.8 on this runner)**
+  - [ ] Smoke: Portable/1MoreClick.exe PROCESS_ALIVE + no crash.log
+  - [ ] Owner verify (Win11): toggle ON → APPLY ALL → System Properties → all internal drives = On (screenshot); toggle OFF → APPLY ALL → all drives = Off + WARNING log
+  - [ ] Load truth: machine ON → loads toggle ON; machine OFF → loads toggle OFF (no fake either way)
+  - [ ] Regression: uac_off queue+apply still works (Rule 07)
+
 - [x] **Phase 3: Win7RegistryAdapter Integration + Real OS Gate (Rule 09)** — 2026-11-05 (BUILD OK 0 err → v1.6.14 b96)
   - [x] ApplyToggle: Win7RegistryAdapter remap for uac_off (same key) + wu_os (AUOptions value remap 0→4, 1→1)
   - [x] RenderList IsCompatible: Added HasWin7Support check — real OS gates UI (Win7 gray-out items without mapping)
