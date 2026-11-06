@@ -72,3 +72,4 @@ system:   uac_off, actctr_off, sys_protect, no_remote, best_appear, no_autoreboo
 wu:       wu_never, wu_store_off, wu_ci_off, wu_driver_off, wu_msprod_off
 
 defender: defender_off, tamper_off, smartscreen_off, enc_off
+

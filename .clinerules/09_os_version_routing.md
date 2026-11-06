@@ -23,6 +23,10 @@
    - ถ้าไม่มี mapping → fail-closed (false) ห้ามเดา path
 6. เมื่อ apply บน OS ที่ไม่รองรับ → drop write + log tsundere (ห้าม crash)
 
+## Comment
+
+​	 ตรวจสอบว่ากฎการ Routing ของ OS ในไฟล์ Markdown สอดคล้องกับ Logic การ Disable ปุ่มในหน้า View ของแต่ละ Tab หรือยัง หากพบว่าตัวไหนยังเปิดให้กดได้บน OS ที่ไม่รองรับ ให้ปรับปรุงเงื่อนไขการดักจับในโค้ดให้รัดกุมยิ่งขึ้น
+
 ## ตัวอย่าง
 
 ### wu_os (Windows Update)
