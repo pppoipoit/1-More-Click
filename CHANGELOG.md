@@ -1,5 +1,18 @@
 ﻿# CHANGELOG — 1MoreClick
 ### [v1.6.15 / b99] - 2026-11-06
+### [v1.6.15 / b99] - 2026-11-07
+- **Fix — sys_protect use owner-approved PowerShell logic**
+  - **Change:** Replaced vssadmin add/delete + reg add DisableSR approach with owner-approved methodology:
+    - ON: `Enable-ComputerRestore -Drive <all internal drives as array>` then per-drive `vssadmin resize shadowstorage /for=<L>: /on=<L>: /maxsize=5%`
+    - OFF: `Disable-ComputerRestore -Drive <all internal drives as array>`
+  - Drives fetched via PowerShell `Get-CimInstance Win32_LogicalDisk` (DriveType=3); parsed by new `ParseDriveList` helper.
+  - Per-drive ShadowStorage verification + [VERIFY]/[BLOCKED] logging preserved; blockedCount logic unchanged.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** unchanged (99)
+
+"
 - **Fix — sys_protect vssadmin syntax (b98 → b99)**
   - **Root cause:** `vssadmin add shadowstorage /for='C:\'` returned `Invalid command` — single quotes around path and trailing backslash (`C:\`) are not valid vssadmin syntax.
   - **Fix:** Use full path `C:\Windows\System32\vssadmin.exe` (avoid 32/64-bit redirection), no quotes, trim trailing backslash (`C:\` → `C:`):
