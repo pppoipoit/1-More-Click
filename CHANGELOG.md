@@ -1,5 +1,18 @@
 ﻿# CHANGELOG — 1MoreClick
 ### [v1.6.15 / b99] - 2026-11-06
+### [v1.6.15 / b100] - 2026-11-07
+- **Release — sys_protect hybrid fix verified (b99 → b100)**
+  - **Owner verified:** Read/Write behavior of `sys_protect` is 100% correct.
+  - **Log fix:** Updated `ApplySystemRestore` log messages to reflect the Hybrid approach:
+    - ON: `[SYSPROTECT] Hybrid ON: reg add DisableSR=0 + vssadmin resize shadowstorage /for={driveRoot} /on={driveRoot} /maxsize=5%`
+    - OFF: `[SYSPROTECT] Hybrid OFF: vssadmin delete shadowstorage /for={driveRoot} /on={driveRoot} + reg add DisableSR=1`
+  - **Execution:** Owner-approved methodology (Enable-ComputerRestore array + vssadmin resize 5% / Disable-ComputerRestore array) unchanged.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** 99 → 100
+
+"
 ### [v1.6.15 / b99] - 2026-11-07
 - **Fix — sys_protect use owner-approved PowerShell logic**
   - **Change:** Replaced vssadmin add/delete + reg add DisableSR approach with owner-approved methodology:

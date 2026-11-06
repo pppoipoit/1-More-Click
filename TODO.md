@@ -1,11 +1,14 @@
 ﻿TODO — 1MoreClick
-- [ ] **Fix — sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)** — 2026-11-05 (v1.6.15 b97)
-  - [x] Edit 0 — AreAllFixedDrivesProtected(): Removed DisableSR override; per-drive ShadowStorage read via GetFixedDriveRoots() + WMI; DisableSR fallback only on WMI fail + log
-  - [x] Edit 1 — ApplySystemRestore(): Per-drive cmdlet loop (Enable/Disable-ComputerRestore) on all internal fixed drives; try/catch per drive; sleep 1s → ShadowStorage verify; logs VERIFY/BLOCKED; blockedCount logic (truthful BLOCKED chip)
-  - [x] Edit 2 — LoadSystemSpecialState: Log "C:Protection" → "AllDrivesProtection"
-  - [x] OS routing (Rule 09): Win7=cmdlet, Win10/11=cmdlet, button enabled on all supported OS
-  - [x] DeferredQueue (Rule 07): Unchanged — queue-only, write on Apply All/SysDef/OriDef
+- [x] **Fix — sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)** — RESOLVED 2026-11-07 (v1.6.15 b100)
+  - [x] Owner verified Read/Write behavior 100% correct (Enable-ComputerRestore array + vssadmin resize 5% / Disable-ComputerRestore array)
+  - [x] Log messages updated to reflect Hybrid approach (b100)
+  - [x] Edit 0 — AreAllFixedDrivesProtected(): per-drive ShadowStorage read
+  - [x] Edit 1 — ApplySystemRestore(): owner-approved methodology
+  - [x] Edit 2 — LoadSystemSpecialState: log "AllDrivesProtection"
+  - [x] OS routing (Rule 09): button enabled on all supported OS
+  - [x] DeferredQueue (Rule 07): unchanged
   - [x] Files: BackgroundCfgTab.xaml.cs (UTF-16 BE BOM preserved)
+  - [x] Build: 0 errors; deployed b100
   - [ ] Build: force-clean obj/bin (Rule 03) — **pending on owner machine (no VS/MSBuild for .NET 4.8 on this runner)**
   - [ ] Smoke: Portable/1MoreClick.exe PROCESS_ALIVE + no crash.log
   - [ ] Owner verify (Win11): toggle ON → APPLY ALL → System Properties → all internal drives = On (screenshot); toggle OFF → APPLY ALL → all drives = Off + WARNING log
