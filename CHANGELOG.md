@@ -1,4 +1,23 @@
 ﻿# CHANGELOG — 1MoreClick
+### [v1.6.15 / b99] - 2026-11-06
+- **Fix — sys_protect vssadmin syntax (b98 → b99)**
+  - **Root cause:** `vssadmin add shadowstorage /for='C:\'` returned `Invalid command` — single quotes around path and trailing backslash (`C:\`) are not valid vssadmin syntax.
+  - **Fix:** Use full path `C:\Windows\System32\vssadmin.exe` (avoid 32/64-bit redirection), no quotes, trim trailing backslash (`C:\` → `C:`):
+    - ON: `vssadmin add shadowstorage /for=C: /on=C: /maxsize=5%`
+    - OFF: `vssadmin delete shadowstorage /for=C: /on=C: /quiet`
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin (Rule 03) — 0 errors / 4 pre-existing warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** 98 → 99
+
+### [v1.6.15 / b98] - 2026-11-06
+- **Fix — sys_protect write path: WMI → vssadmin (per-drive)**
+  - **Root cause:** `Enable-ComputerRestore` only works on system drive (C:); other drives (D:, E:, ...) do not change.
+  - **Fix:** Replaced `Enable-ComputerRestore`/`Disable-ComputerRestore` with `vssadmin add/delete shadowstorage` per drive — supports all internal fixed drives.
+  - **Note:** vssadmin syntax was incorrect (single quotes + trailing backslash → `Invalid command`). Fixed in b99.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** 0 errors / 4 pre-existing warnings
+
 ### [v1.6.15 / b97] - 2026-11-05
 - **Fix — sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)**
   - **Root cause:** DisableSR global registry (HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\DisableSR) is NOT the authoritative source on Win11 — ShadowStorage (Win32_ShadowStorage) per-drive is. Owner evidence: machine protection ON → app reads OFF; OFF → write DisableSR=0 + verify OK but actual status unchanged.

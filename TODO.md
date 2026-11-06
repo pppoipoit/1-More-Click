@@ -809,6 +809,14 @@
   - Tech Note: Simple `Process.Start("msinfo32.exe")`.
   - Blocker: Blocked by project convention — no new features while Tab 4 critical bugs (1c, 2) remain open.
 
+## PARKED / KNOWN ISSUES
+
+- [ ] **Win7: App won't start — missing api-ms-win-core-file-l1-2-1.dll**
+  - **Error:** `The program can't start because api-ms-win-core-file-l1-2-1.dll is missing from your computer.`
+  - **Suspected cause:** .NET Framework 4.8 on Windows 7 is missing certain API set DLLs, or build target uses Universal CRT not present on Win7.
+  - **Status:** PARKED — waiting to be resolved after sys_protect work is complete.
+  - **Impact:** sys_protect and all other features are untestable on Win7 until resolved.
+
 ## Done
 
 - [x] Recover source code (C# WPF)
