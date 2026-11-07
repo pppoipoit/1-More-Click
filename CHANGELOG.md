@@ -1,4 +1,22 @@
 # CHANGELOG — 1MoreClick
+### [UNRELEASED] - deployment-assets (no version bump)
+- **TASK A — Win7 loader fix: bundle app-local UCRT api-set DLLs (KB2999226)**
+  - Added `env\ucrt_x64\` (23× `api-ms-win-*.dll` down-level shims from KB2999226 x64 payload, build 6.1.7601.23175) bundled beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` via new `PostBuildCopyUcrtDlls` MSBuild target (runs after `PostBuildCopyPortable` every build).
+  - Architecture: csproj = AnyCPU + Prefer32Bit=false → Pure AnyCPU → x64 set bundled (shop Win7 machines are overwhelmingly x64); curated x86 set kept in `env\ucrt_x86\` with README note for manual copy on Win7 32-bit.
+  - Only `api-ms-win-*.dll` bundled. `ucrtbase.dll` / `vcruntime140*.dll` / `msvcp140*.dll` intentionally NOT placed next to the exe (would shadow system CRT on Win10/11).
+  - `api-ms-win-core-file-l1-2-1.dll` (the exact missing DLL from the owner's Win7 error) is a Windows 8+ API-set contract — no Win7-compatible copy exists in KB2999226 or the provided vcredist packages, so it cannot be app-local deployed. Tracked as a known gap (Win8+ API-set, never substitute a Win10 forwarder).
+  - No C# logic changed; no version bump (stays b101); no exe behavior change on Win10/11.
+- **TASK B — BUG FIX: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
+  - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (verified via live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps the overlay hidden (visual staleness). Not a code-path bug.
+  - **Fix:** `ApplyShortcutArrow()` OFF-success branch now broadcasts `WM_SETTINGCHANGE` (existing `BroadcastSettingChange()`) then runs `ie4uinit.exe -show` to refresh the shortcut-overlay icon cache WITHOUT killing Explorer; logs `[EXPLORER] overlay cache refresh: ie4uinit -show`; keeps the one-shot info message advising restart Explorer / log off if icons still look stale. Does NOT auto-kill explorer.exe or delete iconcache db files.
+  - **Read path:** unchanged (present=ON / absent=OFF); post-apply UI shows OFF truthfully (`item.IsOn = turnOn`).
+  - **DeferredQueue (Rule 07):** untouched — toggle click queues only; writes only on APPLY ALL / SysDef / OriDef via `SystemSpecialAction` routing (`shortcut_arrow` → `ApplyShortcutArrow`).
+  - **Regression guard:** `ctx_classic` + show_hidden/show_ext/show_sysfiles paths untouched; uac_off/actctr_off/sys_protect/best_appear untouched.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM `FE FF` preserved)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing CS0414 warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` + UCRT api-set DLLs → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** hold at b101 until owner home test (Rule 04).
+
 ### [v1.6.15 / b101] - 2026-11-07
 - **Release — best_appear ON fix verified PASS (b101)**
   - **Owner verified:** `best_appear` (Adjust for Appearance) ON path now writes `VisualFXSetting = 1` (Best Appearance) on real Win11 machine — 100% correct.

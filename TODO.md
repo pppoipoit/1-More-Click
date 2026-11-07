@@ -817,8 +817,19 @@
 - [ ] **Win7: App won't start — missing api-ms-win-core-file-l1-2-1.dll**
   - **Error:** `The program can't start because api-ms-win-core-file-l1-2-1.dll is missing from your computer.`
   - **Suspected cause:** .NET Framework 4.8 on Windows 7 is missing certain API set DLLs, or build target uses Universal CRT not present on Win7.
-  - **Status:** PARKED — waiting to be resolved after sys_protect work is complete.
-  - **Impact:** sys_protect and all other features are untestable on Win7 until resolved.
+  - **Status:** app-local UCRT bundled — pending owner Win7 real-machine test.
+  - **TASK A:** bundled 23× `api-ms-win-*.dll` down-level shims from KB2999226 Win7 x64 payload beside `1MoreClick.exe` in `Portable/` + `OUTPUT_READY\Portable/` (build 6.1.7601.23175). `api-ms-win-core-file-l1-2-1.dll` is a Windows 8+ API-set contract — no Win7-compatible copy exists in the provided packages; cannot be app-local deployed (tracked gap, never substitute Win10 forwarder).
+  - **Impact:** `api-ms-win-core-file-l1-2-0.dll` (Win7 equivalent) and the rest of the Win7 api-set shims now ship app-local. `api-ms-win-core-file-l1-2-1.dll` remains unavailable for Win7 — pending owner real-machine test to confirm whether the app still requires it.
+
+- [ ] **TASK B: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
+  - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps overlay hidden (visual staleness). Not a code-path bug.
+  - **Fix:** `ApplyShortcutArrow()` OFF-success branch broadcasts `WM_SETTINGCHANGE` then runs `ie4uinit.exe -show` (no explorer kill, no iconcache deletion); logs `[EXPLORER] overlay cache refresh: ie4uinit -show`; keeps one-shot restart-Explorer info message.
+  - **Read path:** unchanged (present=ON / absent=OFF); post-apply UI shows OFF truthfully.
+  - **DeferredQueue:** untouched — toggle click queues only; writes on APPLY ALL via `SystemSpecialAction` (`shortcut_arrow`).
+  - **Regression:** ctx_classic + show_hidden/show_ext/show_sysfiles untouched; uac_off/actctr_off/sys_protect/best_appear untouched.
+  - **Build:** 0 errors / 4 pre-existing CS0414 warnings; deployed to Portable/ + OUTPUT_READY/Portable/.
+  - **Build number:** hold at b101 until owner home test (Rule 04).
+  - **[ ] Owner verify:** Toggle OFF → APPLY ALL → confirm arrow returns on desktop/Explorer icons; if still stale, restart Explorer or log off.
 
 ## Done
 
