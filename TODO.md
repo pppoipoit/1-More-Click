@@ -746,7 +746,7 @@
   - [x] Security & Maintenance Notification
   - [x] System Restore Protection
   - [x] Remote Assistance
-  - [x] Performance → rename "Adjust for Appearance"
+  - [x] COMPLETED (Resolved in b101) — Performance → "Adjust for Appearance" — best_appear ON writes VisualFXSetting=1 (Best Appearance); OFF path untouched
   - [x] Startup/Restart → rename "Reboot on Failure"
   - [x] System Startup Delay (merge 2 menus)
   - [x] Sleep Mode (merge 2 menus)

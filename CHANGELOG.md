@@ -1,4 +1,15 @@
 # CHANGELOG — 1MoreClick
+### [v1.6.15 / b101] - 2026-11-07
+- **Release — best_appear ON fix verified PASS (b101)**
+  - **Owner verified:** `best_appear` (Adjust for Appearance) ON path now writes `VisualFXSetting = 1` (Best Appearance) on real Win11 machine — 100% correct.
+  - **Bug fix:** ON branch previously wrote `VisualFXSetting = 2` (Best Performance); corrected to `1` per Windows truth mapping (0=Let Windows choose, 1=Best Appearance, 2=Best Performance, 3=Custom).
+  - **Read path:** `LoadRegistryStates` and `ComputeLiveIsOnForExport` now treat `VisualFXSetting == 1` as ON (values 0/2/3/absent → OFF). Log: `[LOAD] best_appear: VisualFXSetting=<val>, IsOn=<bool>`.
+  - **OFF path:** 100% untouched (write value `0`, logic, log unchanged).
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** 100 → 101
+
 ### [v1.6.15 / b100] - 2026-11-07
 - **Release — sys_protect verified PASS (b100)**
   - **Owner verified:** Read/Write behavior of `sys_protect` is 100% correct.
