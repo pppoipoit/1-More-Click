@@ -48,6 +48,27 @@
 
     <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />
   </Target>
+  <!-- TASK A: app-local UCRT api-set DLLs for Win7 loader fix.
+       Pure AnyCPU (Prefer32Bit=false) -> bundle x64 down-level shims next to the exe.
+       Kept separate from PostBuildCopyPortable so the EXE/version.json copy is untouched. -->
+  <Target Name="PostBuildCopyUcrtDlls" AfterTargets="PostBuildCopyPortable">
+    <PropertyGroup>
+      <UcrtX64Dir>$(ProjectDir)..\..\env\ucrt_x64</UcrtX64Dir>
+      <PortableDir>$(ProjectDir)..\..\Portable</PortableDir>
+      <OutputReadyDir>$(ProjectDir)..\..\OUTPUT_READY\Portable</OutputReadyDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <UcrtDlls Include="$(UcrtX64Dir)\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UcrtDlls)"
+          DestinationFolder="$(PortableDir)"
+          SkipUnchangedFiles="false" />
+    <Copy SourceFiles="@(UcrtDlls)"
+          DestinationFolder="$(OutputReadyDir)"
+          SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="PostBuildCopyUcrtDlls: copied %(UcrtDlls.Filename)%(UcrtDlls.Extension) to Portable and OUTPUT_READY" />
+    <Warning Text="PostBuildCopyUcrtDlls: $(UcrtX64Dir) not found; no UCRT dlls copied." Condition="!Exists('$(UcrtX64Dir)')" />
+  </Target>
   <ItemGroup>
     <Reference Include="System.ServiceProcess" />
     <ProjectReference Include="..\OneMoreClick.Core\OneMoreClick.Core.csproj" />
