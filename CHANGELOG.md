@@ -1,9 +1,11 @@
-﻿# CHANGELOG — 1MoreClick
-### [v1.6.15 / b99] - 2026-11-06
+# CHANGELOG — 1MoreClick
 ### [v1.6.15 / b100] - 2026-11-07
-- **Release — sys_protect hybrid fix verified (b99 → b100)**
+- **Release — sys_protect verified PASS (b100)**
   - **Owner verified:** Read/Write behavior of `sys_protect` is 100% correct.
-  - **Log fix:** Updated `ApplySystemRestore` log messages to reflect the Hybrid approach:
+  - Read: `DisableSR=0 -> IsOn=True` accurate.
+  - Write: Hybrid approach (reg add + vssadmin) works for real internal drives (C:, D:, E:, F:).
+  - Errors on G:, H:, P: are EXPECTED and ACCEPTED (ghost/network drives e.g. Google Drive P:). Left as-is per owner.
+  - **Log fix:** Updated `ApplySystemRestore` log messages to reflect Hybrid approach.
     - ON: `[SYSPROTECT] Hybrid ON: reg add DisableSR=0 + vssadmin resize shadowstorage /for={driveRoot} /on={driveRoot} /maxsize=5%`
     - OFF: `[SYSPROTECT] Hybrid OFF: vssadmin delete shadowstorage /for={driveRoot} /on={driveRoot} + reg add DisableSR=1`
   - **Execution:** Owner-approved methodology (Enable-ComputerRestore array + vssadmin resize 5% / Disable-ComputerRestore array) unchanged.
@@ -12,8 +14,7 @@
   - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
   - **Build number:** 99 → 100
 
-"
-### [v1.6.15 / b99] - 2026-11-07
+### [v1.6.15 / b99] - 2026-11-06
 - **Fix — sys_protect use owner-approved PowerShell logic**
   - **Change:** Replaced vssadmin add/delete + reg add DisableSR approach with owner-approved methodology:
     - ON: `Enable-ComputerRestore -Drive <all internal drives as array>` then per-drive `vssadmin resize shadowstorage /for=<L>: /on=<L>: /maxsize=5%`
@@ -26,15 +27,6 @@
   - **Build number:** unchanged (99)
 
 "
-- **Fix — sys_protect vssadmin syntax (b98 → b99)**
-  - **Root cause:** `vssadmin add shadowstorage /for='C:\'` returned `Invalid command` — single quotes around path and trailing backslash (`C:\`) are not valid vssadmin syntax.
-  - **Fix:** Use full path `C:\Windows\System32\vssadmin.exe` (avoid 32/64-bit redirection), no quotes, trim trailing backslash (`C:\` → `C:`):
-    - ON: `vssadmin add shadowstorage /for=C: /on=C: /maxsize=5%`
-    - OFF: `vssadmin delete shadowstorage /for=C: /on=C: /quiet`
-  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 BE BOM preserved)
-  - **Build:** force-clean obj/bin (Rule 03) — 0 errors / 4 pre-existing warnings
-  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
-  - **Build number:** 98 → 99
 
 ### [v1.6.15 / b98] - 2026-11-06
 - **Fix — sys_protect write path: WMI → vssadmin (per-drive)**
