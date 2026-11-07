@@ -823,7 +823,7 @@
 
 - [ ] **TASK B: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
   - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps overlay hidden (visual staleness). Not a code-path bug.
-  - **Fix:** `ApplyShortcutArrow()` OFF-success branch broadcasts `WM_SETTINGCHANGE` then runs `ie4uinit.exe -show` (no explorer kill, no iconcache deletion); logs `[EXPLORER] overlay cache refresh: ie4uinit -show`; keeps one-shot restart-Explorer info message.
+  - **Fix:** `ApplyShortcutArrow()` OFF-success branch keeps non-destructive soft refresh (`WM_SETTINGCHANGE` broadcast + `ie4uinit.exe -show`, logs `[EXPLORER] overlay cache refresh: ie4uinit -show`) and shows a one-time `ModernPopup.Info` tsundere popup instead of forcing Explorer restart / deleting iconcache. Log: `[EXPLORER] Notified user: reboot/logoff recommended for shortcut arrow overlay refresh.`
   - **Read path:** unchanged (present=ON / absent=OFF); post-apply UI shows OFF truthfully.
   - **DeferredQueue:** untouched — toggle click queues only; writes on APPLY ALL via `SystemSpecialAction` (`shortcut_arrow`).
   - **Regression:** ctx_classic + show_hidden/show_ext/show_sysfiles untouched; uac_off/actctr_off/sys_protect/best_appear untouched.

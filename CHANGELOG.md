@@ -6,9 +6,12 @@
   - Only `api-ms-win-*.dll` bundled. `ucrtbase.dll` / `vcruntime140*.dll` / `msvcp140*.dll` intentionally NOT placed next to the exe (would shadow system CRT on Win10/11).
   - `api-ms-win-core-file-l1-2-1.dll` (the exact missing DLL from the owner's Win7 error) is a Windows 8+ API-set contract — no Win7-compatible copy exists in KB2999226 or the provided vcredist packages, so it cannot be app-local deployed. Tracked as a known gap (Win8+ API-set, never substitute a Win10 forwarder).
   - No C# logic changed; no version bump (stays b101); no exe behavior change on Win10/11.
-- **TASK B — BUG FIX: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
+- **TASK B — REFACTOR: lnk_arrow_off OFF restore → safe soft-refresh + popup warning (b101 hold)**
   - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (verified via live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps the overlay hidden (visual staleness). Not a code-path bug.
-  - **Fix:** `ApplyShortcutArrow()` OFF-success branch now broadcasts `WM_SETTINGCHANGE` (existing `BroadcastSettingChange()`) then runs `ie4uinit.exe -show` to refresh the shortcut-overlay icon cache WITHOUT killing Explorer; logs `[EXPLORER] overlay cache refresh: ie4uinit -show`; keeps the one-shot info message advising restart Explorer / log off if icons still look stale. Does NOT auto-kill explorer.exe or delete iconcache db files.
+  - **Fix:** `ApplyShortcutArrow()` OFF-success branch keeps the non-destructive soft refresh — `WM_SETTINGCHANGE` broadcast (existing `BroadcastSettingChange()`) then `ie4uinit.exe -show` (logs `[EXPLORER] overlay cache refresh: ie4uinit -show`) — and **replaces** any forced Explorer restart / icon-cache deletion with a one-time `ModernPopup.Info` tsundere popup:
+    ModernPopup.Info(Window.GetWindow(this), "Shortcut Arrow Updated", "เปลี่ยนค่าให้แล้วนะ! แต่ลูกศรอาจจะยังไม่กลับมาทันที\n" + "ถ้าไม่รีบก็แค่ Restart เครื่องหรือ Log off ครั้งหน้าก็得~")
+    Log: [EXPLORER] Notified user: reboot/logoff recommended for shortcut arrow overlay refresh.
+  - **Removed:** iconcache*.db deletion, `explorer.exe` kill/restart, and `ModernPopup.Confirm` restart dialog (none of these exist; never reintroduce).
   - **Read path:** unchanged (present=ON / absent=OFF); post-apply UI shows OFF truthfully (`item.IsOn = turnOn`).
   - **DeferredQueue (Rule 07):** untouched — toggle click queues only; writes only on APPLY ALL / SysDef / OriDef via `SystemSpecialAction` routing (`shortcut_arrow` → `ApplyShortcutArrow`).
   - **Regression guard:** `ctx_classic` + show_hidden/show_ext/show_sysfiles paths untouched; uac_off/actctr_off/sys_protect/best_appear untouched.
