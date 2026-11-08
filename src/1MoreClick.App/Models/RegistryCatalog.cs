@@ -52,7 +52,7 @@ namespace OneMoreClick.Models
                 ValueName="CheckSetting",
                 CheckedBlob = new byte[] { 0x23,0x00,0x41,0x00,0x43,0x00,0x42,0x00, 0x6C,0x00,0x6F,0x00,0x62,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0xE0,0xE0,0x7F,0x06 },
                 UncheckedBlob = RegistryHelper.HexStringToByteArray("01 00 00 00 D0 8C 9D DF 01 15 D1 11 8C 7A 00 C0 4F C2 97 EB 01 00 00 00 61 F3 EC 85 60 19 68 4C 93 43 1B 19 69 22 9A A7 00 00 00 00 02 00 00 00 00 00 10 66 00 00 00 01 00 00 20 00 00 00 7B 05 E4 9B 6B C1 29 FD B2 E5 B5 1C FE 05 CA ED 41 65 EE FE 99 99 00 EA F7 3F 9E A1 1B AC FE 18 00 00 00 00 0E 80 00 00 00 02 00 00 20 00 00 00 7C 62 CC 8F DA E3 9D 9A A0 FD E3 57 A2 87 6E 85 04 F3 91 D0 A1 6D E5 6E 42 F9 FC 5E BA 91 D4 1F 30 00 00 00 4B 81 5C B6 10 C5 98 13 29 CC 92 A5 9C C5 69 D6 7F 6C F3 1F 07 2E 6F 14 27 2F E2 06 92 92 15 C0 21 1E 57 6E F8 B7 40 D8 51 1C D7 6E 30 EF 10 05 40 00 00 00 1A E8 FB D2 04 4C FD 22 EA A0 7B BB CF ED E1 60 68 6D 23 24 C0 9D E9 14 8C 63 B7 9A DA 35 53 7F 03 20 D2 25 98 69 DF 6A FA 80 36 9F 15 8E 2F 9F 20 4F 94 FE DD 14 E7 CA A0 C0 F3 00 45 A2 D2 E3"),
-                SupportedOS=new[]{"win10","win11"}
+                SupportedOS=new[]{"win7","win10","win11"}
             },
             // B1c-Win11-24H2: actctr_off now writes to 4 storage groups (all HKCU):
             //   1. Master notification channel: HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\Enabled (DWORD: 1=on/0=off)
@@ -223,7 +223,7 @@ namespace OneMoreClick.Models
                 Label="Security & Maintenance Notification",
                 Hive="HKCU", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer",
                 ValueName="HideSCAHealth", ValueType="DWORD", CfgValue=0, DefaultValue=1, OnValue=0, MissingMeansOn=true,
-                SupportedOS=new[]{"win10","win11"} },
+                SupportedOS=new[]{"win7","win10","win11"} },
             new RegistryEntry { Id="sys_protect", Category="system",
                 Label="System Restore Protection",
                 Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore",

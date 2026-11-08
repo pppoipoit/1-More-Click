@@ -97,12 +97,16 @@ namespace OneMoreClick.Core
                 return true;
             }
 
-            // --- actctr_off: แจ้งเตือน Security & Maintenance ไม่มีบน Win7 ---
-            // HideSCAHealth ใต้ Policies\Explorer เป็นของใหม่ฝั่ง Win10/11
-            // บน Win7 ไม่มีคีย์นี้เลย จะไปเขียนมั่วก็ไม่มีผลอะไร
-            // Phase 2 ปิดปุ่มนี้ไปแล้ว ใครหลุดมาถึงนี่ก็ให้ return กลับไปนะ บากะ
+            // --- actctr_off: Action Center แจ้งเตือนมีบน Win7 จริง ---
+            // Win7 ใช้พาธ HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks\{GUID}\check.N
+            // พร้อมค่า CheckFiles/Enabled (DWORD) ต่อ checkbox แต่ละตัว
+            // เปลี่ยนจาก blocked → supported ต่อ spec ของเจ้าของโปรเจกต์
             if (string.Equals(featureKey, "actctr_off", StringComparison.OrdinalIgnoreCase))
-                return false;
+            {
+                win7Path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks";
+                win7ValueName = "CheckFiles";
+                return true;
+            }
 
             // --- sys_protect: System Restore Protection ---
             // Win7: System Restore uses DisableSR (same key as Win10/11) but per-drive
