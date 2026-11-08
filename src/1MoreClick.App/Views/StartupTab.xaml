@@ -15,7 +15,7 @@
              Background="{DynamicResource BgMainBrush}">
     <Grid Margin="36" ClipToBounds="False">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="2*" MinWidth="884"/>
             <ColumnDefinition Width="1.2*"/>
         </Grid.ColumnDefinitions>
 
