@@ -32,37 +32,9 @@
                     </Image>
                 </StackPanel>
                 
-                <!-- T6 BANNER — real fonts, 2 lines. Line1: "1 MORE"(Bundy Yellow Solid 60/TextPrimary) + "TIME"(Janetta Silloam 54/TextPrimary);
-                     Line2: "NO"(Janetta Silloam 54/TextPrimary) + "MORE CLICK"(Bundy Yellow Solid 60/AccentBrush LIVE — DynamicResource recolors on every tone/accent/mood/theme change incl. restore-from-registry) -->
-                <!-- Baseline sync (WPF ground truth via FormattedText .NET48): Bundy@60 baseline=54.0px / Janetta@54 baseline=48.6px → Janetta TranslateY +5.4 (down), Bundy 0 -->
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="1 MORE"
-                                   FontFamily="/1MoreClick;component/Resources/Fonts/#Bundy Yellow"
-                                   FontSize="60" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="TIME"
-                                   FontFamily="/1MoreClick;component/Resources/Fonts/#Janetta Silloam"
-                                   FontSize="54" Margin="10,0,0,0"
-                                   Foreground="{DynamicResource TextPrimaryBrush}">
-                            <TextBlock.RenderTransform>
-                                <TranslateTransform X="0" Y="5.4"/>
-                            </TextBlock.RenderTransform>
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="NO"
-                                   FontFamily="/1MoreClick;component/Resources/Fonts/#Janetta Silloam"
-                                   FontSize="54" Margin="0,0,10,0"
-                                   Foreground="{DynamicResource TextPrimaryBrush}">
-                            <TextBlock.RenderTransform>
-                                <TranslateTransform X="0" Y="5.4"/>
-                            </TextBlock.RenderTransform>
-                        </TextBlock>
-                        <TextBlock Text="MORE CLICK"
-                                   FontFamily="/1MoreClick;component/Resources/Fonts/#Bundy Yellow"
-                                   FontSize="60" Foreground="{DynamicResource AccentBrush}"/>
-                    </StackPanel>
-                </StackPanel>
+                <!-- T6 BANNER — theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
+                <!-- Loaded via UpdateBannerArt() on theme state changes; fallback to accent_01_{dark|light}.png -->
+                <Image x:Name="BannerArt" Stretch="Uniform" Height="160" HorizontalAlignment="Left" Margin="0,0,0,18"/>
                 </StackPanel>
 
             <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
