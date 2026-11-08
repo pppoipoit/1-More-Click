@@ -97,10 +97,10 @@ namespace OneMoreClick.Core
                 return true;
             }
 
-            // --- actctr_off: Action Center แจ้งเตือนมีบน Win7 จริง ---
-            // Win7 ใช้พาธ HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks\{GUID}\check.N
-            // พร้อมค่า CheckFiles/Enabled (DWORD) ต่อ checkbox แต่ละตัว
-            // เปลี่ยนจาก blocked → supported ต่อ spec ของเจ้าของโปรเจกต์
+            // --- actctr_off: Action Center — Win7 ใช้ wscsvc service control แทน registry ---
+            // Owner directive: ไม่เขียน Checks registry แล้ว ใช้ sc config + net start/stop wscsvc แทน
+            // Win7RegistryAdapter.HasWin7Support("actctr_off") ยังคงคืน true ตาม spec
+            // แต่ไม่ได้ใช้ค่าที่คืนมาในการเขียน registry อีกต่อไป (ใช้ wscsvc service path แทน)
             if (string.Equals(featureKey, "actctr_off", StringComparison.OrdinalIgnoreCase))
             {
                 win7Path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks";

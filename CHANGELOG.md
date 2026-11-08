@@ -1,5 +1,20 @@
 # CHANGELOG — 1MoreClick
 ### [UNRELEASED] - deployment-assets (no version bump)
+- **TASK D — actctr_off Win7 mechanism switch: wscsvc service control (owner directive)**
+  - **Root cause:** Win7 path used per-checkbox CheckSettings registry writes under HKLM\...\Action Center\Checks\{GUID}.check.N (11 checkboxes) — cross-machine incompatible (DPAPI), fragile, and owner directive says control notifications instead of checkboxes.
+  - **Fix:** Replaced ApplyWin7ActionCenterToggle / ReadWin7ActionCenterState with wscsvc service control:
+    - **OFF:** `sc config wscsvc start= disabled` + `net stop wscsvc` (not-started = OK-SKIP)
+    - **ON:**  `sc config wscsvc start= delayed-auto` + `net start wscsvc` (already-running = OK-SKIP)
+    - **Read:** HKLM\SYSTEM\CurrentControlSet\Services\wscsvc\Start DWORD: 4→OFF, 2/3/missing→ON
+  - **Log format:** `[ACTCTR-WIN7] wscsvc config -> disabled|delayed-auto : OK|FAIL` / `[ACTCTR-WIN7] wscsvc stop|start : OK|OK-SKIP|FAIL` / `[LOAD] actctr_off (Win7): wscsvc Start=<n> -> IsOn=<bool>`
+  - **Win10/11:** REV6 CheckSetting blob mechanism 100% unchanged
+  - **No explorer.exe kill/restart.** Tray icon may refresh after logoff/reboot.
+  - **Win7RegistryAdapter.HasWin7Support("actctr_off") kept == true** (comment updated to note wscsvc route)
+  - **DeferredQueue (Rule 07):** unchanged — toggle = queue only, writes on APPLY ALL / SysDef / OriDef
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM `FF FE` preserved), `src/1MoreClick.App/Core/Win7RegistryAdapter.cs` (UTF-8 no BOM, comment updated)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing CS0414 warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` + UCRT api-set DLLs → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Build number:** hold at b101 until owner verifies on real Win7 (Rule 04)
 - **TASK A — Win7 loader fix: bundle app-local UCRT api-set DLLs (KB2999226)**
   - Added `env\ucrt_x64\` (23× `api-ms-win-*.dll` down-level shims from KB2999226 x64 payload, build 6.1.7601.23175) bundled beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` via new `PostBuildCopyUcrtDlls` MSBuild target (runs after `PostBuildCopyPortable` every build).
   - Architecture: csproj = AnyCPU + Prefer32Bit=false → Pure AnyCPU → x64 set bundled (shop Win7 machines are overwhelmingly x64); curated x86 set kept in `env\ucrt_x86\` with README note for manual copy on Win7 32-bit.

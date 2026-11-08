@@ -39,6 +39,16 @@
   - [ ] Owner: interactive UI verify — Win7: Action Center checkboxes ON/OFF; Win11: Security & Maintenance checkboxes ON/OFF
   - [ ] Owner: regression — uac_off toggle still works; other Security category items unaffected
 
+- [ ] **Fix: actctr_off Win7 mechanism switch: wscsvc service control (owner directive)** — pending owner Win7 test
+  - [ ] Replaced ApplyWin7ActionCenterToggle / ReadWin7ActionCenterState with wscsvc service control (sc config + net start/stop)
+  - [ ] Read path: HKLM\SYSTEM\CurrentControlSet\Services\wscsvc\Start DWORD: 4→OFF, 2/3/missing→ON
+  - [ ] Log format: `[ACTCTR-WIN7] wscsvc config -> disabled|delayed-auto : OK|FAIL` / `[ACTCTR-WIN7] wscsvc stop|start : OK|OK-SKIP|FAIL`
+  - [ ] Win10/11 REV6 blob path 100% unchanged
+  - [ ] Build: 0 errors / 4 pre-existing CS0414 warnings — PASS
+  - [ ] Deploy: Portable/ + OUTPUT_READY/Portable/ — PASS
+  - [ ] Version: held at b101 per Rule 04
+  - [ ] Owner: verify on real Win7 (OFF apply + ON apply log lines)
+
 - [x] **Fix: actctr_off REV6 (FINAL) — EXACT owner-provided CheckSetting blobs (no delete, no dummy)** — 2026-10-20 (force-clean build 0 err + verify PASS → v1.6.14 b95)
    - [x] `SecurityMaintenanceBlobs.cs` ใหม่: exact bytes 11×2 จาก checks_OFF.reg (DPAPI 262B/390B) + checks_ON.reg (#ACBlob 36B/163B)
    - [x] `ComputeActctrIsOn()`: ใช้ IsCheckedState() — absent/ON blob = checked; DPAPI/dummy = unchecked
