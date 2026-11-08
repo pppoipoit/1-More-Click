@@ -24,7 +24,7 @@
             <StackPanel Margin="0,0,0,18">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,12">
                     <Image Source="/1MoreClick;component/Resources/Images/logo.png"
-                           Height="90" Stretch="Uniform" VerticalAlignment="Top">
+                           Height="63" Stretch="Uniform" VerticalAlignment="Top">
                         <Image.Effect>
                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
                                               Color="#30000000" Opacity="0.2"/>
@@ -34,7 +34,7 @@
                 
                 <!-- T6 BANNER — theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
                 <!-- Loaded via UpdateBannerArt() on theme state changes; fallback to accent_01_{dark|light}.png -->
-                <Image x:Name="BannerArt" Stretch="Uniform" Height="160" HorizontalAlignment="Left" Margin="0,0,0,18"/>
+                <Image x:Name="BannerArt" Stretch="Uniform" Height="160" Width="884" HorizontalAlignment="Left" Margin="0,0,0,18"/>
                 </StackPanel>
 
             <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
