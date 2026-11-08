@@ -19,6 +19,18 @@
   - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing CS0414 warnings
   - **Deploy:** `1MoreClick.exe` + `version.json` + UCRT api-set DLLs → `Portable/` + `OUTPUT_READY/Portable/`
   - **Build number:** hold at b101 until owner home test (Rule 04).
+- **TASK C — actctr_off: Enable Win7 Action Center support (not blocked) + OS-specific routing**
+  - **Root cause:** `ApplyActctrToggle()` had a Win7 defense-in-depth guard that blocked ALL writes on Windows 7 (`OSCapabilityService.Current.IsWin7` → skip + revert UI + tsundere log). Owner confirmed Action Center (Win7) and Security & Maintenance (Win10/11) are the same Control Panel menu with different names per OS — the toggle controls notification checkboxes, NOT a lock/disable feature.
+  - **Fix:** Removed the Win7 guard. Added OS-specific routing:
+    - **Win7:** `ApplyWin7ActionCenterToggle()` writes `CheckFiles` + `Enabled` DWORDs under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks\{GUID}.check.N` for all 11 notification checkboxes (normal logic: 1=ON/0=OFF; inverted items flip). Read-back verification on every value.
+    - **Win10/11:** Existing registry policy path via `_actionCenterHandler.Toggle()` (unchanged).
+  - **Read path:** `ComputeActctrIsOn()` routes to `ReadWin7ActionCenterState()` on Win7 (reads Network Firewall `CheckFiles`; factory default = ON), else existing `_actionCenterHandler.ComputeIsOn()`.
+  - **RegistryCatalog:** `actctr_off` `SupportedOS` changed from `["win10","win11"]` to `["win7","win10","win11"]` in both `All` and `SecurityMaintenance` dictionaries.
+  - **Win7RegistryAdapter:** `actctr_off` mapping changed from `return false` (blocked) to `return true` with Win7 Action Center checks base path.
+  - **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM `FF FE` preserved), `src/1MoreClick.App/Models/RegistryCatalog.cs` (UTF-8 BOM), `src/1MoreClick.App/Core/Win7RegistryAdapter.cs` (UTF-8 no BOM)
+  - **Build:** force-clean obj/bin — 0 errors / 4 pre-existing CS0414 warnings
+  - **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`
+  - **Version:** 1.6.15 / build 101 (not bumped per Rule 04 — pending owner verify on both Win7 and Win11)
 
 ### [v1.6.15 / b101] - 2026-11-07
 - **Release — best_appear ON fix verified PASS (b101)**

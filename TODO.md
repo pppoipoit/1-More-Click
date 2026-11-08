@@ -26,6 +26,19 @@
   - [x] Files: BackgroundCfgTab.xaml.cs (UTF-16 BE BOM preserved), version.json ×3 b96, CHANGELOG.md, TODO.md
   - [ ] Owner: verify Win7 gray-out behavior on real Win7 / verify wu_os remap on Win7
 
+- [x] **Fix: actctr_off — Enable Win7 Action Center support (not blocked) + OS-specific routing** — 2026-11-08 (BUILD OK 0 err → v1.6.15 b101)
+  - [x] Removed Win7 defense-in-depth guard in `ApplyActctrToggle()` — no longer blocked on Win7
+  - [x] Added OS-specific routing: Win7 → `ApplyWin7ActionCenterToggle()` (Action Center registry), Win10/11 → existing `_actionCenterHandler.Toggle()`
+  - [x] Implemented `ApplyWin7ActionCenterToggle()`: writes CheckFiles+Enabled DWORDs for all 11 Action Center checkboxes under HKLM\...\Action Center\Checks\{GUID}.check.N
+  - [x] Implemented `ReadWin7ActionCenterState()`: reads Network Firewall CheckFiles; factory default = ON
+  - [x] Updated `ComputeActctrIsOn()` with OS-specific routing (Win7 → ReadWin7ActionCenterState, else → _actionCenterHandler.ComputeIsOn)
+  - [x] RegistryCatalog: actctr_off SupportedOS adds "win7" to both All and SecurityMaintenance dictionaries
+  - [x] Win7RegistryAdapter: actctr_off returns true (Win7 Action Center path supported)
+  - [x] Build: force-clean obj/bin — 0 errors / 4 pre-existing CS0414 warnings
+  - [x] Deploy: exe + version.json → Portable/ + OUTPUT_READY/Portable/
+  - [ ] Owner: interactive UI verify — Win7: Action Center checkboxes ON/OFF; Win11: Security & Maintenance checkboxes ON/OFF
+  - [ ] Owner: regression — uac_off toggle still works; other Security category items unaffected
+
 - [x] **Fix: actctr_off REV6 (FINAL) — EXACT owner-provided CheckSetting blobs (no delete, no dummy)** — 2026-10-20 (force-clean build 0 err + verify PASS → v1.6.14 b95)
    - [x] `SecurityMaintenanceBlobs.cs` ใหม่: exact bytes 11×2 จาก checks_OFF.reg (DPAPI 262B/390B) + checks_ON.reg (#ACBlob 36B/163B)
    - [x] `ComputeActctrIsOn()`: ใช้ IsCheckedState() — absent/ON blob = checked; DPAPI/dummy = unchecked
