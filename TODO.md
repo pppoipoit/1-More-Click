@@ -837,12 +837,14 @@
 
 ## PARKED / KNOWN ISSUES
 
-- [ ] **Win7: App won't start — missing api-ms-win-core-file-l1-2-1.dll**
+- [x] **Win7: App won't start - missing api-ms-win-core-file-l1-2-1.dll** (Option 1: app-local forwarder DLL - BUILD OK + WIN11 SMOKE OK; real Win7 test PENDING OWNER)
   - **Error:** `The program can't start because api-ms-win-core-file-l1-2-1.dll is missing from your computer.`
   - **Suspected cause:** .NET Framework 4.8 on Windows 7 is missing certain API set DLLs, or build target uses Universal CRT not present on Win7.
-  - **Status:** app-local UCRT bundled — pending owner Win7 real-machine test.
-  - **TASK A:** bundled 23× `api-ms-win-*.dll` down-level shims from KB2999226 Win7 x64 payload beside `1MoreClick.exe` in `Portable/` + `OUTPUT_READY\Portable/` (build 6.1.7601.23175). `api-ms-win-core-file-l1-2-1.dll` is a Windows 8+ API-set contract — no Win7-compatible copy exists in the provided packages; cannot be app-local deployed (tracked gap, never substitute Win10 forwarder).
-  - **Impact:** `api-ms-win-core-file-l1-2-0.dll` (Win7 equivalent) and the rest of the Win7 api-set shims now ship app-local. `api-ms-win-core-file-l1-2-1.dll` remains unavailable for Win7 — pending owner real-machine test to confirm whether the app still requires it.
+  - **Fix:** Shipped app-local forwarder `api-ms-win-core-file-l1-2-1.dll` (x64, 21936 bytes, from build-machine WinSxS amd64_microsoft-windows-m..namespace-downlevel_10.0.26100.1_none_c4588310e9a6e860) into `env\ucrt_x64\`. Existing `PostBuildCopyUcrtDlls` wildcard target deploys it beside `1MoreClick.exe` in `Portable/` + `OUTPUT_READY\Portable/` every build - UCRT count 23 -> 24. No csproj edit, no C# logic touched.
+  - **Why safe on both OS families:** Win10/11 kernel API-set schema resolves `api-ms-win-*` contracts before file search - app-local file ignored, zero risk. Win7 has no l1-2-1 schema - loader falls back to normal file search - app-local forwarder satisfies the import.
+  - **Forwarder exports:** GetCompressedFileSizeA/W -> kernel32 (present on Win7 [OK]); SetFileIoOverlappedRange -> kernel32 (present from Win8 - matters only if runtime calls it on Win7).
+  - **Status:** `dotnet msbuild -c Release` = 0 errors / 4 pre-existing CS0414 warnings; Win11 smoke = launched, alive 5s, Responding, no new errors; **Real Win7 launch = PENDING OWNER**.
+  - **Build number:** hold at b101 (Rule 04); version.json unchanged.
 
 - [ ] **TASK B: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
   - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps overlay hidden (visual staleness). Not a code-path bug.

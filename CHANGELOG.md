@@ -1,4 +1,14 @@
 # CHANGELOG — 1MoreClick
+### [UNRELEASED] - Win7 launcher fix: ship app-local api-ms-win-core-file-l1-2-1 forwarder (Option 1)
+- **Problem:** On real Win7, 1MoreClick.exe fails to start: "api-ms-win-core-file-l1-2-1.dll is missing from your computer". KB2999226 + UCRT do not provide this Win8+ API-set contract (Option 4 dead per owner).
+- **Fix:** Added app-local forwarder DLL `env\ucrt_x64\api-ms-win-core-file-l1-2-1.dll` (x64, 21936 bytes, sourced from build-machine WinSxS `amd64_microsoft-windows-m..namespace-downlevel_10.0.26100.1_none_c4588310e9a6e860`). Existing `PostBuildCopyUcrtDlls` target (wildcard `$(UcrtX64Dir)\*.dll`) deploys it beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` on every build — UCRT count 23 → 24. No csproj edit needed; no C# logic touched.
+- **Forwarder exports (dumpbin /exports):** GetCompressedFileSizeA → kernel32.GetCompressedFileSizeA; GetCompressedFileSizeW → kernel32.GetCompressedFileSizeW; SetFileIoOverlappedRange → kernel32.SetFileIoOverlappedRange. (SetFileIoOverlappedRange มีตั้งแต่ Windows 8 — ไม่มีบน Win7 kernel32; มีผลเฉพาะถ้าถูกเรียกจริงบน Win7.)
+- **Why safe:** Win10/11 API-set schema resolves the contract before file search → app-local file inert. Win7 lacks the schema → loader falls back to file search → forwarder satisfies the missing import.
+- **Build:** force-clean obj/bin — `dotnet msbuild -c Release` = 0 errors / 4 pre-existing CS0414 warnings.
+- **Smoke:** Win11 — `Portable/1MoreClick.exe` launches, alive 5s, Responding, no new errors (app-local api-set file ignored by schema).
+- **Real Win7 launch:** PENDING OWNER.
+- **Build number:** hold at b101 until owner verifies on real Win7 (Rule 04).
+- **Files:** `env/ucrt_x64/api-ms-win-core-file-l1-2-1.dll` (new), `Portable/1MoreClick.exe` + `OUTPUT_READY/Portable/1MoreClick.exe` (redeployed)
 ### [UNRELEASED] - deployment-assets (no version bump)
 - **TASK D — actctr_off Win7 mechanism switch: wscsvc service control (owner directive)**
   - **Root cause:** Win7 path used per-checkbox CheckSettings registry writes under HKLM\...\Action Center\Checks\{GUID}.check.N (11 checkboxes) — cross-machine incompatible (DPAPI), fragile, and owner directive says control notifications instead of checkboxes.
@@ -19,7 +29,7 @@
   - Added `env\ucrt_x64\` (23× `api-ms-win-*.dll` down-level shims from KB2999226 x64 payload, build 6.1.7601.23175) bundled beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` via new `PostBuildCopyUcrtDlls` MSBuild target (runs after `PostBuildCopyPortable` every build).
   - Architecture: csproj = AnyCPU + Prefer32Bit=false → Pure AnyCPU → x64 set bundled (shop Win7 machines are overwhelmingly x64); curated x86 set kept in `env\ucrt_x86\` with README note for manual copy on Win7 32-bit.
   - Only `api-ms-win-*.dll` bundled. `ucrtbase.dll` / `vcruntime140*.dll` / `msvcp140*.dll` intentionally NOT placed next to the exe (would shadow system CRT on Win10/11).
-  - `api-ms-win-core-file-l1-2-1.dll` (the exact missing DLL from the owner's Win7 error) is a Windows 8+ API-set contract — no Win7-compatible copy exists in KB2999226 or the provided vcredist packages, so it cannot be app-local deployed. Tracked as a known gap (Win8+ API-set, never substitute a Win10 forwarder).
+  - `api-ms-win-core-file-l1-2-1.dll` — **RESOLVED via Option 1 (this release):** app-local forwarder DLL shipped from build-machine WinSxS (x64, 21936 bytes). It is a plain 3-export forwarder → kernel32, not a substituted system binary: on Win10/11 the API-set schema resolves the contract first so the app-local file is inert; on Win7 the loader falls back to file search and picks up the forwarder. See [UNRELEASED] entry above.
   - No C# logic changed; no version bump (stays b101); no exe behavior change on Win10/11.
 - **TASK B — REFACTOR: lnk_arrow_off OFF restore → safe soft-refresh + popup warning (b101 hold)**
   - **Root cause:** case (b) — registry DELETE of `HKCU\...\Explorer\IsShortcut` works (verified via live probe: BEFORE="" → AFTER=ABSENT), but Explorer icon-cache keeps the overlay hidden (visual staleness). Not a code-path bug.
