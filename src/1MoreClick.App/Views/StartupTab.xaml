@@ -30,7 +30,7 @@
                                               Color="#30000000" Opacity="0.2"/>
                         </Image.Effect>
                         <Image.RenderTransform>
-                            <TranslateTransform Y="10.5"/>
+                            <TranslateTransform Y="14"/>
                         </Image.RenderTransform>
                     </Image>
                 </StackPanel>
