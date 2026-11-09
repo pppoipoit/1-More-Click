@@ -24,7 +24,7 @@
             <StackPanel Margin="0,0,0,18">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,12">
                     <Image Source="/1MoreClick;component/Resources/Images/logo.png"
-                           Height="70" Stretch="Uniform" VerticalAlignment="Top">
+                           Height="70" Margin="0,96,0,0" Stretch="Uniform" VerticalAlignment="Top">
                         <Image.Effect>
                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
                                               Color="#30000000" Opacity="0.2"/>
