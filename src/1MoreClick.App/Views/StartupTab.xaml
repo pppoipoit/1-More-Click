@@ -29,12 +29,19 @@
                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
                                               Color="#30000000" Opacity="0.2"/>
                         </Image.Effect>
+                        <Image.RenderTransform>
+                            <TranslateTransform Y="7"/>
+                        </Image.RenderTransform>
                     </Image>
                 </StackPanel>
                 
                 <!-- T6 BANNER — theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
                 <!-- Loaded via UpdateBannerArt() on theme state changes; fallback to accent_01_{dark|light}.png -->
-                <Image x:Name="BannerArt" Stretch="Uniform" Width="704" Height="360" HorizontalAlignment="Left" Margin="0,0,0,18"/>
+                <Image x:Name="BannerArt" Stretch="Uniform" Width="704" Height="360" HorizontalAlignment="Left" Margin="0,0,0,18">
+                    <Image.RenderTransform>
+                        <TranslateTransform Y="-18"/>
+                    </Image.RenderTransform>
+                </Image>
                 </StackPanel>
 
             <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
@@ -45,6 +52,9 @@
                    Line B   dot x=46 y=40 10px AccentBrush; text x=64 y=36 14px TextPrimary  [Z1]
                    Line C   x=16  y=74  15px   TextMuted  "}"                         [Z1] -->
             <Grid Width="400" Height="100" ClipToBounds="False" HorizontalAlignment="Left">
+                    <Grid.RenderTransform>
+                        <TranslateTransform Y="-18"/>
+                    </Grid.RenderTransform>
 
                 <!-- Z0 — fake chip background (fixed 275x34, radius 8) -->
                 <Border Background="{DynamicResource BgBarBrush}" CornerRadius="8"
