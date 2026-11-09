@@ -15,7 +15,7 @@
              Background="{DynamicResource BgMainBrush}">
     <Grid Margin="36" ClipToBounds="False">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="750"/>
+            <ColumnDefinition Width="720"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -34,7 +34,7 @@
                 
                 <!-- T6 BANNER — theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
                 <!-- Loaded via UpdateBannerArt() on theme state changes; fallback to accent_01_{dark|light}.png -->
-                <Image x:Name="BannerArt" Stretch="Uniform" Width="736" Height="376" HorizontalAlignment="Left" Margin="0,0,0,18"/>
+                <Image x:Name="BannerArt" Stretch="Uniform" Width="704" Height="360" HorizontalAlignment="Left" Margin="0,0,0,18"/>
                 </StackPanel>
 
             <!-- T6c — FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
