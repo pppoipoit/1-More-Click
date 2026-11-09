@@ -29,9 +29,6 @@
                             <DropShadowEffect Direction="315" ShadowDepth="3" BlurRadius="9"
                                               Color="#30000000" Opacity="0.2"/>
                         </Image.Effect>
-                        <Image.RenderTransform>
-                            <TranslateTransform Y="9"/>
-                        </Image.RenderTransform>
                     </Image>
                 </StackPanel>
                 
