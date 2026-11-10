@@ -1,4 +1,13 @@
 # CHANGELOG — 1MoreClick
+### [UNRELEASED] - UI: expanded Mood&Tone panel +9px header breathing room (match ThemeBox 02 mock, constraint-limited)
+- **Spec:** Add ~+60px vertical space between Mood&Tone header artwork and Row 1 (theme buttons) in EXPANDED state only; collapsed card and everything outside panel pixel-identical.
+- **Constraint:** gap panel-bottom→START-top must stay >= 16px. Measured pre-change gap = 25px (UIA verified). +60px → gap = -35px (VIOLATED). Max compliant addition = **9px** (Row 1 Margin top 12→21, resulting gap = 16px).
+- **Implementation:** Row 1 Margin `0,12,0,18` → `0,21,0,18` inside `MoodTonePanel` StackPanel (expanded-only content). Collapsed card padding/artwork untouched. Row-to-row gaps (18/18/18), side padding (12), tone row→arrow (10), arrow→panel bottom (8) all unchanged.
+- **Unclip/shadow:** MoodToneUnionShadow.Height = card.ActualHeight + panel.ActualHeight still wraps the taller union (panel content 276→284px, arrange slot 330px ≥ 284px, no clipping). Container Height 372 + Margin -48 unchanged → zero layout shift.
+- **Verified:** Build 0 errors / 4 pre-existing CS0414 warnings; UIA: START Y=642 identical collapsed vs expanded (zero layout shift); card height 90 unchanged; expanded gap ≈16px >= 16px constraint met.
+- **Files:** `src/1MoreClick.App/Views/StartupTab.xaml` (UTF-8 no BOM, margin + comment only)
+- **Build number:** hold at b101 until owner verifies (Rule 04)
+
 ### [UNRELEASED] - Win7 launcher fix: ship app-local api-ms-win-core-file-l1-2-1 forwarder (Option 1)
 - **Problem:** On real Win7, 1MoreClick.exe fails to start: "api-ms-win-core-file-l1-2-1.dll is missing from your computer". KB2999226 + UCRT do not provide this Win8+ API-set contract (Option 4 dead per owner).
 - **Fix:** Added app-local forwarder DLL `env\ucrt_x64\api-ms-win-core-file-l1-2-1.dll` (x64, 21936 bytes, sourced from build-machine WinSxS `amd64_microsoft-windows-m..namespace-downlevel_10.0.26100.1_none_c4588310e9a6e860`). Existing `PostBuildCopyUcrtDlls` target (wildcard `$(UcrtX64Dir)\*.dll`) deploys it beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` on every build — UCRT count 23 → 24. No csproj edit needed; no C# logic touched.

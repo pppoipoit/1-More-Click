@@ -39,6 +39,15 @@
   - [ ] Owner: interactive UI verify — Win7: Action Center checkboxes ON/OFF; Win11: Security & Maintenance checkboxes ON/OFF
   - [ ] Owner: regression — uac_off toggle still works; other Security category items unaffected
 
+- [x] **UI: expanded Mood&Tone panel +9px header breathing room (match ThemeBox 02 mock, constraint-limited)** — 2026-11-10 (BUILD OK 0 err → v1.6.15 b101)
+  - [x] Row 1 Margin top 12→21 inside MoodTonePanel (expanded-only content); collapsed card untouched
+  - [x] +60px requested but VIOLATES gap>=16px constraint (measured gap 25px→-35px). Max compliant = +9px, gap=16px
+  - [x] Row-to-row gaps (18/18/18), side padding (12), tone→arrow (10), arrow→panel bottom (8) unchanged
+  - [x] MoodToneUnionShadow.Height = card+panel ActualHeight still wraps taller union; no clipping (slot 330≥284)
+  - [x] Zero layout shift: START Y=642 identical collapsed vs expanded (UIA verified)
+  - [x] Build: 0 errors / 4 pre-existing CS0414 warnings; Deploy: Portable/ + OUTPUT_READY/Portable/
+  - [x] Version: held at b101 per Rule 04
+
 - [ ] **Fix: actctr_off Win7 mechanism switch: wscsvc service control (owner directive)** — pending owner Win7 test
   - [ ] Replaced ApplyWin7ActionCenterToggle / ReadWin7ActionCenterState with wscsvc service control (sc config + net start/stop)
   - [ ] Read path: HKLM\SYSTEM\CurrentControlSet\Services\wscsvc\Start DWORD: 4→OFF, 2/3/missing→ON

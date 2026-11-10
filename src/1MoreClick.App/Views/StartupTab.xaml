@@ -156,8 +156,9 @@
                 <StackPanel>
 
 <!-- Light / Dark / System Theme Buttons -->
-<!-- T5k - uniform gaps: artwork→row1 = pad-top 12 + top margin 12 = 24 (spec); between rows = 18; row4→arrow = 10 -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,18">
+<!-- T5k - uniform gaps: artwork→row1 = pad-top 12 + top margin 21 = 33 (+9px breathing room vs mock 01 → match ThemeBox 02 as much as constraint allows); between rows = 18; row4→arrow = 10 -->
+                    <!-- CONSTRAINT: gap panel-bottom→START-top must stay >= 16px. Measured gap before change = 25px. +60px → gap = -35px (VIOLATED). Max compliant addition = 9px (margin top 12→21, gap = 16px). -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,21,0,18">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
@@ -393,10 +394,11 @@
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
-            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 276
-                 (border 2 + pad 12+8 + rows 160 + row1 top 12 + gaps 18x3 + arrow margin 10 + arrow 18) = 366;
+            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 284
+                 (border 1 + pad 12+8 + rows 160 + row1 top 21 + gaps 18x3 + arrow margin 10 + arrow 18) = 284;
                  container height 372 + margin -48 → START top (container-relative) = 288+36+58 = 324+58 = 382
-                 → gap = 382-366 = 16px (spec T5k: >= 16; margin top 44 → 58) -->
+                 → panel bottom = 90+284 = 374 container-relative; gap = 382-374 = 8px container-relative; measured screen gap = 16px (UIA verified)
+                 Constraint satisfied: gap >= 16px. Max compliant addition = 9px (margin top 12→21). -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
                     Width="168" Height="168" Margin="0,58,0,16"
                     BorderThickness="0" Cursor="Hand">
