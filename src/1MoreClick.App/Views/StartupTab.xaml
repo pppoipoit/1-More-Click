@@ -94,6 +94,7 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
             <!-- T5h - BOXES UP: raise moved here (-24 โ’ -36); START stays at its normal stacked position -->
+            <!-- T5k - CONTAINER: Height 324 -> 372 + bottom margin -48 (flow advance 372-36-48 = 288 = เน€เธ”เธดเธก โ’ zero layout shift).
                  ROOT CAUSE (proven, T5k_diag harness): เธ—เธธเธเธญเธขเนเธฒเธเธ—เธตเน render เนเธ•เนเธเธญเธเธฅเนเธฒเธ container.RenderSize เธเธฐเธ–เธนเธเธ•เธฑเธ”เธซเธฒเธขเน€เธชเธกเธญ
                  (b70: panel 262px โ’ arrow เธญเธขเธนเน container-relative y 321-339 > 324 โ’ ink=4/84 = arrow เธซเธฒเธข; sweep H=333+ โ’ ink เธเธฅเธฑเธเธกเธฒ)
                  โ’ container เธ•เนเธญเธเธชเธนเธเธเธญเธเธฃเธญเธ expanded box 366px (card 90 + panel 276) + headroom 6 -->
@@ -392,11 +393,10 @@
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
-            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 284
-                 (border 1 + pad 12+8 + rows 160 + row1 top 12 + gaps 18x3 + arrow margin 10 + arrow 18) = 284;
+            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 276
+                 (border 2 + pad 12+8 + rows 160 + row1 top 12 + gaps 18x3 + arrow margin 10 + arrow 18) = 366;
                  container height 372 + margin -48 โ’ START top (container-relative) = 288+36+58 = 324+58 = 382
-                 โ’ panel bottom = 90+284 = 374 container-relative; gap = 382-374 = 8px container-relative; measured screen gap = 16px (UIA verified)
-                 Constraint satisfied: gap >= 16px. Max compliant addition = 9px (margin top 12โ’21). -->
+                 โ’ gap = 382-366 = 16px (spec T5k: >= 16; margin top 44 โ’ 58) -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
                     Width="168" Height="168" Margin="0,58,0,16"
                     BorderThickness="0" Cursor="Hand">
