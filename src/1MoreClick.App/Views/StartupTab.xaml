@@ -156,8 +156,8 @@
                 <StackPanel>
 
 <!-- Light / Dark / System Theme Buttons -->
-<!-- T5k - uniform gaps: artworkโ’row1 = pad-top 12 + top margin 12 = 24 (spec); between rows = 18; row4โ’arrow = 10 -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,18">
+<!-- T6 - Compact Rows: header artworkโ’row1 = pad-top 12 + top margin 36 = 48 (+24px breathing room under artwork); between rows = 10 (saved 8px each from rows 1-3); row4โ’arrow = 10; net height change = 0 -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,36,0,10">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
@@ -247,8 +247,8 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- โ•โ•โ• Accent circles (T2-redo โ€” row 2: UniformGrid 4 เธเธญเธฅเธฑเธกเธเน; T5k row gap 18) โ•โ•โ• -->
-                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,18">
+                    <!-- โ•โ•โ• Accent circles (T2-redo โ€” row 2: UniformGrid 4 เธเธญเธฅเธฑเธกเธเน; T6 row gap 10) โ•โ•โ• -->
+                    <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,10">
                         <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
                             <Button.Template>
@@ -282,8 +282,8 @@
                             </Button.Template>
                         </Button>
                     </UniformGrid>
-                    <!-- โ•โ•โ• Mood selector (T2-redo โ€” row  ๏ธ3: เธ เธฒเธเธเธธเนเธก 48px; T5k row gap 18) โ•โ•โ• -->
-                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,18">
+                    <!-- โ•โ•โ• Mood selector (T2-redo โ€” row  ๏ธ3: เธ เธฒเธเธเธธเนเธก 48px; T6 row gap 10) โ•โ•โ• -->
+                    <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,10">
                         <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.2">
                             <Button.Template>
@@ -393,10 +393,10 @@
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
-            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 276
-                 (border 2 + pad 12+8 + rows 160 + row1 top 12 + gaps 18x3 + arrow margin 10 + arrow 18) = 366;
+            <!-- T6 - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 276
+                 (border 2 + pad 12+8 + rows 160 + row1 top 36 + gaps 10x3 + arrow margin 10 + arrow 18) = 366;
                  container height 372 + margin -48 โ’ START top (container-relative) = 288+36+58 = 324+58 = 382
-                 โ’ gap = 382-366 = 16px (spec T5k: >= 16; margin top 44 โ’ 58) -->
+                 โ’ gap = 382-366 = 16px (spec T6: >= 16; margin top 58 = unchanged) -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
                     Width="168" Height="168" Margin="0,58,0,16"
                     BorderThickness="0" Cursor="Hand">
