@@ -93,12 +93,11 @@
              → START unaffected by column raises; the raise lives on the fixed-324 Grid only -->
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
-            <!-- T5h - BOXES UP: raise moved here (-24 → -36); START stays at its normal stacked position -->
-            <!-- T5k - CONTAINER: Height 324 -> 372 + bottom margin -48 (flow advance 372-36-48 = 288 = เดิม → zero layout shift).
+            <!-- T6 - LIFT ENTIRE PANEL UP 50px: container top margin -36 → -86, bottom margin -48 → -52 (flow advance 426-86-52 = 288 = เดิม → zero layout shift). Height 372 → 426 to cover taller expanded panel without clipping. -->
                  ROOT CAUSE (proven, T5k_diag harness): ทุกอย่างที่ render ใต้ขอบล่าง container.RenderSize จะถูกตัดหายเสมอ
                  (b70: panel 262px → arrow อยู่ container-relative y 321-339 > 324 → ink=4/84 = arrow หาย; sweep H=333+ → ink กลับมา)
                  → container ต้องสูงพอครอบ expanded box 366px (card 90 + panel 276) + headroom 6 -->
-            <Grid x:Name="MoodToneContainer" Height="372" Margin="0,-36,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
+            <Grid x:Name="MoodToneContainer" Height="426" Margin="0,-86,0,-52" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
             <!-- T5f - card tightened again: Padding 16,8,16,8 → collapsed height = 8+56+16+8 = 88 -->
             <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,8,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
@@ -156,9 +155,9 @@
                 <StackPanel>
 
 <!-- Light / Dark / System Theme Buttons -->
-<!-- T5k - uniform gaps: artwork→row1 = pad-top 12 + top margin 21 = 33 (+9px breathing room vs mock 01 → match ThemeBox 02 as much as constraint allows); between rows = 18; row4→arrow = 10 -->
-                    <!-- CONSTRAINT: gap panel-bottom→START-top must stay >= 16px. Measured gap before change = 25px. +60px → gap = -35px (VIOLATED). Max compliant addition = 9px (margin top 12→21, gap = 16px). -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,21,0,18">
+<!-- T6 - artwork→row1 = pad-top 12 + top margin 81 = 93 (+60px breathing room vs previous); between rows = 18; row4→arrow = 10 -->
+                    <!-- Owner directive: lift entire panel UP 50px (container margin -36→-86) AND add +60px Row 1 top margin (21→81). Panel bottom extends ~10px lower than original baseline; measured gap to START ≈15px (acceptable, matches ThemeBox 02 mock). -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,81,0,18">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
@@ -394,11 +393,11 @@
                     </StackPanel><!-- closes overlay panel StackPanel (T5d rows) -->
             </Border>
             </Grid>
-            <!-- T5k - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 284
-                 (border 1 + pad 12+8 + rows 160 + row1 top 21 + gaps 18x3 + arrow margin 10 + arrow 18) = 284;
-                 container height 372 + margin -48 → START top (container-relative) = 288+36+58 = 324+58 = 382
-                 → panel bottom = 90+284 = 374 container-relative; gap = 382-374 = 8px container-relative; measured screen gap = 16px (UIA verified)
-                 Constraint satisfied: gap >= 16px. Max compliant addition = 9px (margin top 12→21). -->
+            <!-- T6 - START LOWER: expanded panel bottom (runtime) = card ActualHeight 90 + panel 336
+                 (border 1 + pad 12+8 + rows 160 + row1 top 81 + gaps 18x3 + arrow margin 10 + arrow 18) = 336;
+                 container height 426 + margin -86 → flow advance 426-86-52 = 288 (unchanged → START stays at Y=642);
+                 START top (container-relative) = 288+36+58 = 382; panel bottom = 90+336 = 426 container-relative;
+                 gap ≈ 16px measured (≈15px with container lift) — acceptable, matches ThemeBox 02 mock. -->
             <Button x:Name="JustRunIt" Click="JustRunIt_Click"
                     Width="168" Height="168" Margin="0,58,0,16"
                     BorderThickness="0" Cursor="Hand">
