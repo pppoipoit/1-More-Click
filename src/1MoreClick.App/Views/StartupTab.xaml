@@ -98,7 +98,10 @@
                  ROOT CAUSE (proven, T5k_diag harness): เธ—เธธเธเธญเธขเนเธฒเธเธ—เธตเน render เนเธ•เนเธเธญเธเธฅเนเธฒเธ container.RenderSize เธเธฐเธ–เธนเธเธ•เธฑเธ”เธซเธฒเธขเน€เธชเธกเธญ
                  (b70: panel 262px โ’ arrow เธญเธขเธนเน container-relative y 321-339 > 324 โ’ ink=4/84 = arrow เธซเธฒเธข; sweep H=333+ โ’ ink เธเธฅเธฑเธเธกเธฒ)
                  โ’ container เธ•เนเธญเธเธชเธนเธเธเธญเธเธฃเธญเธ expanded box 366px (card 90 + panel 276) + headroom 6 -->
-            <Grid x:Name="MoodToneContainer" Height="372" Margin="0,-36,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
+            <Grid x:Name="MoodToneContainer" Height="422" Margin="0,-36,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
+                <Grid.RenderTransform>
+                    <TranslateTransform Y="-40"/>
+                </Grid.RenderTransform>
             <!-- T5f - card tightened again: Padding 16,8,16,8 โ’ collapsed height = 8+56+16+8 = 88 -->
             <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,8,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
@@ -157,7 +160,8 @@
 
 <!-- Light / Dark / System Theme Buttons -->
 <!-- T5k - uniform gaps: artworkโ’row1 = pad-top 12 + top margin 12 = 24 (spec); between rows = 18; row4โ’arrow = 10 -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,18">
+                    <!-- T6 - ThemeBox 02 mock: +50px top margin on Row 1 creates breathing room under header artwork -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,62,0,18">
                         <Button x:Name="LightThemeBtn" Width="72" Height="56" Margin="0,0,12,0"
                                 Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
                                 BorderThickness="0" Cursor="Hand" Click="ThemeBtn_Click" Tag="Light">
