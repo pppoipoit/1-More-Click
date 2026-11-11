@@ -98,9 +98,9 @@
                  ROOT CAUSE (proven, T5k_diag harness): เธ—เธธเธเธญเธขเนเธฒเธเธ—เธตเน render เนเธ•เนเธเธญเธเธฅเนเธฒเธ container.RenderSize เธเธฐเธ–เธนเธเธ•เธฑเธ”เธซเธฒเธขเน€เธชเธกเธญ
                  (b70: panel 262px โ’ arrow เธญเธขเธนเน container-relative y 321-339 > 324 โ’ ink=4/84 = arrow เธซเธฒเธข; sweep H=333+ โ’ ink เธเธฅเธฑเธเธกเธฒ)
                  โ’ container เธ•เนเธญเธเธชเธนเธเธเธญเธเธฃเธญเธ expanded box 366px (card 90 + panel 276) + headroom 6 -->
-            <Grid x:Name="MoodToneContainer" Height="372" Margin="0,-36,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
+            <Grid x:Name="MoodToneContainer" Height="372" Margin="0,-6,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
             <!-- T5f - card tightened again: Padding 16,8,16,8 โ’ collapsed height = 8+56+16+8 = 88 -->
-            <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,8,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
+            <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,0,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
 
                     <!-- T5e - header = owner artwork, PLAIN IMAGE (not clickable); bk=dark artwork(light theme) / wh=light artwork(dark theme); switched in ApplySet1Palette/ApplySet2Palette -->
