@@ -353,7 +353,20 @@ Start-Process "Portable\1MoreClick.exe"
 - **Proof:** `dotnet build src/1MoreClick.App/1MoreClick.App.csproj -c Release` → 0 errors / 4 pre-existing CS0414 warnings. Both `Portable\1MoreClick.exe` and `OUTPUT_READY\Portable\1MoreClick.exe` rebuilt at 19:03:08.
 - **Note:** `where.exe msbuild` not found on PATH, but `dotnet build` works correctly for net48 WPF target.
 
----
+## MCP Availability (2026-11-12)
+Config: `C:\Users\Admin\AppData\Roaming\Code\User\globalStorage\saoudrizwan.claude-dev\settings\cline_mcp_settings.json`
+Backup: `cline_mcp_settings.json.bak-25691112_1919` (same folder, pre-change snapshot)
+
+| Server | Package | Version | Configured | Connected | Test Result |
+|--------|---------|---------|-----------|-----------|-------------|
+| bindings | — (streamableHttp) | — | ✅ | ❌ | 401 Unauthorized (needs token) |
+| githubcopilot | — (streamableHttp) | — | ✅ | ❌ | 401 Unauthorized (needs token) |
+| sequentialthinking | @modelcontextprotocol/server-sequential-thinking | 2.1.1 | ✅ | ✅ | initialize + tools/list + tools/call(sequentialthinking) all OK |
+| context7 | @upstash/context7-mcp | 4.7.0 | ✅ | ✅ | initialize + tools/list OK; resolve-library-id query "wpf" requires libraryName param (server live) |
+| powershell | @imrrd/powershell-mcp | 0.9.1 | ✅ | ✅ | initialize + tools/list OK; run_powershell Get-Date → exit_code 0 |
+| github | @modelcontextprotocol/server-github | 2025.4.8 | ✅ | ❌ | disabled=true — owner PAT required (`GITHUB_PERSONAL_ACCESS_TOKEN`), not supplied |
+
+Existing servers (bindings, githubcopilot) preserved untouched. GitHub server added disabled until owner supplies a PAT.
 
 ## 9. BUG PATCH STATUS
 
