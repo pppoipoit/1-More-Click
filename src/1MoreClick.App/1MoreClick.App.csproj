@@ -8,6 +8,7 @@
     <Nullable>disable</Nullable>
     <LangVersion>9.0</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\icon\1moreclick.ico</ApplicationIcon>
     <OutputPath>bin\$(Configuration)\net48\</OutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
@@ -111,5 +112,6 @@
     <Resource Include="Resources\Images\banner\smooth_02.png" />
     <Resource Include="Resources\Images\banner\smooth_03.png" />
     <Resource Include="Resources\Images\banner\smooth_04.png" />
+    <Resource Include="assets\icon\1moreclick.ico" />
   </ItemGroup>
 </Project>

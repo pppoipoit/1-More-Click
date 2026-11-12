@@ -5,7 +5,8 @@
         Title="1 More Click" Height="720" Width="1280"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource BgMainBrush}">
+        Background="{DynamicResource BgMainBrush}"
+        Icon="assets/icon/1moreclick.ico">
 
     <Grid>
         <Grid.RowDefinitions>
