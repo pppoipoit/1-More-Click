@@ -2,7 +2,7 @@
 
 > **Purpose:** Self-contained project handoff for new chat sessions with zero context.
 > **Last Updated:** 2026-11-12
-> **Current Commit:** `09f65b7` (work/2026-10-30-stabilize)
+> **Current Commit:** `e553709` (work/2026-10-30-stabilize)
 
 ---
 
