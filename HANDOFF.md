@@ -346,6 +346,13 @@ Start-Process "Portable\1MoreClick.exe"
 
 # 4. If pass → copy to OUTPUT_READY
 
+## Build Environment Verification (2026-11-12)
+- **dotnet SDK:** 8.0.422 (also 5.0.408, 6.0.424, 7.0.410, 9.0.315, 10.0.401, 11.0.100-rc.3)
+- **MSBuild:** C:\Windows\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe (exists)
+- **node:** v26.13.0 | **npx:** 11.20.0 | **git:** 2.55.0.windows.1
+- **Proof:** `dotnet build src/1MoreClick.App/1MoreClick.App.csproj -c Release` → 0 errors / 4 pre-existing CS0414 warnings. Both `Portable\1MoreClick.exe` and `OUTPUT_READY\Portable\1MoreClick.exe` rebuilt at 19:03:08.
+- **Note:** `where.exe msbuild` not found on PATH, but `dotnet build` works correctly for net48 WPF target.
+
 ---
 
 ## 9. BUG PATCH STATUS
