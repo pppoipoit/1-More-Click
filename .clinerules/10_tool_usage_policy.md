@@ -11,7 +11,7 @@ C# interpolated strings, UTF-16 BE BOM, และ syntax ของ C#
 
 | งาน | ตัวอย่าง |
 |-----|---------|
-| อ่านสถานะ Registry (วินิจฉัย) | `Get-ItemProperty HKCU:\...\CheckSetting` |
+| อ่านสถานะ Registry (วินิจฉัย) | `Get-ItemProperty` (อ่านค่ารีจิสทรีเฉพาะ, วินิจฉัย, ไม่เขียนทับ) |
 | ตรวจสอบระบบ | `bcdedit /enum`, `powercfg`, `Get-Service` |
 | สำรองไฟล์ / กู้คืน | `Copy-Item`, `Expand-Archive` |
 | Build automation | `MSBuild`, `dotnet build` |

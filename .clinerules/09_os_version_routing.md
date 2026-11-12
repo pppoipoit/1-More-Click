@@ -20,7 +20,7 @@
 4. ใช้ `OSCapabilityService.Current.Supports(item.SupportedOS)` เป็น gate
 5. ใช้ `Win7RegistryAdapter` เป็น legacy mapping layer (fail-closed) สำหรับ mappings ที่รองรับ Win7:
    - `Win7RegistryAdapter` ไม่เขียน registry เอง และไม่เช็ค OS เอง — caller ต้องถาม `OSCapabilityService.Current.IsWin7` ก่อน
-   - ถ้าไม่มี mapping → fail-closed (false) ห้ามเดา path
+   - ถ้าไม่มี mapping → fail-closed ห้ามเดา path
 6. เมื่อ apply บน OS ที่ไม่รองรับ → drop write + log tsundere (ห้าม crash)
 
 ## Comment
@@ -29,16 +29,11 @@
 
 ## ตัวอย่าง
 
-### wu_os (Windows Update)
-
-- Win10/Win11: ใช้ `NoAutoUpdate` (HKLM\...\WindowsUpdate\AU)
-- Win7: ใช้ legacy key `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update` + value `AUOptions` (4=auto ON, 1=disabled OFF) ผ่าน `Win7RegistryAdapter`
-- ค่าเลขต่างกันระหว่าง OS → ต้อง remap ค่าด้วย
 
 ### actctr_off (Security & Maintenance Notification)
 
-- Win10/Win11: ใช้ universal 3-key approach (ดู `08_notification_toggle_spec.md`)
-- Win7: **disabled (grayed out)** — ไม่มี registry key ที่เขียนได้ → `Win7RegistryAdapter.HasWin7Support("actctr_off") == false`
+
+- Win7: **disabled (grayed out)** — ไม่รองรับบน Windows 7
 - log tsundere message เช่น `[Win7] actctr_off บากะ! ไม่รองรับบน Windows 7`
 
 ## ห้ามทำ
