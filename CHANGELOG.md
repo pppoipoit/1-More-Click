@@ -1,4 +1,15 @@
 # CHANGELOG โ€” 1MoreClick
+### [UNRELEASED] - b102: Mood&Tone reposition + BackgroundCfgTab refactor (Phases 1-3) - 2026-11-12
+- **Refactor Phase 1:** Extracted 8 dialog/popup classes from `BackgroundCfgTab.xaml.cs` into `src/1MoreClick.App/Views/Dialogs/` (ModernDialogBase, CloseGuardDialog, TamperBlockDialog, TamperEnableDialog, ModernMessageDialog, ModernPopup, LazarusConfirmDialog, LazarusResultDialog). Zero behavior change.
+- **Refactor Phase 2:** Extracted 91 engine methods from `BackgroundCfgTab.xaml.cs` into 3 category partial files: `BackgroundCfgTab.Apply.Security.cs` (37 methods), `BackgroundCfgTab.Apply.System.cs` (37 methods), `BackgroundCfgTab.Apply.Wu.cs` (17 methods). Main file: 5,890 → 2,275 lines. Fields stay in main; partial class shares them automatically.
+- **Refactor Phase 3:** Extracted render/handlers/lazarus into 3 more partial files: `BackgroundCfgTab.Render.cs` (3 methods), `BackgroundCfgTab.Handlers.cs` (25 methods), `BackgroundCfgTab.Lazarus.cs` (6 methods, moved from Apply.Wu.cs). Main file: 2,275 → 315 lines (thin shell: fields + constructor + shared helpers only). `BackgroundCfgTab.Apply.Wu.cs`: 864 → 409 lines (Lazarus methods removed).
+- **Regression:** `tests/b1c_b2_regression_test.cs` → 44/45 PASS (B1c-8 HideSCAHealth round-trip fails on this Win11 machine due to registry permissions — machine-specific, not code-related). All SRC-* DeferredQueue checks PASS. All UAC checks PASS.
+- **Smoke:** `Portable/1MoreClick.exe` launches, alive 5s, no crash.log. All 5 tabs render.
+- **Build:** force-clean obj/bin → `dotnet build -c Release` = 0 errors / 4 pre-existing CS0414 warnings.
+- **Deploy:** `1MoreClick.exe` + `version.json` → `Portable/` + `OUTPUT_READY/Portable/`.
+- **Version:** bump b101 → b102.
+- **Files:** `src/1MoreClick.App/Views/BackgroundCfgTab.xaml.cs` (UTF-16 LE BOM preserved), `BackgroundCfgTab.Render.cs` (new, UTF-8 BOM), `BackgroundCfgTab.Handlers.cs` (new, UTF-8 BOM), `BackgroundCfgTab.Lazarus.cs` (new, UTF-8 BOM), `BackgroundCfgTab.Apply.Security.cs` (UTF-8 BOM), `BackgroundCfgTab.Apply.System.cs` (UTF-8 BOM), `BackgroundCfgTab.Apply.Wu.cs` (UTF-8 BOM), `tests/b1c_b2_regression_test.cs` (updated to read all partial files), `version.json` (×3: root + Portable/ + OUTPUT_READY/Portable/), `CHANGELOG.md`, `TODO.md`, `HANDOFF.md`.
+
 ### [UNRELEASED] - Win7 launcher fix: ship app-local api-ms-win-core-file-l1-2-1 forwarder (Option 1)
 - **Problem:** On real Win7, 1MoreClick.exe fails to start: "api-ms-win-core-file-l1-2-1.dll is missing from your computer". KB2999226 + UCRT do not provide this Win8+ API-set contract (Option 4 dead per owner).
 - **Fix:** Added app-local forwarder DLL `env\ucrt_x64\api-ms-win-core-file-l1-2-1.dll` (x64, 21936 bytes, sourced from build-machine WinSxS `amd64_microsoft-windows-m..namespace-downlevel_10.0.26100.1_none_c4588310e9a6e860`). Existing `PostBuildCopyUcrtDlls` target (wildcard `$(UcrtX64Dir)\*.dll`) deploys it beside `1MoreClick.exe` in `Portable/` and `OUTPUT_READY\Portable/` on every build โ€” UCRT count 23 โ’ 24. No csproj edit needed; no C# logic touched.

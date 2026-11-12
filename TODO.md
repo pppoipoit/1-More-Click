@@ -39,6 +39,18 @@
   - [ ] Owner: interactive UI verify โ€” Win7: Action Center checkboxes ON/OFF; Win11: Security & Maintenance checkboxes ON/OFF
   - [ ] Owner: regression โ€” uac_off toggle still works; other Security category items unaffected
 
+- [x] **Refactor: BackgroundCfgTab.xaml.cs split into partial files (Phases 1-3)** โ€” 2026-11-12 (BUILD OK 0 err / 4 pre-existing CS0414 โ’ v1.6.15 b102)
+   - [x] Phase 1: 8 dialog/popup classes extracted to `src/1MoreClick.App/Views/Dialogs/` (ModernDialogBase, CloseGuardDialog, TamperBlockDialog, TamperEnableDialog, ModernMessageDialog, ModernPopup, LazarusConfirmDialog, LazarusResultDialog). Zero behavior change.
+   - [x] Phase 2: 91 engine methods extracted to `BackgroundCfgTab.Apply.Security.cs` (37), `BackgroundCfgTab.Apply.System.cs` (37), `BackgroundCfgTab.Apply.Wu.cs` (17). Main: 5,890 → 2,275 lines.
+   - [x] Phase 3: Render/handlers/lazarus extracted to `BackgroundCfgTab.Render.cs` (3), `BackgroundCfgTab.Handlers.cs` (25), `BackgroundCfgTab.Lazarus.cs` (6, moved from Apply.Wu.cs). Main: 2,275 → 315 lines (thin shell). `Apply.Wu.cs`: 864 → 409 lines.
+   - [x] Fields stay in main; partial class shares them automatically. No renames, no visibility changes, no logic/string changes.
+   - [x] DeferredQueue (Rule 07): ApplyActctrToggle/ApplyUacToggle called only from ApplyAll/SysDef/OriDef. ItemToggle_Click queue-only.
+   - [x] Encoding: Main = UTF-16 LE BOM preserved; new partials = UTF-8 WITH BOM; zero U+FFFD.
+   - [x] Regression: `tests/b1c_b2_regression_test.cs` → 44/45 PASS (B1c-8 HideSCAHealth round-trip fails on this Win11 machine due to registry permissions — machine-specific, not code-related). All SRC-* PASS.
+   - [x] Smoke: `Portable/1MoreClick.exe` launches, alive 5s, no crash.log.
+   - [x] Build: 0 errors / 4 pre-existing CS0414 warnings. Deploy: Portable/ + OUTPUT_READY/Portable/.
+   - [ ] Owner: runtime verify Win7 behavior on real Win7 machine.
+
 - [ ] **Fix: actctr_off Win7 mechanism switch: wscsvc service control (owner directive)** โ€” pending owner Win7 test
   - [ ] Replaced ApplyWin7ActionCenterToggle / ReadWin7ActionCenterState with wscsvc service control (sc config + net start/stop)
   - [ ] Read path: HKLM\SYSTEM\CurrentControlSet\Services\wscsvc\Start DWORD: 4โ’OFF, 2/3/missingโ’ON

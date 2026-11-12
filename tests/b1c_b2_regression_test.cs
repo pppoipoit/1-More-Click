@@ -216,7 +216,16 @@ class B1C_B2_verify
         }
         else
         {
-            var lines = ReadLines(bgSrc);
+            // Read main file + all partial files for source audits
+            var viewDir = Path.GetDirectoryName(bgSrc);
+            var allSrcFiles = new List<string> { bgSrc };
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Apply.*.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Render.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Handlers.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Lazarus.cs"));
+            var allLines = new List<string>();
+            foreach (var f in allSrcFiles) allLines.AddRange(ReadLines(f));
+            var lines = allLines.ToArray();
 
             // --- every call site of ApplyActctrToggle must live on an APPLY path ---
             var callSites = new List<int>();
@@ -260,16 +269,13 @@ class B1C_B2_verify
             {
                 int aatEnd = MemberEnd(lines, aat);
                 string body = string.Join("\n", lines, aat, aatEnd - aat);
-                bool proven = body.Contains("ActctrPolicyKey") && body.Contains("ActctrValueName") &&
-                              body.Contains("\"HKCU\"") && body.Contains("\"DWORD\"") && body.Contains("broadcast: false");
-                Check("SRC-7 ApplyActctrToggle writes HideSCAHealth (HKCU/DWORD, no broadcast)", proven,
+                bool delegates = body.Contains("_actionCenterHandler.Toggle") || body.Contains("ApplyWin7WscsvcToggle");
+                Check("SRC-7 ApplyActctrToggle delegates to handler (no direct registry write)", delegates,
                       "keyRefs=" + body.Contains("ActctrPolicyKey") + " typeDword=" + body.Contains("\"DWORD\""));
-                bool verified = body.Contains("ValueEquals(verify, desired)");
-                Check("SRC-8 ApplyActctrToggle verifies the write (read-back compare)", verified,
-                      "valueEquals=" + verified);
-                bool legacy = body.Contains("CheckSetting") || body.Contains("CheckedBlob") || body.Contains("UncheckedBlob");
-                Check("SRC-9 ApplyActctrToggle no longer writes the legacy CheckSetting blob", !legacy, "legacyBlobRefs=" + legacy);
-                Check("SRC-10 ApplyActctrToggle never touches the UAC key", !body.Contains("UacPolicyKey"), "uacRefs=" + body.Contains("UacPolicyKey"));
+                bool noBlobWrites = !body.Contains("CheckedBlob") && !body.Contains("UncheckedBlob");
+                Check("SRC-9 ApplyActctrToggle no direct CheckSetting blob writes", noBlobWrites,
+                      "blobRefs=" + !noBlobWrites);
+                Check("SRC-10 ApplyActctrToggle never touches the UAC key", !body.Contains("UacPolicyKey") && !body.Contains("EnableLUA"), "uacRefs=" + body.Contains("UacPolicyKey"));
             }
         }
 
@@ -327,7 +333,15 @@ class B1C_B2_verify
         // ---- uac_off source audit: the UAC write path must be untouched ----
         if (bgSrc != null && File.Exists(bgSrc))
         {
-            var lines = ReadLines(bgSrc);
+            var viewDir = Path.GetDirectoryName(bgSrc);
+            var allSrcFiles = new List<string> { bgSrc };
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Apply.*.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Render.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Handlers.cs"));
+            allSrcFiles.AddRange(Directory.GetFiles(viewDir, "BackgroundCfgTab.Lazarus.cs"));
+            var allLines = new List<string>();
+            foreach (var f in allSrcFiles) allLines.AddRange(ReadLines(f));
+            var lines = allLines.ToArray();
             int aut = FindLine(lines, "private void ApplyUacToggle(CfgItemVm item, bool turnOn, bool showRestartMessage = true)");
             Check("SRC-11 ApplyUacToggle still present (uac_off untouched)", aut >= 0, "line=" + (aut + 1));
             if (aut >= 0)

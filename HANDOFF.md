@@ -1,8 +1,8 @@
 # HANDOFF.md — 1MoreClick
 
 > **Purpose:** Self-contained project handoff for new chat sessions with zero context.
-> **Last Updated:** 2026-09-10
-> **Current Commit:** `5634452dad44e285acafbc7fd2e8180f3f204de6` (main)
+> **Last Updated:** 2026-11-12
+> **Current Commit:** `09f65b7` (work/2026-10-30-stabilize)
 
 ---
 
@@ -11,8 +11,8 @@
 | Field               | Value                                                            |
 | ------------------- | ---------------------------------------------------------------- |
 | **Name**            | 1 More Click                                                     |
-| **Version**         | v1.6.7                                                           |
-| **Build Number**    | 78                                                               |
+| **Version**         | v1.6.15                                                           |
+| **Build Number**    | 102                                                               |
 | **Repo Path**       | `e:\Project\1 More Click\1 More Click v0.5`                      |
 | **Remote**          | `https://github.com/pppoipoit/1-More-Click.git`                  |
 | **EXE (Working)**   | `Portable\1MoreClick.exe`                                        |
