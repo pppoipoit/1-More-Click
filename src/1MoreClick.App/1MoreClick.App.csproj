@@ -113,5 +113,6 @@
     <Resource Include="Resources\Images\banner\smooth_03.png" />
     <Resource Include="Resources\Images\banner\smooth_04.png" />
     <Resource Include="assets\icon\1moreclick.ico" />
+    <Resource Include="assets\icon\Blank.ico" />
   </ItemGroup>
 </Project>

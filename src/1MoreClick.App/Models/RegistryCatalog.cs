@@ -192,14 +192,18 @@ namespace OneMoreClick.Models
                 ValueName="ShowSuperHidden", ValueType="DWORD", CfgValue=1, DefaultValue=0, OnValue=1, MissingMeansOn=false, MicrosoftDefault=0,
                 SupportedOS=new[]{"win7","win10","win11"} },
             // ── B-5: Explorer additions ────────────────────────────────────────────
-            // Both need DELETE semantics on OFF (delete value / delete whole key), so
-            // they are routed as dedicated actions via SystemSpecialAction — the toggle
-            // click still ONLY queues; writes happen exclusively on APPLY ALL.
-            // CfgValue/DefaultValue are Export/Import placeholders only.
+            // lnk_arrow_off: HKLM Shell Icons "29" = blank icon path (shortcut arrow hidden).
+            //   ON  = write "29" = %ProgramData%\1MoreClick\Blank.ico,0  (ExpandString)
+            //   OFF = delete "29" value (arrow restored)
+            // ctx_classic: HKCU\...\CLSID\{86ca1aa0-...}\InprocServer32 — classic/modern menu.
+            // Both need DELETE semantics on OFF, routed via SystemSpecialAction.
             new RegistryEntry { Id="lnk_arrow_off", Category="explorer",
                 Label="Shortcut Arrow Removal",
-                Hive="HKCU", Key=@"Software\Microsoft\Windows\CurrentVersion\Explorer",
-                ValueName="IsShortcut", ValueType="STRING", CfgValue="", DefaultValue=null, OnValue="", MissingMeansOn=false,
+                Hive="HKLM", Key=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons",
+                ValueName="29", ValueType="ExpandString",
+                CfgValue=@"%ProgramData%\1MoreClick\Blank.ico,0",
+                DefaultValue=null, OnValue=@"%ProgramData%\1MoreClick\Blank.ico,0",
+                MicrosoftDefault=null, MissingMeansOn=false,
                 SupportedOS=new[]{"win10","win11"} },
             new RegistryEntry { Id="ctx_classic", Category="explorer",
                 Label="Classic Context Menu (Win10-style)",

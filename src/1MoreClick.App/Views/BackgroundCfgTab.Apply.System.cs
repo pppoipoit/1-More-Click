@@ -66,6 +66,35 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         public BackgroundCfgTab()
         {
             InitializeComponent();
+
+            // โ”€โ”€ Deploy Blank.ico to %ProgramData%\1MoreClick\Blank.ico โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+            // Stable runtime path for Shell Icons "29" value. Never reference repo/assets path.
+            try
+            {
+                var programDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "1MoreClick");
+                Directory.CreateDirectory(programDataDir);
+                var blankIcoDest = Path.Combine(programDataDir, "Blank.ico");
+                if (!File.Exists(blankIcoDest))
+                {
+                    var uri = new Uri("pack://application:,,,/assets/icon/Blank.ico");
+                    var info = Application.GetResourceStream(uri);
+                    if (info != null && info.Stream != null)
+                    {
+                        using (var fs = new FileStream(blankIcoDest, FileMode.Create, FileAccess.Write))
+                            info.Stream.CopyTo(fs);
+                        Log("[BOOT] Deployed Blank.ico to " + blankIcoDest);
+                    }
+                    else
+                    {
+                        Log("[BOOT] WARNING: Blank.ico resource not found; shortcut arrow OFF may not work.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("[BOOT] Blank.ico deploy failed: " + ex.Message);
+            }
+
             _actionCenterHandler = new ActionCenterHandler(msg => Log(msg), msg => DebugActctrLog(msg));
             _allItems = CfgItemVm.All();
 
@@ -704,9 +733,11 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         // Both need DELETE semantics on OFF (delete value / delete whole key), so they
         // are routed as dedicated actions through the SAME deferred queue
         // (SystemSpecialAction): toggle click still only queues; APPLY ALL commits.
-        // WM_SETTINGCHANGE is NOT enough for these two — an Explorer restart or
-        // logoff/logon is required, so we never call RefreshExplorer() here.
-        private const string ShortcutArrowKey      = @"Software\Microsoft\Windows\CurrentVersion\Explorer";
+        // lnk_arrow_off writes to HKLM Shell Icons "29" (ExpandString) to avoid WOW6432
+        // redirection when running as 32-bit on 64-bit OS — RegistryHelper uses Registry64 view.
+        private const string ShellIconsKey      = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
+        private const string ShellIconsValueName = "29";
+        private const string BlankIcoRelative  = @"%ProgramData%\1MoreClick\Blank.ico,0";
         private const string ClassicCtxClsidParent = @"Software\Classes\CLSID";
         private const string ClassicCtxClsidName   = "{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
         private const string ClassicCtxKey         = ClassicCtxClsidParent + "\\" + ClassicCtxClsidName + @"\InprocServer32";
@@ -737,13 +768,13 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 "...ไม่ใช่ฉันอยากบังคับหรอกนะ แต่มันเป็นกฎของ Windows ต่างหาก!");
         }
 
-        // READ: arrow overlay removed ⇔ IsShortcut value EXISTS (any data, incl. "").
+        // READ: arrow overlay removed ⇔ Shell Icons "29" value EXISTS.
         private void LoadShortcutArrowState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
         {
-            var current = RegistryHelper.ReadValue("HKCU", ShortcutArrowKey, "IsShortcut");
+            var current = RegistryHelper.ReadValue("HKLM", ShellIconsKey, ShellIconsValueName);
             item.IsOn = current != null;
-            Log($"[LOAD] explorer {item.Id}: IsShortcut={(current != null ? "\"\" (present)" : "ABSENT")} → IsOn={item.IsOn}");
-            snapshotSeed[item.Id] = current; // null ⇒ snapshot records ABSENT (SysDef deletes)
+            Log("[LOAD] explorer " + item.Id + ": Shell Icons 29=" + (current != null ? "\"" + current + "\"" : "ABSENT") + " -> IsOn=" + item.IsOn);
+            snapshotSeed[item.Id] = current; // null => snapshot records ABSENT (SysDef deletes)
         }
 
         // READ: classic context menu ON ⇔ InprocServer32 key exists.
@@ -755,71 +786,204 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             snapshotSeed[item.Id] = keyExists ? "" : null;
         }
 
-        // EXECUTE (APPLY ALL only): ON = remove arrow (write IsShortcut="") ;
-        // OFF = restore arrow (DELETE the IsShortcut value).
+        // EXECUTE (APPLY ALL only): ON = write Shell Icons "29" = blank icon path (hide arrow);
+// OFF = delete "29" value (restore arrow). HKLM hive, Registry64 view (no WOW6432 redirect).
         private void ApplyShortcutArrow(bool turnOn)
         {
             var item = _allItems.FirstOrDefault(i => IsShortcutArrowItem(i));
             try
             {
-                Log($"[EXPLORER] Shortcut arrow: {(turnOn ? "ON" : "OFF")}");
+                Log("[EXPLORER] Shortcut arrow: " + (turnOn ? "ON" : "OFF"));
 
+                // Primary write: HKLM Shell Icons "29" = blank path (ExpandString)
                 var (ok, msg) = turnOn
-                    ? RegistryHelper.WriteValue("HKCU", ShortcutArrowKey, "IsShortcut", "", "STRING", broadcast: false)
-                    : RegistryHelper.DeleteValue("HKCU", ShortcutArrowKey, "IsShortcut");
+                    ? RegistryHelper.WriteValue("HKLM", ShellIconsKey, ShellIconsValueName, BlankIcoRelative, "ExpandString", broadcast: false)
+                    : RegistryHelper.DeleteValue("HKLM", ShellIconsKey, ShellIconsValueName);
 
-                var actual = RegistryHelper.ReadValue("HKCU", ShortcutArrowKey, "IsShortcut");
+                // Read-back verify (ExpandString env vars are expanded on read)
+                var blankExpanded = Environment.ExpandEnvironmentVariables(BlankIcoRelative);
+                var actual = RegistryHelper.ReadValue("HKLM", ShellIconsKey, ShellIconsValueName);
                 bool verified = turnOn
-                    ? actual != null && actual.ToString() == ""
+                    ? actual != null && actual.ToString() == blankExpanded
                     : actual == null;
-                Log($"[VERIFY] lnk_arrow_off: desired={(turnOn ? "\"\" (present)" : "ABSENT")}, actual={(actual != null ? "\"" + actual + "\"" : "ABSENT")}");
+                Log("[VERIFY] lnk_arrow_off: desired=" + (turnOn ? "\"" + BlankIcoRelative + "\"" : "ABSENT") + ", actual=" + (actual != null ? "\"" + actual + "\"" : "ABSENT"));
+
+                // Fallback: reg import if primary write/verify failed
+                if (!ok || !verified)
+                {
+                    Log("[EXPLORER] Primary write failed (ok=" + ok + ", verified=" + verified + "); trying reg import fallback...");
+                    var regFallbackOk = TryRegImportFallback(turnOn);
+                    if (regFallbackOk)
+                    {
+                        // Re-verify after fallback
+                        actual = RegistryHelper.ReadValue("HKLM", ShellIconsKey, ShellIconsValueName);
+                        verified = turnOn
+                            ? actual != null && actual.ToString() == blankExpanded
+                            : actual == null;
+                        Log("[VERIFY] lnk_arrow_off (after reg import): desired=" + (turnOn ? "\"" + BlankIcoRelative + "\"" : "ABSENT") + ", actual=" + (actual != null ? "\"" + actual + "\"" : "ABSENT"));
+                        ok = verified;
+                        msg = verified ? "OK (reg import fallback)" : "verify failed after reg import";
+                    }
+                }
 
                 if (ok && verified)
                 {
                     if (item != null) { item.IsOn = turnOn; item.IsBlocked = false; }
                     MarkExplorerShellChanged();
-                    if (!turnOn)
-                    {
-                        // Step 1: Soft refresh — non-destructive (ie4uinit + WM_SETTINGCHANGE)
-                        if (BroadcastSettingChange())
-                        {
-                            Log(">> Explorer refresh: WM_SETTINGCHANGE broadcast sent.");
-                        }
-                        try
-                        {
-                            Process.Start(new ProcessStartInfo("ie4uinit.exe", "-show")
-                            {
-                                CreateNoWindow = true,
-                                UseShellExecute = false
-                            });
-                            Log("[EXPLORER] overlay cache refresh: ie4uinit -show");
-                        }
-                        catch (Exception ex)
-                        {
-                            Log($">> Explorer refresh: ie4uinit -show failed: {ex.Message}");
-                        }
 
-                        // Step 2: Notify user — reboot/logoff recommended; never force restart Explorer
-                        ModernPopup.Info(
-                            Window.GetWindow(this),
-                            "Shortcut Arrow Updated",
-                            "เปลี่ยนค่าให้แล้วนะ! แต่ลูกศรอาจจะยังไม่กลับมาทันที\n" +
-                            "ถ้าไม่รีบก็แค่ Restart เครื่องหรือ Log off ครั้งหน้าก็ได้~");
-                        Log("[EXPLORER] Notified user: reboot/logoff recommended for shortcut arrow overlay refresh.");
+                    // Refresh: SHChangeNotify + WM_SETTINGCHANGE broadcast
+                    NotifyShellChange();
+                    if (BroadcastSettingChange())
+                    {
+                        Log(">> Explorer refresh: WM_SETTINGCHANGE broadcast sent.");
                     }
+
+                    // Consent-gated Explorer restart (one dialog per apply batch)
+                    AskExplorerRestartConsent();
                     return;
                 }
 
                 if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
-                Log($"BLOCKED: Shortcut Arrow Removal: {msg}");
+                Log("BLOCKED: Shortcut Arrow Removal: " + msg);
             }
             catch (Exception ex)
             {
                 if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
-                Log($"BLOCKED: Shortcut Arrow Removal: {ex.Message}");
+                Log("BLOCKED: Shortcut Arrow Removal: " + ex.Message);
             }
         }
 
+
+
+        // โ”€โ”€ Shortcut arrow: reg-import fallback (owner-proven .reg files) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        // On 64-bit OS from a 32-bit process, use %windir%\Sysnative\reg.exe to avoid
+        // WOW6432 redirection. On 64-bit process, reg.exe works natively.
+        private bool TryRegImportFallback(bool turnOn)
+        {
+            string regFileName = turnOn ? "RemoveArrow.reg" : "RestoreArrow.reg";
+            string regFileSrc = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "assets", "reg", regFileName);
+            if (!File.Exists(regFileSrc))
+            {
+                regFileSrc = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "reg", regFileName);
+            }
+            if (!File.Exists(regFileSrc))
+            {
+                Log("[EXPLORER] reg fallback: " + regFileName + " not found at " + regFileSrc);
+                return false;
+            }
+
+            string regFileTmp = Path.Combine(Path.GetTempPath(), "1MoreClick_" + regFileName);
+            try { File.Copy(regFileSrc, regFileTmp, overwrite: true); }
+            catch (Exception ex) { Log("[EXPLORER] reg fallback: copy failed: " + ex.Message); return false; }
+
+            string windir = Environment.GetEnvironmentVariable("windir") ?? @"C:\Windows";
+            string regExe = (Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess)
+                ? Path.Combine(windir, "Sysnative", "reg.exe")
+                : "reg.exe";
+
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = regExe,
+                    Arguments = "import " + "\"" + regFileTmp + "\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (var proc = Process.Start(psi))
+                {
+                    proc.WaitForExit(10000);
+                    string stdout = proc.StandardOutput.ReadToEnd();
+                    string stderr = proc.StandardError.ReadToEnd();
+                    Log("[EXPLORER] reg fallback: import " + regFileName + " exit=" + proc.ExitCode + " out=" + stdout.Trim() + " err=" + stderr.Trim());
+                    return proc.ExitCode == 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] reg fallback: import " + regFileName + " exception: " + ex.Message);
+                return false;
+            }
+            finally
+            {
+                try { File.Delete(regFileTmp); } catch { }
+            }
+        }
+
+        // โ”€โ”€ Shortcut arrow: consent-gated Explorer restart โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        private bool _arrowRestartPrompted = false;
+
+        private void AskExplorerRestartConsent()
+        {
+            if (_arrowRestartPrompted) return;
+            _arrowRestartPrompted = true;
+
+            var confirmed = ModernPopup.Confirm(
+                Window.GetWindow(this),
+                "Restart Explorer now?",
+                "เธฅเธนเธเธจเธฃ Shortcut เน€เธเธฅเธตเนเธขเธเนเธฅเนเธง เนเธ•เนเธ•เนเธญเธ Restart Explorer เธ–เธถเธเธเธฐเน€เธซเนเธเธเธฅเธ—เธฑเธเธ—เธต\\n" +
+                "เธซเธเนเธฒเธ•เนเธฒเธเนเธเธฅเน€เธ”เธญเธฃเนเธ—เธตเนเน€เธเธดเธ”เธญเธขเธนเนเธเธฐเธเธดเธ”เธซเธกเธ”\\n\\n" +
+                "Restart เน€เธ”เธตเนเธขเธงเธเธตเนเนเธซเธก? (เธ–เนเธฒเนเธกเน เธเน Restart เธเธฃเธฒเธงเธซเธเนเธฒเธเนเนเธ”เน)",
+                "Restart เน€เธ”เธตเนเธขเธงเธเธตเน", "เน€เธญเธฒเนเธงเนเธเธฃเธฒเธงเธซเธเนเธฒ"
+            );
+
+            if (confirmed)
+            {
+                RestartExplorerNow();
+            }
+            else
+            {
+                Log("[EXPLORER] restart required for full effect (user chose Later)");
+            }
+        }
+
+        private void RestartExplorerNow()
+        {
+            Log("[EXPLORER] Killing explorer.exe for restart...");
+            try
+            {
+                foreach (var p in Process.GetProcessesByName("explorer"))
+                {
+                    try { p.Kill(); } catch { }
+                }
+            }
+            catch (Exception ex) { Log("[EXPLORER] kill explorer failed: " + ex.Message); }
+
+            System.Threading.Thread.Sleep(800);
+
+            // ALWAYS safeguard: relaunch explorer.exe
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+                Log("[EXPLORER] explorer.exe relaunched.");
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] explorer.exe relaunch FAILED: " + ex.Message);
+            }
+        }
+
+        // โ”€โ”€ Shortcut arrow: SHChangeNotify icon-cache refresh โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        [DllImport("shell32.dll", CharSet = CharSet.Auto)]
+        private static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        private const uint SHCNE_ASSOCCHANGED = 0x8000000;
+        private const uint SHCNF_IDLIST = 0x1000;
+
+        private void NotifyShellChange()
+        {
+            try
+            {
+                SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, IntPtr.Zero, IntPtr.Zero);
+                Log("[EXPLORER] SHChangeNotify(SHCNE_ASSOCCHANGED) sent.");
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] SHChangeNotify failed: " + ex.Message);
+            }
+        }
         // EXECUTE (APPLY ALL only): ON = force classic menu (create InprocServer32 with
         // default "") ; OFF = DELETE the whole {86ca1aa0-...} CLSID key (modern Win11).
         private void ApplyClassicContextMenu(bool turnOn)

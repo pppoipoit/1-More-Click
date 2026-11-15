@@ -613,7 +613,11 @@
     for the 7 catalog items + DELETE lines for factory-absent items; uac_off/actctr regression
 
 - [x] B-5 โ€” Explorer additions: Shortcut Arrow Removal + Classic Context Menu (BUILD OK)
-  - [x] lnk_arrow_off: HKCU\...\Explorer\IsShortcut STRING โ€” ON = "" (arrow removed), OFF = delete value (arrow restored); win10+win11
+  - [x] lnk_arrow_off: HKLM\...\Explorer\Shell Icons "29" ExpandString = %ProgramData%\1MoreClick\Blank.ico,0; ON = write blank path; OFF = delete "29"; win10+win11
+  - [x] lnk_arrow_off: reg import fallback (RemoveArrow.reg / RestoreArrow.reg via reg.exe, Sysnative on 32-bit-on-64-bit)
+  - [x] lnk_arrow_off: consent-gated Explorer restart (ModernPopup.Confirm Restart now / Later; kill + Process.Start("explorer.exe") safeguard)
+  - [x] lnk_arrow_off: SHChangeNotify + WM_SETTINGCHANGE refresh after successful apply
+  - [x] lnk_arrow_off: snapshot compat (legacy "" → blank path; absent → delete); old HKCU IsShortcut read removed
   - [x] ctx_classic: HKCU\...\CLSID\{86ca1aa0-...}\InprocServer32 default "" โ€” ON = create (classic), OFF = DeleteKeyTree whole CLSID key (modern Win11); grayed on win10
   - [x] DeferredQueue compliant: SystemSpecialAction routing โ€” toggle click queues only, APPLY ALL writes; per-item try/catch never aborts batch; ApplyToggle safety net
   - [x] Bulk coverage: SysDef (snapshot ABSENT โ’ delete), OriDef (factory restore), Export/Import automatic via generic loops
@@ -621,7 +625,7 @@
   - [x] RegistryHelper additions: KeyExists + DeleteKeyTree (idempotent, never throws โ€” same style as DeleteValue)
   - [x] Housekeeping: scratch files deleted (commit_msg*, diff_*, *.py helpers, tmp/, unlocked) + .gitignore patterns added
   - [x] Build 0 errors (clean obj/bin, Release); deployed Portable/ + OUTPUT_READY/Portable/; v1.6.0 b21
-  - [ ] Owner runtime test on live Win11: arrow round-trip, classic menu round-trip, restart-required message shows once, uac_off regression still passes
+  - [ ] Owner runtime test on live Win11: toggle ON → APPLY → Shell Icons "29" == Blank path; toggle OFF → APPLY → "29" absent; Test on x64 OS running x86 exe (redirection case); uac_off regression still passes
 
 - [x] B-3 P7 โ€” regression fix: restore tamper row + master cascade lock + Dev Drive gating (BUILD OK, runtime verify pending)
   - [x] R1: Security category renders EXACTLY 11 KB rows incl. Tamper โ€” sec_devencrypt moved to existing System Settings category (owner decision Option 3); id/key/SysDef/OriDef/Export/Import unchanged; ACL-bypass write preserved
@@ -858,15 +862,7 @@
   - **Status:** `dotnet msbuild -c Release` = 0 errors / 4 pre-existing CS0414 warnings; Win11 smoke = launched, alive 5s, Responding, no new errors; **Real Win7 launch = PENDING OWNER**.
   - **Build number:** hold at b101 (Rule 04); version.json unchanged.
 
-- [ ] **TASK B: lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)**
-  - **Root cause:** case (b) โ€” registry DELETE of `HKCU\...\Explorer\IsShortcut` works (live probe: BEFORE="" โ’ AFTER=ABSENT), but Explorer icon-cache keeps overlay hidden (visual staleness). Not a code-path bug.
-  - **Fix:** `ApplyShortcutArrow()` OFF-success branch keeps non-destructive soft refresh (`WM_SETTINGCHANGE` broadcast + `ie4uinit.exe -show`, logs `[EXPLORER] overlay cache refresh: ie4uinit -show`) and shows a one-time `ModernPopup.Info` tsundere popup instead of forcing Explorer restart / deleting iconcache. Log: `[EXPLORER] Notified user: reboot/logoff recommended for shortcut arrow overlay refresh.`
-  - **Read path:** unchanged (present=ON / absent=OFF); post-apply UI shows OFF truthfully.
-  - **DeferredQueue:** untouched โ€” toggle click queues only; writes on APPLY ALL via `SystemSpecialAction` (`shortcut_arrow`).
-  - **Regression:** ctx_classic + show_hidden/show_ext/show_sysfiles untouched; uac_off/actctr_off/sys_protect/best_appear untouched.
-  - **Build:** 0 errors / 4 pre-existing CS0414 warnings; deployed to Portable/ + OUTPUT_READY/Portable/.
-  - **Build number:** hold at b101 until owner home test (Rule 04).
-  - **[ ] Owner verify:** Toggle OFF โ’ APPLY ALL โ’ confirm arrow returns on desktop/Explorer icons; if still stale, restart Explorer or log off.
+- [x] **TASK B (superseded): lnk_arrow_off OFF restore + overlay cache refresh (b101 hold)** — REPLACED by new Shell Icons "29" implementation (see B-5 entry above). Old HKCU IsShortcut path removed. Version stays 1.6.15/b102.
 
 ## Done
 

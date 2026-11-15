@@ -375,6 +375,7 @@ namespace OneMoreClick.Views
             _tpSelfDefenseBlocked = false;
             _tpSessionPopupShown = false;
             _tpEnableSessionPopupShown = false;
+            _arrowRestartPrompted = false;
 
             if (_hasUacPending)
             {
@@ -745,6 +746,8 @@ namespace OneMoreClick.Views
                 return;
             }
 
+            _arrowRestartPrompted = false;
+
             // Confirmation before any write.
             if (!ModernPopup.Confirm(Window.GetWindow(this),
                     "จะโหลดค่าเดิมที่บันทึกไว้เหรอ?",
@@ -958,6 +961,8 @@ if (item.Id == "bcd_timeout")
             {
                 return;
             }
+
+            _arrowRestartPrompted = false;
 
             Log(">> Original Default: restoring Microsoft defaults...");
             
@@ -1362,8 +1367,8 @@ if (oriCmdId == "bcd_timeout")
 
                 if (IsShortcutArrowItem(item))
                 {
-                    liveValue = RegistryHelper.ReadValue("HKCU", ShortcutArrowKey, "IsShortcut");
-                    return liveValue != null; // ON ⇔ IsShortcut value exists
+                    liveValue = RegistryHelper.ReadValue("HKLM", ShellIconsKey, ShellIconsValueName);
+                    return liveValue != null; // ON ⇔ Shell Icons "29" value exists
                 }
 
                 if (IsClassicContextItem(item))

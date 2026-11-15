@@ -1,4 +1,22 @@
 # CHANGELOG โ€” 1MoreClick
+### [UNRELEASED] - b102: lnk_arrow_off via Shell Icons "29" + Blank.ico (reg-import fallback, bitness-safe, consent-gated refresh)
+- **Fix:** Rewrote `lnk_arrow_off` (Shortcut Arrow Removal) per owner spec:
+  - **Registry:** `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons`, value `"29"` (ExpandString) = `%ProgramData%\1MoreClick\Blank.ico,0`. ON = write blank path; OFF = delete "29" value.
+  - **Bitness-safe:** All HKLM reads/writes use `RegistryView.Registry64` on 64-bit OS (avoids WOW6432Node redirection when running x86 on x64).
+  - **Blank icon deploy:** `assets/icon/Blank.ico` → `%ProgramData%\1MoreClick\Blank.ico` at startup (embedded as Resource, never references repo/assets path at runtime).
+  - **Reg import fallback:** On write/verify failure, imports `assets/reg/RemoveArrow.reg` (ON) / `RestoreArrow.reg` (OFF) via `reg.exe` (uses `%windir%\Sysnative\reg.exe` when 32-bit process on 64-bit OS). Re-verifies after fallback.
+  - **Read-state:** `LoadShortcutArrowState` reads HKLM Shell Icons "29" (present = ON). Old HKCU `IsShortcut` read removed.
+  - **Snapshot compat:** Legacy `lnk_arrow_off` raw `""` (old IsShortcut ON) normalizes to blank path; absent → delete.
+  - **Refresh:** `SHChangeNotify(SHCNE_ASSOCCHANGED)` + `WM_SETTINGCHANGE` broadcast after successful apply.
+  - **Consent-gated Explorer restart:** `ModernPopup.Confirm` ("Restart Explorer now? / Later"). If Restart now: kill explorer + ALWAYS `Process.Start("explorer.exe")` safeguard. No silent auto-kill, no auto-reboot.
+  - **Logs:** `[EXPLORER] Shortcut arrow ON/OFF` + `[VERIFY] lnk_arrow_off desired/actual`.
+- **DeferredQueue (Rule 07):** Untouched — toggle click queues only; writes only on APPLY ALL / SysDef / OriDef via `SystemSpecialAction` (`shortcut_arrow` → `ApplyShortcutArrow`).
+- **OS routing (Rule 09):** Uses existing `SupportedOS=["win10","win11"]` gating. No parallel detection.
+- **Regression:** `uac_off`, `actctr_off`, WU items, `show_hidden`/`show_ext`/`show_sysfiles`, `ctx_classic` untouched (source audit).
+- **Build:** force-clean obj/bin → `dotnet build -c Release` = 0 errors / 4 pre-existing CS0414 warnings. Version stays 1.6.15/b102 (no bump per Rule 04).
+- **Smoke:** `Portable/1MoreClick.exe` launches, alive 5s, no crash.log, OS detection OK (Win11 Tier=FULL).
+- **Files:** `RegistryCatalog.cs` (lnk_arrow_off entry), `BackgroundCfgTab.Apply.System.cs` (ApplyShortcutArrow + helpers), `BackgroundCfgTab.Handlers.cs` (ComputeLiveIsOnForExport + SysDef + OriDef), `RegistryHelper.cs` (ExpandString support), `1MoreClick.App.csproj` (Blank.ico Resource), `version.json` (unchanged 1.6.15/b102), `CHANGELOG.md`, `TODO.md`.
+
 ### [UNRELEASED] - b102: Mood&Tone reposition + BackgroundCfgTab refactor (Phases 1-3) - 2026-11-12
 - **Refactor Phase 1:** Extracted 8 dialog/popup classes from `BackgroundCfgTab.xaml.cs` into `src/1MoreClick.App/Views/Dialogs/` (ModernDialogBase, CloseGuardDialog, TamperBlockDialog, TamperEnableDialog, ModernMessageDialog, ModernPopup, LazarusConfirmDialog, LazarusResultDialog). Zero behavior change.
 - **Refactor Phase 2:** Extracted 91 engine methods from `BackgroundCfgTab.xaml.cs` into 3 category partial files: `BackgroundCfgTab.Apply.Security.cs` (37 methods), `BackgroundCfgTab.Apply.System.cs` (37 methods), `BackgroundCfgTab.Apply.Wu.cs` (17 methods). Main file: 5,890 → 2,275 lines. Fields stay in main; partial class shares them automatically.
