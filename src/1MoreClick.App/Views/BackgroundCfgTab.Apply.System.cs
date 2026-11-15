@@ -148,7 +148,8 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             return false;
         }
 
-        private void ApplySystemAction(string action, bool isOn)
+        // Returns post-apply message for aggregated notice, or null if none.
+        private string? ApplySystemAction(string action, bool isOn)
         {
             switch (action)
             {
@@ -159,11 +160,13 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 case "startup_delay": ApplySystemStartupDelay(isOn); break;
                 case "sleep_mode":    ApplySleepMode(isOn);         break;
                 case "autoplay_off":  ApplyAutoPlay(isOn);          break;
-                // ── B-5: Explorer additions ─────────────────────────────────────────
-                case "shortcut_arrow":  ApplyShortcutArrow(isOn);     break;
+                // โ”€โ”€ B-5: Explorer additions โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+                case "shortcut_arrow":  return ApplyShortcutArrow(isOn);
                 case "classic_context": ApplyClassicContextMenu(isOn); break;
             }
+            return null;
         }
+
 
         private void UpdateToggleUI(string id, bool isOn)
         {
@@ -749,6 +752,8 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         // message at the end of APPLY ALL. We NEVER restart Explorer automatically
         // (user may have unsaved work).
         private bool _explorerShellChanged = false;
+        // P4: aggregated post-apply messages from changed toggles
+        private readonly List<string> _applyMessages = new();
 
         private void MarkExplorerShellChanged()
         {
@@ -787,8 +792,9 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         }
 
         // EXECUTE (APPLY ALL only): ON = write Shell Icons "29" = blank icon path (hide arrow);
-// OFF = delete "29" value (restore arrow). HKLM hive, Registry64 view (no WOW6432 redirect).
-        private void ApplyShortcutArrow(bool turnOn)
+// OFF = delete "29" value (restore arrow). HKLM hive, Registry64 view.
+// Returns post-apply message for aggregated notice, or null if no message needed.
+        private string? ApplyShortcutArrow(bool turnOn)
         {
             var item = _allItems.FirstOrDefault(i => IsShortcutArrowItem(i));
             try
@@ -815,7 +821,6 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     var regFallbackOk = TryRegImportFallback(turnOn);
                     if (regFallbackOk)
                     {
-                        // Re-verify after fallback
                         actual = RegistryHelper.ReadValue("HKLM", ShellIconsKey, ShellIconsValueName);
                         verified = turnOn
                             ? actual != null && actual.ToString() == blankExpanded
@@ -831,27 +836,31 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                     if (item != null) { item.IsOn = turnOn; item.IsBlocked = false; }
                     MarkExplorerShellChanged();
 
-                    // Refresh: SHChangeNotify + WM_SETTINGCHANGE broadcast
+                    // Refresh: SHChangeNotify + WM_SETTINGCHANGE broadcast + ie4uinit icon-cache layer
                     NotifyShellChange();
                     if (BroadcastSettingChange())
                     {
                         Log(">> Explorer refresh: WM_SETTINGCHANGE broadcast sent.");
                     }
 
-                    // Consent-gated Explorer restart (one dialog per apply batch)
-                    AskExplorerRestartConsent();
-                    return;
+                    // Return post-apply message for aggregated notice (P4)
+                    return turnOn
+                        ? "Shortcut arrow will disappear/return after logoff or restart (or click Restart Explorer now)"
+                        : "Shortcut arrow will return after logoff or restart (or click Restart Explorer now)";
                 }
 
                 if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
                 Log("BLOCKED: Shortcut Arrow Removal: " + msg);
+                return null;
             }
             catch (Exception ex)
             {
                 if (item != null) { item.IsOn = !turnOn; item.IsBlocked = true; }
                 Log("BLOCKED: Shortcut Arrow Removal: " + ex.Message);
+                return null;
             }
         }
+
 
 
 
@@ -912,32 +921,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             }
         }
 
-        // โ”€โ”€ Shortcut arrow: consent-gated Explorer restart โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
-        private bool _arrowRestartPrompted = false;
-
-        private void AskExplorerRestartConsent()
-        {
-            if (_arrowRestartPrompted) return;
-            _arrowRestartPrompted = true;
-
-            var confirmed = ModernPopup.Confirm(
-                Window.GetWindow(this),
-                "Restart Explorer now?",
-                "เธฅเธนเธเธจเธฃ Shortcut เน€เธเธฅเธตเนเธขเธเนเธฅเนเธง เนเธ•เนเธ•เนเธญเธ Restart Explorer เธ–เธถเธเธเธฐเน€เธซเนเธเธเธฅเธ—เธฑเธเธ—เธต\\n" +
-                "เธซเธเนเธฒเธ•เนเธฒเธเนเธเธฅเน€เธ”เธญเธฃเนเธ—เธตเนเน€เธเธดเธ”เธญเธขเธนเนเธเธฐเธเธดเธ”เธซเธกเธ”\\n\\n" +
-                "Restart เน€เธ”เธตเนเธขเธงเธเธตเนเนเธซเธก? (เธ–เนเธฒเนเธกเน เธเน Restart เธเธฃเธฒเธงเธซเธเนเธฒเธเนเนเธ”เน)",
-                "Restart เน€เธ”เธตเนเธขเธงเธเธตเน", "เน€เธญเธฒเนเธงเนเธเธฃเธฒเธงเธซเธเนเธฒ"
-            );
-
-            if (confirmed)
-            {
-                RestartExplorerNow();
-            }
-            else
-            {
-                Log("[EXPLORER] restart required for full effect (user chose Later)");
-            }
-        }
+        
 
         private void RestartExplorerNow()
         {
@@ -983,7 +967,70 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
             {
                 Log("[EXPLORER] SHChangeNotify failed: " + ex.Message);
             }
+
+            // Icon-cache refresh layer, OS-routed (P3): Win10/11 โ’ ie4uinit -show; Win7 โ’ ie4uinit -ClearIconCache
+            try
+            {
+                string ie4uinitArg = OSCapabilityService.Current.IsWin7 ? "-ClearIconCache" : "-show";
+                Process.Start(new ProcessStartInfo("ie4uinit.exe", ie4uinitArg)
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+                Log("[EXPLORER] ie4uinit " + ie4uinitArg + " sent.");
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] ie4uinit failed: " + ex.Message);
+            }
+
+            // SHChangeNotify again after cache refresh
+            try
+            {
+                SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, IntPtr.Zero, IntPtr.Zero);
+                Log("[EXPLORER] SHChangeNotify(SHCNE_ASSOCCHANGED) sent after cache refresh.");
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] SHChangeNotify (after cache) failed: " + ex.Message);
+            }
         }
+
+        // Safe icon-cache clear (P3): only delete unlocked iconcache*/thumbcache* files;
+        // skip locked; NEVER kill Explorer to unlock.
+        private void TryClearIconCache()
+        {
+            try
+            {
+                string explorerDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    @"Microsoft\Windows\Explorer");
+                if (!Directory.Exists(explorerDir)) return;
+
+                string[] patterns = { "iconcache*.db", "thumbcache*.db" };
+                foreach (var pattern in patterns)
+                {
+                    foreach (var f in Directory.GetFiles(explorerDir, pattern))
+                    {
+                        try
+                        {
+                            File.Delete(f);
+                            Log("[EXPLORER] Deleted stale cache: " + f);
+                        }
+                        catch
+                        {
+                            // Skip locked files โ€” never kill Explorer to unlock
+                            Log("[EXPLORER] Skipped locked cache: " + f);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("[EXPLORER] Icon cache clear failed: " + ex.Message);
+            }
+        }
+
         // EXECUTE (APPLY ALL only): ON = force classic menu (create InprocServer32 with
         // default "") ; OFF = DELETE the whole {86ca1aa0-...} CLSID key (modern Win11).
         private void ApplyClassicContextMenu(bool turnOn)

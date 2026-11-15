@@ -159,7 +159,6 @@ namespace OneMoreClick.Views
                 }
 
 
-
                 // B39: bcd_timeout is command-type --- query live boot-menu timeout
 
                 // (bcdedit /enum) BEFORE the generic "command type, assumed off"
@@ -183,7 +182,6 @@ namespace OneMoreClick.Views
                     continue;
 
                 }
-
 
 
                 if (!item.IsCmdType)
@@ -375,8 +373,7 @@ namespace OneMoreClick.Views
             _tpSelfDefenseBlocked = false;
             _tpSessionPopupShown = false;
             _tpEnableSessionPopupShown = false;
-            _arrowRestartPrompted = false;
-
+            
             if (_hasUacPending)
             {
                 var uacItem = _allItems.FirstOrDefault(i => IsUacItem(i));
@@ -504,8 +501,11 @@ namespace OneMoreClick.Views
                         continue;
                     }
                     Log($"[APPLY] System Action: {s.Action} -> {(s.State ? "ON" : "OFF")}");
-                    try { ApplySystemAction(s.Action, s.State); okList.Add(s.Action); }
-                    catch (Exception ex) { blockedList.Add($"{s.Action}: {ex.Message}"); }
+                    try {
+                    var arrowMsg = ApplySystemAction(s.Action, s.State);
+                    if (!string.IsNullOrEmpty(arrowMsg)) _applyMessages.Add(arrowMsg);
+                    okList.Add(s.Action);
+                    } catch (Exception ex) { blockedList.Add($"{s.Action}: {ex.Message}"); }
                 }
 
                 // Clear all pending states (WU items are excluded — their queue is
@@ -656,8 +656,11 @@ namespace OneMoreClick.Views
                 {
                     if (reAppliedSpecial.Add(action))
                     {
-                        try { ApplySystemAction(action, true); reOkList.Add(action); }
-                        catch (Exception ex) { reBlockedList.Add($"{action}: {ex.Message}"); }
+                        try {
+                        var arrowMsg2 = ApplySystemAction(action, true);
+                        if (!string.IsNullOrEmpty(arrowMsg2)) _applyMessages.Add(arrowMsg2);
+                            reOkList.Add(action);
+                        } catch (Exception ex) { reBlockedList.Add($"{action}: {ex.Message}"); }
                     }
                 }
                 else
@@ -746,8 +749,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            _arrowRestartPrompted = false;
-
+            
             // Confirmation before any write.
             if (!ModernPopup.Confirm(Window.GetWindow(this),
                     "จะโหลดค่าเดิมที่บันทึกไว้เหรอ?",
@@ -962,8 +964,7 @@ if (item.Id == "bcd_timeout")
                 return;
             }
 
-            _arrowRestartPrompted = false;
-
+            
             Log(">> Original Default: restoring Microsoft defaults...");
             
             // Clear any pending system states since we're applying directly
@@ -1292,7 +1293,6 @@ if (oriCmdId == "bcd_timeout")
             }
         }
 
-
         // ── B31 EXPORT-FIX: live-state computation ───────────────────────────────────
         // Mirrors LoadRegistryStates READ semantics (same branches, strictly read-only:
         // no snapshot mutation, no writes) so Export reflects the real system state.
@@ -1448,7 +1448,6 @@ private void ImportCfg_Click(object sender, RoutedEventArgs e)
                 }
                 if (data == null) { Log(">> Import failed: invalid file."); return; }
 
-
                 // Confirmation before queuing.
                 if (!ModernPopup.Confirm(Window.GetWindow(this),
                         "จะ import โปรไฟล์จริงๆ เหรอ?",
@@ -1576,7 +1575,6 @@ private void ImportCfg_Click(object sender, RoutedEventArgs e)
                 $"volumes processed: {drives.Count}, ok={anyOk}");
             return anyOk;
         }
-
 
         private static readonly string ExclusionsFilePath =
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exclusions_added.json");
