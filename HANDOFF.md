@@ -13,7 +13,7 @@
 | **Name**            | 1 More Click                                                     |
 | **Version**         | v1.6.15                                                           |
 | **Build Number**    | 102                                                               |
-| **Repo Path**       | `e:\Project\1 More Click\1 More Click v0.5`                      |
+| **Repo Path**       | `d:\Project\1 More Click\1 More Click v0.5`                      |
 | **Remote**          | `https://github.com/pppoipoit/1-More-Click.git`                  |
 | **EXE (Working)**   | `Portable\1MoreClick.exe`                                        |
 | **EXE (Release)**   | `OUTPUT_READY\Portable\1MoreClick.exe`                           |
@@ -22,6 +22,16 @@
 | **JSON Library**    | Newtonsoft.Json 13.0.3                                           |
 
 ---
+
+## 1.5 TOOLCHAIN (VS 2026)
+
+| Field               | Value                                                            |
+| ------------------- | ---------------------------------------------------------------- |
+| **Visual Studio**   | `C:\Program Files\Microsoft Visual Studio\18\Enterprise`         |
+| **VC Tools MSVC**   | `14.44.35207` and `14.50.35717`                                  |
+| **link.exe (x86)**  | `C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\bin\Hostx86\x86\link.exe` |
+| **MSBuild**         | Under VS 2026 Enterprise installation path                       |
+| **Target Arch**     | x86 (I386, PE machine 0x014C)                                    |
 
 ## 2. CONCEPT
 
@@ -407,7 +417,11 @@ Copy-Item "version.json" "OUTPUT_READY\Portable\" -Force
 ### 8.3 Backups Location
 - `backups\` — all snapshots
 - Naming: `backups\vYYYYMMDD_HHMM\src_snapshot.zip`
+- Scripts are path-agnostic (resolve repo root from `$PSScriptRoot` — works on any drive letter after OS reinstall)
+- `.\scripts\backup.ps1` — creates snapshot (src\, .clinerules\, scripts\, docs\, version.json, CHANGELOG.md, TODO.md, HANDOFF.md, *.csproj, *.sln, app.manifest). Excludes obj\, bin\, .git\, backups\, OUTPUT_READY\, Portable\ binaries.
+- `.\scripts\restore_backup.ps1` — preview mode (default): extracts to temp folder, confirms working tree unchanged. `-Force` overwrites working tree (creates safety backup first).
 - **Never delete backups.**
+- **A failed backup blocks all edits.**
 
 ### 8.4 version.json Reading
 ```json
