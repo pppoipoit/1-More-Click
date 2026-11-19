@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -393,6 +393,11 @@ namespace OneMoreClick.Views
                     Log(">> Applying pending Security & Maintenance Notification change...");
                     ApplyActctrToggle(actctrItem, _actctrPendingState);
                     _hasActctrPending = false;
+                    // FIX 5: Include actctr_off in Apply summary accounting
+                    if (actctrItem.IsBlocked)
+                        Log($">> actctr_off โ€” BLOCKED: {actctrItem.Id}");
+                    else
+                        Log($">> actctr_off โ€” OK: {actctrItem.Id}");
                 }
             }
 

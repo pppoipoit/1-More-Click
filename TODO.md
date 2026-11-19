@@ -69,6 +69,11 @@
   - [x] Removed: All wscsvc service control methods and constants
   - [x] Build: 0 errors / 4 pre-existing CS0414 warnings. Deploy: Portable/ + OUTPUT_READY/Portable/ SHA256 parity. Version held at 1.6.15/b102.
   - [x] Smoke: launches, 5 tabs, OS detection OK, no crash.log.
+  - [x] FIX 1 (D1): Sub-channel path uses leaf names only — no more duplicated "SecurityAndMaintenance\SecurityAndMaintenance"
+  - [x] FIX 2 (D2): Defender polarity corrected — OFF writes DisableNotifications=1, ON writes 0/delete
+  - [x] FIX 3 (D3): Per-check CheckSetting writes execute with full logging (subkey count, backup path, every write result)
+  - [x] FIX 4 (D4): Junk key cleanup deletes bogus nested branch + reports deleted keys
+  - [x] FIX 5 (D5): actctr_off result included in Apply summary accounting
   - [ ] Owner: runtime verify on real machine (Tab 4 → System Settings → Security & Maintenance Notification → OFF → APPLY ALL → ON → APPLY ALL)
   - [ ] Owner: verify on real Win7 (OFF apply + ON apply log lines)
 

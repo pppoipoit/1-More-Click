@@ -741,6 +741,7 @@ namespace OneMoreClick.Views
                 {
                     backup[subKeyPath] = Convert.ToBase64String(original);
                     SaveActctrBackup(backup);
+            Log($"[ACTCTR-D3] Backup file: {ActctrBackupFile}, entries: {backup.Count}");
                     Log($"[ACTCTR-BACKUP] Saved original CheckSetting for {subKeyPath} ({original.Length} bytes)");
                 }
             }
@@ -803,7 +804,7 @@ namespace OneMoreClick.Views
                     ApplyActctrPolicyDword("HKCU", subKey, ActctrNotifValueName, desiredToast,
                         $"{kvp.Value}\\Enabled={desiredToast}", failures, messages, checkGpoRevert: e1Blocked);
                 }
-                int desiredDef = turnOn ? 1 : 0;
+                int desiredDef = turnOn ? 0 : 1;
                 ApplyActctrPolicyDword("HKLM", ActctrDefenderNotifKey, ActctrDefenderNotifValue, desiredDef,
                     $"Defender\\DisableNotifications={desiredDef}", failures, messages, checkGpoRevert: e1Blocked);
                 if (os.IsWin11OrNewer)
@@ -820,12 +821,41 @@ namespace OneMoreClick.Views
                     else { Log("[ACTCTR] Win11: skipped DisableNotificationCenter (Quick Settings guard)"); }
                 }
             }
+                // FIX 4: Clean up junk keys created by duplicated path bug (D1)
+                // Remove bogus nested branch: ...\SecurityAndMaintenance\SecurityAndMaintenance\ and its children
+                try
+                {
+                    string junkParent = ActctrNotifBaseKey + @"\" + "Windows.SystemToast.SecurityAndMaintenance";
+                    using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView))
+                    using (var junkKey = baseKey.OpenSubKey(junkParent, writable: true))
+                    {
+                        if (junkKey != null)
+                        {
+                            var childNames = junkKey.GetSubKeyNames();
+                            foreach (var childName in childNames)
+                            {
+                                try { junkKey.DeleteSubKeyTree(childName); Log($"[ACTCTR-D4] Deleted junk subkey: {childName}"); }
+                                catch (Exception ex) { Log($"[ACTCTR-D4] Failed to delete junk subkey {childName}: {ex.Message}"); }
+                            }
+                            try { RegistryHelper.DeleteValue("HKCU", junkParent, "Enabled"); Log($"[ACTCTR-D4] Deleted junk key value: {junkParent}\\Enabled"); }
+                            catch { }
+                            try { baseKey.DeleteSubKeyTree(junkParent); Log($"[ACTCTR-D4] Deleted junk parent key: {junkParent}"); }
+                            catch (Exception ex) { Log($"[ACTCTR-D4] Failed to delete junk parent key: {ex.Message}"); }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"[ACTCTR-D4] Junk cleanup error: {ex.Message}");
+                }
             string checksRoot = os.IsWin7 ? ActctrWin7ChecksRoot : ActctrWin10ChecksRoot;
             try { Directory.CreateDirectory(ActctrBackupDir); } catch { }
             using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView))
             using (var rootKey = baseKey.CreateSubKey(checksRoot)) { }
             var backup = LoadActctrBackup();
             var existingSubkeys = EnumerateActctrCheckSubkeys(checksRoot);
+            Log($"[ACTCTR-D3] Checks root: {checksRoot}, existing subkeys: {existingSubkeys.Count}");
+            foreach (var sk in existingSubkeys) Log($"[ACTCTR-D3] Existing subkey: {Path.GetFileName(sk)}");
             foreach (var kvp in RegistryCatalog.SecurityMaintenance)
             {
                 string entryId = kvp.Key;
@@ -839,6 +869,7 @@ namespace OneMoreClick.Views
                         using (var rk = bk.CreateSubKey(checksRoot))
                         using (var nk = rk.CreateSubKey(Path.GetFileName(catalogSubKey))) { }
                         existingSubkeys.Add(catalogSubKey);
+                        Log($"[ACTCTR-D3] Created missing subkey: {catalogSubKey}");
                     }
                     catch { }
                 }
@@ -848,37 +879,63 @@ namespace OneMoreClick.Views
                 if (!backup.ContainsKey(subKey))
                 {
                     var original = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                    if (original != null) backup[subKey] = Convert.ToBase64String(original);
+                    if (original != null)
+                    {
+                        backup[subKey] = Convert.ToBase64String(original);
+                        Log($"[ACTCTR-D3] Backed up {Path.GetFileName(subKey)} ({original.Length} bytes)");
+                    }
+                    else
+                    {
+                        Log($"[ACTCTR-D3] No existing CheckSetting for {Path.GetFileName(subKey)} (factory default)");
+                    }
                 }
             }
             SaveActctrBackup(backup);
+            Log($"[ACTCTR-D3] Backup file: {ActctrBackupFile}, entries: {backup.Count}");
             foreach (string subKey in existingSubkeys)
             {
                 try
                 {
+                    string subKeyName = Path.GetFileName(subKey);
                     if (turnOn)
                     {
                         if (backup.TryGetValue(subKey, out var b64))
                         {
                             var blob = Convert.FromBase64String(b64);
                             var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
-                            if (!wOk) { failures.Add($"Restore {Path.GetFileName(subKey)}: {wMsg}"); continue; }
+                            if (!wOk) { failures.Add($"Restore {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Restore {subKeyName}: {wMsg}"); continue; }
                             var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                            if (verify == null || !verify.SequenceEqual(blob)) failures.Add($"Restore verify {Path.GetFileName(subKey)}: mismatch");
+                            if (verify == null || !verify.SequenceEqual(blob))
+                            {
+                                failures.Add($"Restore verify {subKeyName}: mismatch");
+                                Log($"[ACTCTR-D3] FAIL Restore verify {subKeyName}: byte mismatch");
+                            }
+                            else
+                            {
+                                Log($"[ACTCTR-D3] OK Restore {subKeyName} ({blob.Length} bytes, verified)");
+                            }
                         }
                         else
                         {
-                            try { RegistryHelper.DeleteValue("HKCU", subKey, "CheckSetting"); }
-                            catch (Exception ex) { failures.Add($"Delete {Path.GetFileName(subKey)}: {ex.Message}"); }
+                            try { RegistryHelper.DeleteValue("HKCU", subKey, "CheckSetting"); Log($"[ACTCTR-D3] OK Delete {subKeyName} CheckSetting (no backup)"); }
+                            catch (Exception ex) { failures.Add($"Delete {subKeyName}: {ex.Message}"); Log($"[ACTCTR-D3] FAIL Delete {subKeyName}: {ex.Message}"); }
                         }
                     }
                     else
                     {
                         var blob = ActctrDisableBlob;
                         var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
-                        if (!wOk) { failures.Add($"Write {Path.GetFileName(subKey)}: {wMsg}"); continue; }
+                        if (!wOk) { failures.Add($"Write {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Write {subKeyName}: {wMsg}"); continue; }
                         var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                        if (verify == null || !verify.SequenceEqual(blob)) failures.Add($"Write verify {Path.GetFileName(subKey)}: mismatch");
+                        if (verify == null || !verify.SequenceEqual(blob))
+                        {
+                            failures.Add($"Write verify {subKeyName}: mismatch");
+                            Log($"[ACTCTR-D3] FAIL Write verify {subKeyName}: byte mismatch");
+                        }
+                        else
+                        {
+                            Log($"[ACTCTR-D3] OK Write {subKeyName} ({blob.Length} bytes, verified)");
+                        }
                     }
                 }
                 catch (Exception ex)
