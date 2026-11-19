@@ -677,6 +677,10 @@ namespace OneMoreClick.Views
             if (reBlockedList.Count > 0)
                 Log($"Re-apply summary — BLOCKED ({reBlockedList.Count}): {string.Join(" | ", reBlockedList)}");
 
+            // ── STEP 6: Shell refresh for actctr_off (SHChangeNotify + WM_SETTINGCHANGE) ──
+            // No Explorer kill, no auto-reboot — soft notification only.
+            RefreshActctrShell();
+
             // ── B-5: one-shot info message when Explorer-shell settings changed ──────
             // We do NOT auto-restart Explorer — the user may have unsaved work.
             ShowAggregatedApplyNotice();

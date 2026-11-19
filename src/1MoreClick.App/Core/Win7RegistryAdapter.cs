@@ -97,14 +97,13 @@ namespace OneMoreClick.Core
                 return true;
             }
 
-            // --- actctr_off: Action Center — Win7 ใช้ wscsvc service control แทน registry ---
-            // Owner directive: ไม่เขียน Checks registry แล้ว ใช้ sc config + net start/stop wscsvc แทน
-            // Win7RegistryAdapter.HasWin7Support("actctr_off") ยังคงคืน true ตาม spec
-            // แต่ไม่ได้ใช้ค่าที่คืนมาในการเขียน registry อีกต่อไป (ใช้ wscsvc service path แทน)
+            // --- actctr_off: Action Center — Win7 ใช้ HideSCAHealth registry เหมือน Win10/11 ---
+            // Spec §ปิดภาพรวม: Win7 เขียน HKCU Policies\Explorer\HideSCAHealth (OFF=1, ON=0/ลบ)
+            // Win7RegistryAdapter มีหน้าที่แค่ map path — caller ต้องเช็ค IsWin7 ก่อนเรียก
             if (string.Equals(featureKey, "actctr_off", StringComparison.OrdinalIgnoreCase))
             {
-                win7Path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Action Center\Checks";
-                win7ValueName = "CheckFiles";
+                win7Path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
+                win7ValueName = "HideSCAHealth";
                 return true;
             }
 

@@ -60,14 +60,16 @@
    - [x] Build: 0 errors / 4 pre-existing CS0414 warnings. Deploy: Portable/ + OUTPUT_READY/Portable/.
    - [ ] Owner: runtime verify Win7 behavior on real Win7 machine.
 
-- [ ] **Fix: actctr_off Win7 mechanism switch: wscsvc service control (owner directive)** โ€” pending owner Win7 test
-  - [ ] Replaced ApplyWin7ActionCenterToggle / ReadWin7ActionCenterState with wscsvc service control (sc config + net start/stop)
-  - [ ] Read path: HKLM\SYSTEM\CurrentControlSet\Services\wscsvc\Start DWORD: 4โ’OFF, 2/3/missingโ’ON
-  - [ ] Log format: `[ACTCTR-WIN7] wscsvc config -> disabled|delayed-auto : OK|FAIL` / `[ACTCTR-WIN7] wscsvc stop|start : OK|OK-SKIP|FAIL`
-  - [ ] Win10/11 REV6 blob path 100% unchanged
-  - [ ] Build: 0 errors / 4 pre-existing CS0414 warnings โ€” PASS
-  - [ ] Deploy: Portable/ + OUTPUT_READY/Portable/ โ€” PASS
-  - [ ] Version: held at b101 per Rule 04
+- [x] **Fix: actctr_off per owner spec "Action Center 3.md"** — 2026-11-20 (BUILD OK 0 err → v1.6.15 b102)
+  - [x] STEP 2: Global policy OS-routed (Win7 HideSCAHealth; Win10 DisableNotificationCenter+toast+Defender; Win11 same except skip DisableNotificationCenter=1 Quick Settings guard; delete stale Win11 value)
+  - [x] STEP 3: Per-check CheckSetting blobs with backup/restore via actctr_backup.json, runtime subkey enumeration, CreateSubKey for missing, read-back verify
+  - [x] STEP 4: Exception hardening E1-E7 (Domain/GPO, Admin/UAC, Win11 Quick Settings, missing subkeys, Registry64 bitness, per-key try/catch, authoritative read-back)
+  - [x] STEP 5: ComputeActctrIsOn OS-routed read; DeferredQueue queue-only toggle; post-apply UI sync; actctr_off SupportedOS adds win7; Win7RegistryAdapter maps to HideSCAHealth
+  - [x] STEP 6: SHChangeNotify + WM_SETTINGCHANGE soft refresh; aggregated notice via ShowAggregatedApplyNotice
+  - [x] Removed: All wscsvc service control methods and constants
+  - [x] Build: 0 errors / 4 pre-existing CS0414 warnings. Deploy: Portable/ + OUTPUT_READY/Portable/ SHA256 parity. Version held at 1.6.15/b102.
+  - [x] Smoke: launches, 5 tabs, OS detection OK, no crash.log.
+  - [ ] Owner: runtime verify on real machine (Tab 4 → System Settings → Security & Maintenance Notification → OFF → APPLY ALL → ON → APPLY ALL)
   - [ ] Owner: verify on real Win7 (OFF apply + ON apply log lines)
 
 - [x] **Fix: actctr_off REV6 (FINAL) โ€” EXACT owner-provided CheckSetting blobs (no delete, no dummy)** โ€” 2026-10-20 (force-clean build 0 err + verify PASS โ’ v1.6.14 b95)
