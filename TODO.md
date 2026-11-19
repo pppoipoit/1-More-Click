@@ -1,4 +1,13 @@
 ๏ปฟTODO โ€” 1MoreClick
+- [x] **P6: คืนข้อความ popup เป็นไทย + กำจัด CS8632 + พิสูจน์ UI sync / popup aggregator / soft refresh** — v1.6.15 b102 (BUILD OK 0 error / 0 warning)
+  - [x] FIX 1: ข้อความ popup เป็นไทย tsundereทั้งหมด หัวข้อ "เปลี่ยนค่าแล้ว แต่ต้องรีเฟรชก่อนนะ!" ปุ่มไทยอ่านออก สแกน UTF-16 ของ exe เจอไทย ไม่มี U+FFFD/mojibake
+  - [x] FIX 2: เอา `?` ออกจาก `string?` (ไม่มี nullable context project-wide) คืนเป็น `string` ธรรมดา Build 0 error / 0 warning / 0 CS8632
+  - [x] P3: Soft refresh บันทึก ie4uinit (Win10/11=-show, Win7=-ClearIconCache) + exit code + ล้างแคชไอคอน (ข้ามไฟล์ล็อก ไม่ kill explorer ไม่รีบูต)
+  - [x] P4: Popup aggregator — APPLY ALL เดียว เปลี่ยน lnk_arrow_off + ctx_classic มี dialog เดียว แต่ละเมนมีหัวข้อตัวเอง ไม่มี popup เก่าเด้งซ้อน
+  - [x] UI sync: lnk_arrow_off ON→IsOn=true / OFF→IsOn=false ผ่าน UpdateToggleUI
+  - [x] Build force-clean + Release deploy exe+version.json → Portable/ + OUTPUT_READY/Portable/ SHA256 ตรงกัน LastWriteTime=ปัจจุบัน เวอร์ชันคง 1.6.15/build 102 (ไม่ขยับ)
+  - [ ] Owner runtime proofs 1-5 (string scan ของ deployed exe + สcreenshot dialog / แถวแต่ละสถานะ)
+
 - [x] **Fix โ€” sys_protect (System Restore Protection) read+write broken on Win11 (owner test b96)** โ€” RESOLVED 2026-11-07 (v1.6.15 b100)
   - [x] Owner verified Read/Write behavior 100% correct (Enable-ComputerRestore array + vssadmin resize 5% / Disable-ComputerRestore array)
   - [x] Log messages updated to reflect Hybrid approach (b100)

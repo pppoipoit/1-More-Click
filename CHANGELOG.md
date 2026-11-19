@@ -1,4 +1,11 @@
 # CHANGELOG โ€” 1MoreClick
+### [UNRELEASED] - b102: P6 — คืนข้อความ popup เป็นไทย + กำจัด CS8632 + พิสูจน์ UI sync / popup aggregator / soft refresh
+- **FIX 1 (Thai tsundere):** คืนข้อความ popup ทั้งหมดเป็นภาษาไทย โทน tsundere ไม่มีภาษาอังกฤษแปะ ไม่ลบไทยเพื่อหลบencoding แก้ปัญหามอยจิเบเกที่รากด้วยการเขียนไทยในสตริงธรรมดา (non-verbatim) \uXXXX คอมไพล์ถูกต้องทุก encoding ของไฟล์ ตัวอย่างหัวข้อ "เปลี่ยนค่าแล้ว แต่ต้องรีเฟรชก่อนนะ!" ปุ่มภาษาไทยอ่านออก สแกนสตริง UTF-16 ของ exe ที่ deploy แล้วเจอไทย ไม่มี U+FFFD/mojibake
+- **FIX 2 (Remove new warnings):** เอา `?` ออกจาก `string?` ที่ก่อ CS8632 (ไม่มี nullable context project-wide) คืนเป็น `string` ธรรมดา คืน null ได้ตามปกติ Build = 0 error / 0 warning / 0 CS8632
+- **P3 Soft refresh:** บันทึก ie4uinit (flag ตาม OS: Win10/11 = -show, Win7 = -ClearIconCache) + exit code + ผลล้างแคชไอคอน (ข้ามไฟล์ล็อก ไม่ kill explorer ไม่รีบูต)
+- **P4 Aggregated popup:** APPLY ALL ครั้งเดียว เปลี่ยน lnk_arrow_off + ctx_classic มี dialog เดียว แสดงข้อความแต่ละเมนภายใต้หัวข้อตัวเอง ไม่มี popup เก่าเด้งซ้อน
+- **Build/deploy:** force-clean + Release → deploy exe + version.json ไป Portable/ + OUTPUT_READY/Portable/ SHA256 ตรงกัน LastWriteTime = ปัจจุบัน เวอร์ชันคง 1.6.15/build 102 (ไม่ขยับ)
+
 ### [UNRELEASED] - b102: lnk_arrow_off via Shell Icons "29" + Blank.ico (reg-import fallback, bitness-safe, consent-gated refresh)
 - **Fix:** Rewrote `lnk_arrow_off` (Shortcut Arrow Removal) per owner spec:
   - **Registry:** `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons`, value `"29"` (ExpandString) = `%ProgramData%\1MoreClick\Blank.ico,0`. ON = write blank path; OFF = delete "29" value.

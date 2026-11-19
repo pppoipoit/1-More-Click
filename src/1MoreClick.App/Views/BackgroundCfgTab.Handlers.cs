@@ -503,7 +503,7 @@ namespace OneMoreClick.Views
                     Log($"[APPLY] System Action: {s.Action} -> {(s.State ? "ON" : "OFF")}");
                     try {
                     var arrowMsg = ApplySystemAction(s.Action, s.State);
-                    if (!string.IsNullOrEmpty(arrowMsg)) _applyMessages.Add(arrowMsg);
+                    if (!string.IsNullOrEmpty(arrowMsg)) _applyMessages.Add((s.Action, arrowMsg));
                     okList.Add(s.Action);
                     } catch (Exception ex) { blockedList.Add($"{s.Action}: {ex.Message}"); }
                 }
@@ -621,7 +621,7 @@ namespace OneMoreClick.Views
             {
                 Log(">> Nothing is toggled ON. Nothing to re-apply.");
                 // ── B-5: still honor Explorer-shell changes queued in this batch ─────
-                NotifyExplorerRestartIfNeeded();
+                ShowAggregatedApplyNotice();
                 RenderList();  // reflect WU queue consumption (clear PENDING chips) before returning
                 return;
             }
@@ -658,7 +658,7 @@ namespace OneMoreClick.Views
                     {
                         try {
                         var arrowMsg2 = ApplySystemAction(action, true);
-                        if (!string.IsNullOrEmpty(arrowMsg2)) _applyMessages.Add(arrowMsg2);
+                        if (!string.IsNullOrEmpty(arrowMsg2)) _applyMessages.Add((action, arrowMsg2));
                             reOkList.Add(action);
                         } catch (Exception ex) { reBlockedList.Add($"{action}: {ex.Message}"); }
                     }
@@ -679,7 +679,7 @@ namespace OneMoreClick.Views
 
             // ── B-5: one-shot info message when Explorer-shell settings changed ──────
             // We do NOT auto-restart Explorer — the user may have unsaved work.
-            NotifyExplorerRestartIfNeeded();
+            ShowAggregatedApplyNotice();
 
             RenderList();  // Refresh UI to clear pending markers and reflect updated states
             RefreshMergedParentRows(); // B40: verify merged parents recomputed from post-apply children states
@@ -1696,6 +1696,42 @@ private void ImportCfg_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new LazarusConfirmDialog(Window.GetWindow(this), RunLazarusRescueAsync);
             dlg.ShowDialog();
+        }
+
+        // ── P4: aggregated end-of-APPLY notice ─────────────────────────────────────────
+        // Shows ONE consolidated dialog listing each changed toggle's message under its
+        // own header. Fires only when ≥1 message was collected during this APPLY ALL.
+        // Consent button restarts Explorer (kill + always relaunch safeguard).
+        private void ShowAggregatedApplyNotice()
+        {
+            if (_applyMessages.Count == 0) return;
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("มีรายการที่แกเปลี่ยนค่าแล้ว แต่ยังต้องรีเฟรชก่อนนะ!");
+            sb.AppendLine();
+            foreach (var (menu, msg) in _applyMessages)
+            {
+                sb.AppendLine(menu);
+                sb.AppendLine("  " + msg);
+                sb.AppendLine();
+            }
+            sb.AppendLine("ถ้า soft refresh แล้วยังไม่เปลี่ยน ให้ logoff หรือ restart เครื่อง — รับรองมีผลชัวร์หลัง restart");
+            sb.AppendLine();
+
+            var confirmed = ModernPopup.Confirm(
+                Window.GetWindow(this),
+                "เปลี่ยนค่าแล้ว แต่ต้องรีเฟรชก่อนนะ!",
+                sb.ToString(),
+                "Restart Explorer เดี๋ยวนี้",
+                "ไว้ทีหลัง (logoff/restart เอง)"
+            );
+
+            _applyMessages.Clear();
+
+            if (confirmed)
+            {
+                RestartExplorerNow();
+            }
         }
 
     }
