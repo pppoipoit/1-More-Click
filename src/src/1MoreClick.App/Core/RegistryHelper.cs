@@ -69,6 +69,9 @@ namespace OneMoreClick.Core
                     case "STRING":
                         k.SetValue(valueName, data?.ToString() ?? "", RegistryValueKind.String);
                         break;
+                    case "ExpandString":
+                        k.SetValue(valueName, data?.ToString() ?? "", RegistryValueKind.ExpandString);
+                        break;
                     case "BINARY":
                         if (data is byte[] bytes)
                         {

@@ -385,8 +385,8 @@ namespace OneMoreClick.Views
                 ClearThemeButtonHighlight(); // row1 ทั้ง 3 ไอคอน = unselected look (ยังไม่แตะ AccentBrush)
                 RefreshToneSwatches();       // tone swatch row colors ของ mood ใหม่ (full opacity)
 
-                // T6k-R3 — NO UpdateBannerArt, NO SavePersistedTheme ที่นี่:
-                // palette + banner + registry เปลี่ยนเฉพาะตอน ToneSwatch_Click (apply path เดียว)
+                // T6g — banner artwork สลับตาม theme state (mood click → set2 art ทันทีที่ tone 0)
+                UpdateBannerArt();
             }
         }
 
