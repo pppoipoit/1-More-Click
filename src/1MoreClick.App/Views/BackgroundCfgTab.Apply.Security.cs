@@ -17,6 +17,7 @@ using System.Windows.Media.Effects;
 using Microsoft.Win32;
 using OneMoreClick.Core;
 using OneMoreClick.Models;
+using SecurityMaintenanceBlobs = OneMoreClick.Models.SecurityMaintenanceBlobs;
 
 namespace OneMoreClick.Views
 {
@@ -43,7 +44,7 @@ namespace OneMoreClick.Views
 
         // B-3 P6 Task 2: master-cascade targets. When the Defender master
         // (sec_defender) is queued OFF these are auto-queued OFF through the SAME
-        // deferred queue (toggles SLIDE OFF + ◉ PENDING — never gray/locked).
+        // deferred queue (toggles SLIDE OFF + โ— PENDING โ€” never gray/locked).
         // Drive Exclusion (sec_exclusion) and Device Encryption (sec_devencrypt)
         // are intentionally NOT cascaded. Queueing the master ON cascades NOTHING
         // (additive principle).
@@ -57,7 +58,7 @@ namespace OneMoreClick.Views
         // so each triggering action gets its own guiding prompt; a single click
         // (including its whole cascade) still shows at most ONE popup.
         private bool _tamperDepPopupShown = false;
-        // B-4: Defender OFF blocked by TP self-defense → guided auto-open popup,
+        // B-4: Defender OFF blocked by TP self-defense โ’ guided auto-open popup,
         // shown at most once per APPLY ALL session.
         private bool _tpSelfDefenseBlocked = false;
         private bool _tpSessionPopupShown = false;
@@ -84,8 +85,8 @@ namespace OneMoreClick.Views
 
         // B-3 P7 R2: A1 extreme-lock RESTORED on top of the P6 master-cascade.
         // Master OFF still slides every cascade target OFF through the SAME deferred
-        // queue AND additionally locks+grays those rows (IsLocked=true → toggle
-        // disabled + opacity 0.3 — extreme-mode render semantics). Master ON unlocks;
+        // queue AND additionally locks+grays those rows (IsLocked=true โ’ toggle
+        // disabled + opacity 0.3 โ€” extreme-mode render semantics). Master ON unlocks;
         // pre-cascade states are remembered in _cascadeSavedStates and restored when
         // the cascade-originated OFF-queues are cancelled. On-load, a detected
         // DISABLED Defender (registry read) renders the sub-toggles locked.
@@ -98,7 +99,7 @@ namespace OneMoreClick.Views
         private int _osBuild = 0;
 
         /// <summary>Real OS build number (registry CurrentBuildNumber, fallback
-        /// Environment.OSVersion) — used for the Dev Drive gating decision.</summary>
+        /// Environment.OSVersion) โ€” used for the Dev Drive gating decision.</summary>
         private int OsBuild
         {
             get
@@ -133,13 +134,13 @@ namespace OneMoreClick.Views
             return ValueEquals(consentPrompt, 5) && ValueEquals(secureDesktop, 1);
         }
 
-        private bool ComputeActctrIsOn()
+                private bool ComputeActctrIsOn()
         {
             try
             {
                 var os = OSCapabilityService.Current;
 
-                // ── Win7: HideSCAHealth (HKCU Policies\Explorer) ──
+                // โ”€โ”€ Win7: HideSCAHealth (HKCU Policies\Explorer) โ”€โ”€
                 // 1 = notifications disabled (OFF), 0 = enabled (ON), missing = factory = ON
                 if (os.IsWin7)
                 {
@@ -149,28 +150,41 @@ namespace OneMoreClick.Views
                     return win7IsOn;
                 }
 
-                // ── Win10/11: read global policy keys ──
-                // Missing value = factory default = ON (notifications enabled)
+                // โ”€โ”€ Win10/11: read CheckSetting blobs via SecurityMaintenanceBlobs โ”€โ”€
+                // ON if ANY CheckSetting is #ACBlob (checked); OFF if ALL are DPAPI (unchecked)
+                bool anyChecked = false;
+                var subkeyIds = SecurityMaintenanceBlobs.GetAllSubkeyIds().ToList();
+
+                foreach (var id in subkeyIds)
+                {
+                    string keyPath = SecurityMaintenanceBlobs.GetRegistryKeyPath(id);
+                    if (string.IsNullOrEmpty(keyPath)) continue;
+
+                    var raw = RegistryHelper.ReadValue("HKCU", keyPath, "CheckSetting") as byte[];
+                    bool isChecked = SecurityMaintenanceBlobs.IsCheckedState(raw);
+                    Log($"[LOAD] actctr_off: {id} CheckSetting present={raw != null} length={raw?.Length ?? 0} IsChecked={isChecked}");
+
+                    if (isChecked) anyChecked = true;
+                }
+
+                // Also factor in toast master + Defender as secondary signals
                 bool masterOn = true;
                 bool defenderOn = true;
 
-                // Win10: DisableNotificationCenter; Win11: skipped (Quick Settings guard)
                 if (!os.IsWin11OrNewer)
                 {
                     var disableNC = RegistryHelper.ReadValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
                     if (disableNC != null && ValueEquals(disableNC, 1)) masterOn = false;
                 }
 
-                // Toast master channel Enabled (0=OFF, 1=ON)
                 var toastRaw = RegistryHelper.ReadValue("HKCU", ActctrNotifBaseKey, ActctrNotifValueName);
                 if (toastRaw != null && ValueEquals(toastRaw, 0)) masterOn = false;
 
-                // Defender Notifications DisableNotifications (1=OFF, 0=ON)
                 var defRaw = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ActctrDefenderNotifValue);
                 if (defRaw != null && ValueEquals(defRaw, 1)) defenderOn = false;
 
-                bool isOn = masterOn && defenderOn;
-                Log($"[LOAD] actctr_off ({(os.IsWin11OrNewer ? "Win11" : "Win10")}): master={masterOn} defender={defenderOn} -> IsOn={isOn}");
+                bool isOn = anyChecked && masterOn && defenderOn;
+                Log($"[LOAD] actctr_off ({(os.IsWin11OrNewer ? "Win11" : "Win10")}): anyChecked={anyChecked} master={masterOn} defender={defenderOn} -> IsOn={isOn}");
                 return isOn;
             }
             catch (Exception ex)
@@ -181,7 +195,7 @@ namespace OneMoreClick.Views
         }
         private void LoadActctrState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
         {
-            item.IsOn = ComputeActctrIsOn(); // OS-aware: Win7 → HideSCAHealth, Win10/11 → global policy + toast + Defender
+            item.IsOn = ComputeActctrIsOn(); // OS-aware: Win7 โ’ HideSCAHealth, Win10/11 โ’ global policy + toast + Defender
             snapshotSeed[item.Id] = item.IsOn ? 1 : 0;
             Log($"[LOAD] {item.Id}: IsOn={item.IsOn}");
         }
@@ -216,10 +230,10 @@ namespace OneMoreClick.Views
                    item.Command.Contains("Remove-MpPreference");
         }
 
-        // ── B-3 P5 Task 3: Tamper dependency UX v2 ───────────────────────────────
+        // โ”€โ”€ B-3 P5 Task 3: Tamper dependency UX v2 โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // Windows requires a HUMAN to disable Tamper Protection. When any
         // Defender-family item is queued OFF while TP reads ON, auto-queue Tamper OFF
-        // (deferred queue only — no registry write here) and show ONE guiding popup.
+        // (deferred queue only โ€” no registry write here) and show ONE guiding popup.
         private void HandleTamperDependency(CfgItemVm changed, bool turningOn)
         {
             var tamper = _allItems?.FirstOrDefault(i => i.Id == "sec_tamper");
@@ -230,12 +244,12 @@ namespace OneMoreClick.Views
                 // Case B: Tamper queued OFF directly (popup per spec).
                 if (turningOn)
                 {
-                    // Manual flip back ON = last click wins — respect it and re-arm the prompt.
+                    // Manual flip back ON = last click wins โ€” respect it and re-arm the prompt.
                     _tamperDepPopupShown = false;
                     Log("[DEP] Tamper pending state overridden by manual flip (last click wins).");
                     return;
                 }
-                // Registry already says TP OFF → no popup, writes proceed normally.
+                // Registry already says TP OFF โ’ no popup, writes proceed normally.
                 if (!IsTamperProtectionActive()) return;
             }
             else
@@ -245,7 +259,7 @@ namespace OneMoreClick.Views
                 if (!IsSecurityMaster(changed) && !TamperDependentIds.Contains(changed.Id)) return;
                 if (!IsTamperProtectionActive())
                 {
-                    Log($"[DEP] {changed.Id}: Tamper registry state = OFF — no auto-queue needed.");
+                    Log($"[DEP] {changed.Id}: Tamper registry state = OFF โ€” no auto-queue needed.");
                     return;
                 }
 
@@ -292,14 +306,14 @@ namespace OneMoreClick.Views
                     try
                     {
                         Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
-                        Log(">> [DEP] Opened Windows Defender Settings (fallback) — switch Tamper Protection off, then press APPLY ALL.");
+                        Log(">> [DEP] Opened Windows Defender Settings (fallback) โ€” switch Tamper Protection off, then press APPLY ALL.");
                     }
                     catch
                     {
                         try
                         {
                             Process.Start(new ProcessStartInfo("windowsdefender://") { UseShellExecute = true });
-                            Log(">> [DEP] Opened Windows Security root (last resort) — navigate manually.");
+                            Log(">> [DEP] Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -310,7 +324,7 @@ namespace OneMoreClick.Views
             }
             else
             {
-                Log("[DEP] Postponed — Tamper stays queued OFF until APPLY ALL.");
+                Log("[DEP] Postponed โ€” Tamper stays queued OFF until APPLY ALL.");
             }
         }
 
@@ -398,7 +412,7 @@ namespace OneMoreClick.Views
         }
 
         /// <summary>B-4: modal popup when Defender OFF is blocked by Tamper Protection.
-        /// "Open Windows Security" → windowsdefender://threatsettings FIRST (the
+        /// "Open Windows Security" โ’ windowsdefender://threatsettings FIRST (the
         /// "Virus &amp; threat protection settings" page), then ms-settings:windowsdefender,
         /// last resort windowsdefender:// root; "Later" keeps the toggle
         /// PENDING (handled by the caller after this returns).</summary>
@@ -422,14 +436,14 @@ namespace OneMoreClick.Views
                     try
                     {
                         Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
-                        Log("[POPUP] Opened Windows Defender Settings (fallback) — navigate to Virus & threat protection.");
+                        Log("[POPUP] Opened Windows Defender Settings (fallback) โ€” navigate to Virus & threat protection.");
                     }
                     catch
                     {
                         try
                         {
                             Process.Start(new ProcessStartInfo("windowsdefender://") { UseShellExecute = true });
-                            Log("[POPUP] Opened Windows Security root (last resort) — navigate manually.");
+                            Log("[POPUP] Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -440,14 +454,14 @@ namespace OneMoreClick.Views
             }
             else
             {
-                Log("[POPUP] TP self-defense detected — user chose Later; Defender toggle stays PENDING.");
+                Log("[POPUP] TP self-defense detected โ€” user chose Later; Defender toggle stays PENDING.");
             }
         }
 
-        /// <summary>B-3 P5/P6: window regained focus — re-read the Tamper registry
+        /// <summary>B-3 P5/P6: window regained focus โ€” re-read the Tamper registry
         /// value and refresh the UI. Pending queues always win over the re-read.
         /// B-3 P6 Task 4: also re-reads every security row still showing a BLOCKED
-        /// chip after APPLY and snaps it to registry truth, clearing chip/pending —
+        /// chip after APPLY and snaps it to registry truth, clearing chip/pending โ€”
         /// so APPLY keeps the desired position honestly until focus returns.</summary>
         private void ShowTamperProtectionDialog(string featureName)
         {
@@ -474,7 +488,7 @@ namespace OneMoreClick.Views
                         {
                             UseShellExecute = true
                         });
-                        Log(">> Opened Windows Defender Settings (fallback) — please turn off Tamper Protection, then try again.");
+                        Log(">> Opened Windows Defender Settings (fallback) โ€” please turn off Tamper Protection, then try again.");
                     }
                     catch
                     {
@@ -484,7 +498,7 @@ namespace OneMoreClick.Views
                             {
                                 UseShellExecute = true
                             });
-                            Log(">> Opened Windows Security root (last resort) — navigate manually.");
+                            Log(">> Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -499,14 +513,14 @@ namespace OneMoreClick.Views
         {
             try
             {
-                // ─── Real OS Gate (Rule 09) ───
+                // โ”€โ”€โ”€ Real OS Gate (Rule 09) โ”€โ”€โ”€
                 // If the current OS doesn't support this item, drop the write and log tsundere.
                 // The real OS wins over the user's target OS selection (_os).
                 if (!OSCapabilityService.Current.Supports(item.SupportedOS))
                 {
                     string realOs = OSCapabilityService.Current.IsWin7 ? "win7"
                         : OSCapabilityService.Current.IsWin11OrNewer ? "win11" : "win10";
-                    Log($"[{realOs}] {item.Id} บากะ! ไม่รองรับบน {OSCapabilityService.Current.OsName} (ต้องการ: {string.Join(",", item.SupportedOS ?? new string[0])})");
+                    Log($"[{realOs}] {item.Id} เธเธฒเธเธฐ! เนเธกเนเธฃเธญเธเธฃเธฑเธเธเธ {OSCapabilityService.Current.OsName} (เธ•เนเธญเธเธเธฒเธฃ: {string.Join(",", item.SupportedOS ?? new string[0])})");
                     item.IsOn = !turnOn; // revert UI state
                     return (false, $"OS not supported: {item.Id} requires {string.Join(",", item.SupportedOS ?? new string[0])}, running on {realOs}");
                 }
@@ -539,7 +553,7 @@ namespace OneMoreClick.Views
                     var cmd = turnOn ? item.Command : item.ReverseCmd;
                     if (string.IsNullOrEmpty(cmd))
                     {
-                        Log("  (no reverse command defined — skipped)");
+                        Log("  (no reverse command defined โ€” skipped)");
                         item.IsOn = !turnOn;
                         return (false, $"{item.Label}: no reverse command");
                     }
@@ -566,7 +580,7 @@ namespace OneMoreClick.Views
                 {
                     var valueToWrite = GetValueToApply(item, turnOn);
 
-                    // ─── Win7RegistryAdapter integration (Rule 09, Phase 3) ───
+                    // โ”€โ”€โ”€ Win7RegistryAdapter integration (Rule 09, Phase 3) โ”€โ”€โ”€
                     // On Win7, remap path/value for items with Win7 equivalents (uac_off, wu_os).
                     // Win7RegistryAdapter is pure mapping - caller must check IsWin7 first.
                     string effHive = item.Hive;
@@ -582,16 +596,16 @@ namespace OneMoreClick.Views
                         // Special value remap for wu_os: AUOptions uses 4=ON (auto), 1=OFF
                         if (string.Equals(item.Id, "wu_os", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Win10/11: NoAutoUpdate (0=ON, 1=OFF) → Win7: AUOptions (4=ON, 1=OFF)
+                            // Win10/11: NoAutoUpdate (0=ON, 1=OFF) โ’ Win7: AUOptions (4=ON, 1=OFF)
                             if (valueToWrite is int v || int.TryParse(valueToWrite?.ToString(), out v))
                             {
-                                effValue = (v == 0) ? 4 : 1; // 0=ON→4, 1=OFF→1
+                                effValue = (v == 0) ? 4 : 1; // 0=ONโ’4, 1=OFFโ’1
                             }
-                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName}={valueToWrite} → {effKey}\\{effValueName}={effValue} (AUOptions 4=ON/1=OFF)");
+                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName}={valueToWrite} โ’ {effKey}\\{effValueName}={effValue} (AUOptions 4=ON/1=OFF)");
                         }
                         else
                         {
-                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName} → {effKey}\\{effValueName} (same value)");
+                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName} โ’ {effKey}\\{effValueName} (same value)");
                         }
                     }
 
@@ -601,7 +615,7 @@ namespace OneMoreClick.Views
                     {
                         // WU service keys (wu_service / wu_medic / wu_uso) + ALL
                         // Security-category keys (sec_defender/sec_tamper/sec_smartscreen)
-                        // are ACL-locked on Win11 — write via take-ownership + FullControl
+                        // are ACL-locked on Win11 โ€” write via take-ownership + FullControl
                         // bypass, then retry. Never a plain WriteValue for Defender keys.
                         (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
                             effHive, effKey, effValueName, effValue, item.ValueType);
@@ -644,7 +658,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        // ── B-3 hotfix: truthful failure classification ─────────────────────────────
+        // โ”€โ”€ B-3 hotfix: truthful failure classification โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // The old code showed "run as administrator" whenever an access-denied/unauthorized
         // write occurred. That is a FALSE diagnosis when the process is already elevated:
         // the real cause is Defender Tamper Protection / TrustedInstaller ACL on the key.
@@ -653,7 +667,7 @@ namespace OneMoreClick.Views
             bool elevated = IsRunningAsAdministrator();
             bool selfDefenseItem = IsDefenderSelfDefenseItem(item);
 
-            // 1) Not elevated at runtime → the honest reason is missing admin rights.
+            // 1) Not elevated at runtime โ’ the honest reason is missing admin rights.
             if (!elevated)
             {
                 var needsAdmin = "Requires Administrator";
@@ -661,29 +675,29 @@ namespace OneMoreClick.Views
                 return needsAdmin;
             }
 
-            // 2) Elevated + Security/Tamper/Defender key → the cause is Defender
+            // 2) Elevated + Security/Tamper/Defender key โ’ the cause is Defender
             //    self-defense, which denies even admin writes. Per spec flow this does
-            //    NOT depend on reading the TamperProtection registry value — that read
+            //    NOT depend on reading the TamperProtection registry value โ€” that read
             //    itself can fail/misreport while TP is still enforcing.
             if (selfDefenseItem)
             {
                 var tpBlocked = "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
                 // H3 hardening: report WHY tamper self-defense is active instead of a raw
-                // boolean — elevated + access-denied means TP policy enforcement, otherwise
+                // boolean โ€” elevated + access-denied means TP policy enforcement, otherwise
                 // the registry policy itself is still active.
                 Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Raw=\"{rawMsg}\", " +
                     $"Reason={(elevated ? "tp-registry-active" : "elevated+access-denied")}");
                 return tpBlocked;
             }
 
-            // 3) Anything else → surface the raw error truthfully.
+            // 3) Anything else โ’ surface the raw error truthfully.
             var fallback = "BLOCKED: " + rawMsg;
             Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Result={fallback}");
             return fallback;
         }
 
         // True for any item that writes a Defender / Tamper Protection self-defended key.
-        // B-3 P4: the legacy `defender` category is gone — the `security` category check
+        // B-3 P4: the legacy `defender` category is gone โ€” the `security` category check
         // covers all Defender/Tamper rows (sec_defender/sec_tamper/...). The ValueName
         // guard stays as a generic safety net for any TamperProtection write.
         private static bool IsDefenderSelfDefenseItem(CfgItemVm item)
@@ -698,20 +712,20 @@ namespace OneMoreClick.Views
         {
             var raw = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Microsoft\Windows Defender\Features", "TamperProtection");
             // Per catalog: sec_tamper OnValue=5 (enabled) / DefaultValue=0 (disabled), MissingMeansOn=true.
-            if (raw == null) return true;  // missing → enabled (MissingMeansOn)
+            if (raw == null) return true;  // missing โ’ enabled (MissingMeansOn)
             return raw.ToString() == "5";  // 5 = Tamper Protection enabled
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // ApplySecurityMaintenanceToggle — per-check CheckSetting blob write
+        // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        // ApplySecurityMaintenanceToggle โ€” per-check CheckSetting blob write
         // Called from the generic ApplyToggle path for individual sec_*/maint_* items.
         // Writes GRP3-only (single binary blob) with backup + read-back verification.
-        // ─────────────────────────────────────────────────────────────────────────
+        // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         private void ApplySecurityMaintenanceToggle(CfgItemVm item, bool turnOn)
         {
-            if (!RegistryCatalog.SecurityMaintenance.TryGetValue(item.Id, out var target))
+            if (!SecurityMaintenanceBlobs.GetAllSubkeyIds().Contains(item.Id))
             {
-                Log($"WARNING: No Security & Maintenance mapping for {item.Id}");
+                Log($"[ACTCTR] {item.Id}: not a SecurityMaintenance blob item");
                 item.IsOn = !turnOn;
                 return;
             }
@@ -723,7 +737,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            string subKeyPath = target.Key;
+            string subKeyPath = SecurityMaintenanceBlobs.GetRegistryKeyPath(item.Id);
             if (string.IsNullOrEmpty(subKeyPath))
             {
                 Log($"FAILED: {item.Id}: empty Key in catalog");
@@ -736,7 +750,7 @@ namespace OneMoreClick.Views
             var backup = LoadActctrBackup();
             if (!backup.ContainsKey(subKeyPath))
             {
-                var original = RegistryHelper.ReadValue("HKCU", subKeyPath, target.ValueName) as byte[];
+                var original = RegistryHelper.ReadValue("HKCU", subKeyPath, "CheckSetting") as byte[];
                 if (original != null)
                 {
                     backup[subKeyPath] = Convert.ToBase64String(original);
@@ -746,9 +760,9 @@ namespace OneMoreClick.Views
                 }
             }
 
-            byte[] blob = turnOn ? target.CheckedBlob : target.UncheckedBlob;
+            byte[] blob = turnOn ? SecurityMaintenanceBlobs.GetCheckedBlob(item.Id) : SecurityMaintenanceBlobs.GetUncheckedBlob(item.Id);
 
-            var (ok, msg) = RegistryHelper.WriteValue("HKCU", subKeyPath, target.ValueName, blob, "BINARY", broadcast: false);
+            var (ok, msg) = RegistryHelper.WriteValue("HKCU", subKeyPath, "CheckSetting", blob, "BINARY", broadcast: false);
             if (!ok)
             {
                 Log($"FAILED: {item.Id}: {msg}");
@@ -756,7 +770,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            var verify = RegistryHelper.ReadValue("HKCU", subKeyPath, target.ValueName);
+            var verify = RegistryHelper.ReadValue("HKCU", subKeyPath, "CheckSetting");
             var writtenBytes = verify as byte[];
             bool verified = writtenBytes != null && writtenBytes.SequenceEqual(blob);
 
@@ -814,7 +828,7 @@ namespace OneMoreClick.Views
                     {
                         try { RegistryHelper.DeleteValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
                             Log("[ACTCTR] Win11: deleted stale DisableNotificationCenter=1");
-                            messages.Add("Win11: เธฅเธเธเนเธฒ DisableNotificationCenter เน€เธ”เธดเธก (เธเนเธญเธเธเธฑเธ Quick Settings)");
+                            messages.Add("Win11: เน€เธเธ…เน€เธยเน€เธยเน€เธยเน€เธเธ’ DisableNotificationCenter เน€เธโฌเน€เธโ€เน€เธเธ”เน€เธเธ (เน€เธยเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธเธ‘เน€เธย Quick Settings)");
                         }
                         catch (Exception ex) { failures.Add("Win11 DisableNotificationCenter cleanup: " + ex.Message); }
                     }
@@ -856,11 +870,10 @@ namespace OneMoreClick.Views
             var existingSubkeys = EnumerateActctrCheckSubkeys(checksRoot);
             Log($"[ACTCTR-D3] Checks root: {checksRoot}, existing subkeys: {existingSubkeys.Count}");
             foreach (var sk in existingSubkeys) Log($"[ACTCTR-D3] Existing subkey: {Path.GetFileName(sk)}");
-            foreach (var kvp in RegistryCatalog.SecurityMaintenance)
+            foreach (var id in SecurityMaintenanceBlobs.GetAllSubkeyIds())
             {
-                string entryId = kvp.Key;
-                if (entryId == "actctr_off" || ActctrGrayedIds.Contains(entryId)) continue;
-                string catalogSubKey = kvp.Value.Key;
+                string catalogSubKey = SecurityMaintenanceBlobs.GetRegistryKeyPath(id);
+                if (string.IsNullOrEmpty(catalogSubKey)) continue;
                 if (!existingSubkeys.Contains(catalogSubKey, StringComparer.OrdinalIgnoreCase))
                 {
                     try
@@ -899,31 +912,33 @@ namespace OneMoreClick.Views
                     string subKeyName = Path.GetFileName(subKey);
                     if (turnOn)
                     {
-                        if (backup.TryGetValue(subKey, out var b64))
+                        byte[] blob = SecurityMaintenanceBlobs.GetCheckedBlob(subKeyName);
+                        if (blob.Length == 0)
                         {
-                            var blob = Convert.FromBase64String(b64);
-                            var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
-                            if (!wOk) { failures.Add($"Restore {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Restore {subKeyName}: {wMsg}"); continue; }
-                            var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                            if (verify == null || !verify.SequenceEqual(blob))
-                            {
-                                failures.Add($"Restore verify {subKeyName}: mismatch");
-                                Log($"[ACTCTR-D3] FAIL Restore verify {subKeyName}: byte mismatch");
-                            }
-                            else
-                            {
-                                Log($"[ACTCTR-D3] OK Restore {subKeyName} ({blob.Length} bytes, verified)");
-                            }
+                            Log($"[ACTCTR-D3] SKIP {subKeyName} (no blob in store)");
+                            continue;
+                        }
+                        var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
+                        if (!wOk) { failures.Add($"Write {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Write {subKeyName}: {wMsg}"); continue; }
+                        var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
+                        if (verify == null || !verify.SequenceEqual(blob))
+                        {
+                            failures.Add($"Write verify {subKeyName}: mismatch");
+                            Log($"[ACTCTR-D3] FAIL Write verify {subKeyName}: byte mismatch");
                         }
                         else
                         {
-                            try { RegistryHelper.DeleteValue("HKCU", subKey, "CheckSetting"); Log($"[ACTCTR-D3] OK Delete {subKeyName} CheckSetting (no backup)"); }
-                            catch (Exception ex) { failures.Add($"Delete {subKeyName}: {ex.Message}"); Log($"[ACTCTR-D3] FAIL Delete {subKeyName}: {ex.Message}"); }
+                            Log($"[ACTCTR-D3] OK Write {subKeyName} ({blob.Length} bytes, verified)");
                         }
                     }
                     else
                     {
-                        var blob = ActctrDisableBlob;
+                        byte[] blob = SecurityMaintenanceBlobs.GetUncheckedBlob(subKeyName);
+                        if (blob.Length == 0)
+                        {
+                            Log($"[ACTCTR-D3] SKIP {subKeyName} (no blob in store)");
+                            continue;
+                        }
                         var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
                         if (!wOk) { failures.Add($"Write {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Write {subKeyName}: {wMsg}"); continue; }
                         var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
@@ -958,7 +973,7 @@ namespace OneMoreClick.Views
                 Log($"BLOCKED: actctr_off desired={(turnOn ? "ON" : "OFF")} read-back={(authoritativeIsOn ? "ON" : "OFF")}");
                 if (e1Blocked)
                 {
-                    string gpoMsg = "เน€เธเธฃเธทเนเธญเธเธเธตเนเธญเธขเธนเนเนเธเนเธ”เน€เธกเธ/เธ–เธนเธ GPO เธเธธเธก เธเนเธฒเธเธฐเธ–เธนเธเน€เธเธตเธขเธเธ—เธฑเธเธเธฅเธฑเธ (~เธ—เธธเธ 90 เธเธฒเธ—เธต) โ€” เธ•เนเธญเธเนเธเนเธ—เธตเน policy เธเธญเธเธญเธเธเนเธเธฃ.";
+                    string gpoMsg = "เน€เธโฌเน€เธยเน€เธเธเน€เธเธ—เน€เธยเน€เธเธเน€เธยเน€เธยเน€เธเธ•เน€เธยเน€เธเธเน€เธเธเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธโ€เน€เธโฌเน€เธเธเน€เธย/เน€เธโ€“เน€เธเธเน€เธย GPO เน€เธยเน€เธเธเน€เธเธ เน€เธยเน€เธยเน€เธเธ’เน€เธยเน€เธเธเน€เธโ€“เน€เธเธเน€เธยเน€เธโฌเน€เธยเน€เธเธ•เน€เธเธเน€เธยเน€เธโ€”เน€เธเธ‘เน€เธยเน€เธยเน€เธเธ…เน€เธเธ‘เน€เธย (~เน€เธโ€”เน€เธเธเน€เธย 90 เน€เธยเน€เธเธ’เน€เธโ€”เน€เธเธ•) เนโฌโ€ เน€เธโ€ขเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธโ€”เน€เธเธ•เน€เธย policy เน€เธยเน€เธเธเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธเธ.";
                     messages.Add(gpoMsg);
                     Log($"[ACTCTR-E1] {gpoMsg}");
                 }
@@ -980,7 +995,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        // ═══ actctr_off helpers (Spec) ═══
+        // โ•โ•โ• actctr_off helpers (Spec) โ•โ•โ•
         private void ApplyActctrPolicyDword(string hive, string key, string valueName, int desiredValue, string logLabel, List<string> failures, List<string> messages, bool checkGpoRevert = false)
         {
             try
@@ -991,13 +1006,13 @@ namespace OneMoreClick.Views
                 var verify = RegistryHelper.ReadValue(hive, key, valueName);
                 bool verified = verify != null && ValueEquals(verify, desiredValue);
                 if (verified) Log($">> OK: {hive}\\{key}\\{valueName} = {desiredValue} (verified)");
-                else { string actual = verify == null ? "null" : verify.ToString(); if (checkGpoRevert) { failures.Add($"{logLabel}: GPO reverted"); messages.Add("เครื่องนี้อยู่ในโดเมน/ถูก GPO คุม ค่าจะถูกเขียนทับกลับ (~ทุก 90 นาที) — ต้องแก้ที่ policy ขององค์กร."); Log($"[ACTCTR-E1] {logLabel}: GPO reverted desired={desiredValue} actual={actual}"); } else { failures.Add($"{logLabel}: verify failed (desired={desiredValue}, actual={actual})"); Log($"VERIFY FAILED: {logLabel}: desired={desiredValue} actual={actual}"); } }
+                else { string actual = verify == null ? "null" : verify.ToString(); if (checkGpoRevert) { failures.Add($"{logLabel}: GPO reverted"); messages.Add("เน€เธเธฃเธทเนเธญเธเธเธตเนเธญเธขเธนเนเนเธเนเธ”เน€เธกเธ/เธ–เธนเธ GPO เธเธธเธก เธเนเธฒเธเธฐเธ–เธนเธเน€เธเธตเธขเธเธ—เธฑเธเธเธฅเธฑเธ (~เธ—เธธเธ 90 เธเธฒเธ—เธต) โ€” เธ•เนเธญเธเนเธเนเธ—เธตเน policy เธเธญเธเธญเธเธเนเธเธฃ."); Log($"[ACTCTR-E1] {logLabel}: GPO reverted desired={desiredValue} actual={actual}"); } else { failures.Add($"{logLabel}: verify failed (desired={desiredValue}, actual={actual})"); Log($"VERIFY FAILED: {logLabel}: desired={desiredValue} actual={actual}"); } }
             }
             catch (Exception ex) { failures.Add($"{logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); Log($"[ACTCTR-E2] {logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); }
         }
         private bool IsDomainJoined() { try { var (ok, output) = ProcessHelper.RunCommand("wmic computersystem get partofdomain /format:value", 10000, null); if (ok && output.IndexOf("PartOfDomain=True", StringComparison.OrdinalIgnoreCase) >= 0) return true; } catch { } try { return Environment.UserDomainName != Environment.MachineName; } catch { return false; } }
         private bool IsGpoManagedPolicy() { try { var ep = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\Explorer", ""); var dp = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ""); return ep != null || dp != null; } catch { return false; } }
-        private string ClassifyActctrWriteFailure(string errorOrMsg) { string msg = errorOrMsg ?? ""; if (msg.IndexOf("UnauthorizedAccess", StringComparison.OrdinalIgnoreCase) >= 0 || msg.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: สิทธิ์ไม่พอ — กรุณารันในฐานะ Administrator"; if (msg.IndexOf("GPO reverted", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: ถูก GPO คุม — ค่าจะถูกเขียนทับกลับ"; return "BLOCKED: " + msg; }
+        private string ClassifyActctrWriteFailure(string errorOrMsg) { string msg = errorOrMsg ?? ""; if (msg.IndexOf("UnauthorizedAccess", StringComparison.OrdinalIgnoreCase) >= 0 || msg.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: เธชเธดเธ—เธเธดเนเนเธกเนเธเธญ โ€” เธเธฃเธธเธ“เธฒเธฃเธฑเธเนเธเธเธฒเธเธฐ Administrator"; if (msg.IndexOf("GPO reverted", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: เธ–เธนเธ GPO เธเธธเธก โ€” เธเนเธฒเธเธฐเธ–เธนเธเน€เธเธตเธขเธเธ—เธฑเธเธเธฅเธฑเธ"; return "BLOCKED: " + msg; }
         private Dictionary<string, string> LoadActctrBackup() { var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); try { if (File.Exists(ActctrBackupFile)) { foreach (var line in File.ReadAllText(ActctrBackupFile).Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) { var parts = line.Split(new[] { '=' }, 2); if (parts.Length == 2) result[parts[0].Trim()] = parts[1].Trim(); } } } catch { } return result; }
         private void SaveActctrBackup(Dictionary<string, string> backup) { try { Directory.CreateDirectory(ActctrBackupDir); File.WriteAllLines(ActctrBackupFile, backup.Select(kv => kv.Key + "=" + kv.Value)); } catch { } }
         private List<string> EnumerateActctrCheckSubkeys(string checksRoot) { var result = new List<string>(); try { using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView)) using (var rootKey = baseKey.OpenSubKey(checksRoot, writable: false)) { if (rootKey == null) return result; foreach (var name in rootKey.GetSubKeyNames()) result.Add(checksRoot + @"\" + name); } } catch { } return result; }
@@ -1007,8 +1022,8 @@ namespace OneMoreClick.Views
 
         private void ApplyUacToggle(CfgItemVm item, bool turnOn, bool showRestartMessage = true)
         {
-            // ─── Win7RegistryAdapter integration (Rule 09, Phase 3) ───
-            // UAC uses same key on Win7 (EnableLUA under Policies\System) — adapter confirms.
+            // โ”€โ”€โ”€ Win7RegistryAdapter integration (Rule 09, Phase 3) โ”€โ”€โ”€
+            // UAC uses same key on Win7 (EnableLUA under Policies\System) โ€” adapter confirms.
             string effKey = UacPolicyKey;
             if (OSCapabilityService.Current.IsWin7
                 && Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out string w7Key, out string w7Val))
@@ -1049,17 +1064,17 @@ namespace OneMoreClick.Views
             {
                 item.IsOn = !turnOn;
                 ModernPopup.Error(Window.GetWindow(this),
-                    "เปลี่ยน UAC ไม่สำเร็จนะ!",
-                    "เขียนค่า UAC ลง registry ไม่ครบทุก key อ่ะ!\n\n" +
+                    "เน€เธเธฅเธตเนเธขเธ UAC เนเธกเนเธชเธณเน€เธฃเนเธเธเธฐ!",
+                    "เน€เธเธตเธขเธเธเนเธฒ UAC เธฅเธ registry เนเธกเนเธเธฃเธเธ—เธธเธ key เธญเนเธฐ!\n\n" +
                     string.Join("\n", failures.Take(4)) +
-                    "\n\nตรวจสอบดีๆ ว่าแกรันแบบ Administrator อยู่นะ! บอกให้แล้วว่าอย่าให้มันพัง!");
+                    "\n\nเธ•เธฃเธงเธเธชเธญเธเธ”เธตเน เธงเนเธฒเนเธเธฃเธฑเธเนเธเธ Administrator เธญเธขเธนเนเธเธฐ! เธเธญเธเนเธซเนเนเธฅเนเธงเธงเนเธฒเธญเธขเนเธฒเนเธซเนเธกเธฑเธเธเธฑเธ!");
                 return;
             }
 
             item.IsOn = turnOn;
             // H2 hardening: the message must reflect the values actually written.
-            // turnOn=true writes EnableLUA=0 / ConsentPromptBehaviorAdmin=0 → "Never notify".
-            // turnOn=false writes defaults (EnableLUA=1 / Consent=5) → "restored to default".
+            // turnOn=true writes EnableLUA=0 / ConsentPromptBehaviorAdmin=0 โ’ "Never notify".
+            // turnOn=false writes defaults (EnableLUA=1 / Consent=5) โ’ "restored to default".
             Log(turnOn
                 ? ">> UAC set to Never notify / disabled."
                 : ">> UAC restored to default (enabled).");
@@ -1068,13 +1083,13 @@ namespace OneMoreClick.Views
             if (showRestartMessage)
             {
                 ModernPopup.Info(Window.GetWindow(this),
-                    "ต้องรีสตาร์ทก่อนนะ!",
-                    "UAC ถูกเขียนเรียบร้อยแล้ว แต่จะมีผลก็ต่อเมื่อรีสตาร์ท Windows แล้วเท่านั้นนะ!\n\n" +
-                    "รีสตาร์ทเองแล้วกันล่ะ... ฉันไม่ได้ใจร้ายหรอก แต่ระบบเขาก็ทำงานแบบนี้มาตั้งแต่แรก!");
+                    "เธ•เนเธญเธเธฃเธตเธชเธ•เธฒเธฃเนเธ—เธเนเธญเธเธเธฐ!",
+                    "UAC เธ–เธนเธเน€เธเธตเธขเธเน€เธฃเธตเธขเธเธฃเนเธญเธขเนเธฅเนเธง เนเธ•เนเธเธฐเธกเธตเธเธฅเธเนเธ•เนเธญเน€เธกเธทเนเธญเธฃเธตเธชเธ•เธฒเธฃเนเธ— Windows เนเธฅเนเธงเน€เธ—เนเธฒเธเธฑเนเธเธเธฐ!\n\n" +
+                    "เธฃเธตเธชเธ•เธฒเธฃเนเธ—เน€เธญเธเนเธฅเนเธงเธเธฑเธเธฅเนเธฐ... เธเธฑเธเนเธกเนเนเธ”เนเนเธเธฃเนเธฒเธขเธซเธฃเธญเธ เนเธ•เนเธฃเธฐเธเธเน€เธเธฒเธเนเธ—เธณเธเธฒเธเนเธเธเธเธตเนเธกเธฒเธ•เธฑเนเธเนเธ•เนเนเธฃเธ!");
             }
         }
 
-        // ── B-3 Phase 2: unified per-item registry restore (SysDef + OriDef) ──────────
+        // โ”€โ”€ B-3 Phase 2: unified per-item registry restore (SysDef + OriDef) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // `wantDelete` = the snapshot recorded this value as ABSENT at first run, so the
         // only true "restore" of the pre-app/original state is DELETE (not a synthetic
         // default write). Every write/delete is try/catch + Classified + [VERIFY]; a single
@@ -1112,7 +1127,7 @@ namespace OneMoreClick.Views
             try
             {
                 // ACL-locked WU services + ALL Security/RequiresAclBypass keys must use the
-                // take-ownership bypass path — never a plain write for Defender keys.
+                // take-ownership bypass path โ€” never a plain write for Defender keys.
                 var (ok, msg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
                     ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType)
                     : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType);
@@ -1186,7 +1201,7 @@ namespace OneMoreClick.Views
         }
 
 
-        // ── B-3 P6: DEFENDER MASTER CASCADE ────────────────────────────────────────────
+        // โ”€โ”€ B-3 P6: DEFENDER MASTER CASCADE โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         /// <summary>
         /// B-3 P7 R2: when the Defender master (sec_defender) is queued OFF its
         /// cascade targets are auto-queued OFF through the SAME deferred queue AND
@@ -1201,7 +1216,7 @@ namespace OneMoreClick.Views
                 var sub = _allItems.FirstOrDefault(i => i.Id == id);
                 if (sub == null || !sub.IsCompatible) continue;
                 if (sub.IsPending && !sub.PendingState) continue;      // already queued OFF
-                if (!sub.IsOn && !sub.IsPending) continue;             // already OFF — nothing to slide
+                if (!sub.IsOn && !sub.IsPending) continue;             // already OFF โ€” nothing to slide
 
                 if (!_cascadeSavedStates.ContainsKey(id))
                     _cascadeSavedStates[id] = sub.IsOn;                // remember pre-cascade state
@@ -1218,9 +1233,9 @@ namespace OneMoreClick.Views
             _hasSystemPending = true;
         }
 
-        /// <summary>B-3 P7 R2: master queued/flipped ON — unlock every cascade row and
+        /// <summary>B-3 P7 R2: master queued/flipped ON โ€” unlock every cascade row and
         /// cancel ONLY the OFF-queues this cascade itself created (rows the user had
-        /// already queued OFF before the cascade keep their queue — last-click-wins
+        /// already queued OFF before the cascade keep their queue โ€” last-click-wins
         /// applies to the master click, not to independent user queues).</summary>
         private void UnlockSecuritySubItems()
         {
@@ -1244,7 +1259,7 @@ namespace OneMoreClick.Views
             Log("[UNLOCK] security sub-toggles unlocked (defender master ON)");
         }
 
-        /// <summary>B-3 P7 R2: on-load — render the security sub-toggles locked when a
+        /// <summary>B-3 P7 R2: on-load โ€” render the security sub-toggles locked when a
         /// DISABLED Defender is detected from the loaded registry state
         /// (sec_defender.IsOn == false). Queueing is NOT touched here.</summary>
         private void RefreshSecurityMasterLockFromRegistry()
@@ -1276,11 +1291,11 @@ namespace OneMoreClick.Views
             try { asInt = Convert.ToInt32(actual); } catch { }
             bool stillOff = asInt == 1;            // 1 = realtime monitoring disabled
             Log($"[VERIFY-DURABILITY] {item.Id}: after 3s re-read DisableRealtimeMonitoring={actual ?? "null"} " +
-                $"({(stillOff ? "still off — durable OK" : "reverted by Defender self-defense")})");
+                $"({(stillOff ? "still off โ€” durable OK" : "reverted by Defender self-defense")})");
             return stillOff;
         }
 
-        /// <summary>A2: runtime verification for win_defender — engine must actually stop.</summary>
+        /// <summary>A2: runtime verification for win_defender โ€” engine must actually stop.</summary>
         private bool VerifyDefenderRuntimeDisabled(string itemId)
         {
             bool alive = IsDefenderEngineRunning();
@@ -1308,7 +1323,7 @@ namespace OneMoreClick.Views
         /// Applies ONE queued/re-applied security item through the Phase-3 truthful path.
         /// Command-type (sec_exclusion) routes to the exclusions machinery; registry rows
         /// route to ApplySecurityCatalogItem (ACL-bypass write + [VERIFY] + RTP durability +
-        /// Defender runtime check). Returns "OK" | "BLOCKED" — never throws upward.
+        /// Defender runtime check). Returns "OK" | "BLOCKED" โ€” never throws upward.
         /// </summary>
         private string ApplyQueuedSecurityItem(CfgItemVm item, bool state)
         {
@@ -1316,7 +1331,7 @@ namespace OneMoreClick.Views
             {
                 if (item.Id == "sec_devdrive")
                 {
-                    // B-3 P7 R3: Dev Drive Protection via `fsutil devdrv` — the documented
+                    // B-3 P7 R3: Dev Drive Protection via `fsutil devdrv` โ€” the documented
                     // OS control surface. Uses the EXISTING command path; every failure is
                     // classified truthfully (no fake OK, no silent gray).
                     bool devOk = ApplyDevDriveProtection(state);
@@ -1325,7 +1340,7 @@ namespace OneMoreClick.Views
                     if (devOk)
                     {
                         item.IsOn = state;
-                        Log($">> Dev Drive Protection {(state ? "ON (default filter policy — AV attached)" : "OFF (detachable/performance mode)")}. Volumes updated: see [DEVDRIVE] lines above.");
+                        Log($">> Dev Drive Protection {(state ? "ON (default filter policy โ€” AV attached)" : "OFF (detachable/performance mode)")}. Volumes updated: see [DEVDRIVE] lines above.");
                         return "OK";
                     }
                     return "BLOCKED";
@@ -1360,10 +1375,10 @@ namespace OneMoreClick.Views
         }
 
 
-        // ── Exclusions (command-type item sec_exclusion) ──────────────────────────────
-        // ── B-3 P7 R3: Dev Drive Protection (command-type sec_devdrive) ──────────────
+        // โ”€โ”€ Exclusions (command-type item sec_exclusion) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        // โ”€โ”€ B-3 P7 R3: Dev Drive Protection (command-type sec_devdrive) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // Microsoft documents `fsutil devdrv` as the control surface for Dev Drive
-        // AV/filter policy — there is no supported registry toggle. Implementation
+        // AV/filter policy โ€” there is no supported registry toggle. Implementation
         // reuses the EXISTING command path (ProcessHelper) and classifies every
         // failure truthfully via ClassifyWriteFailure (same pattern as sec_exclusion).
         /// <summary>Lists existing Dev Drive volumes via `fsutil devdrv query`
@@ -1410,19 +1425,19 @@ namespace OneMoreClick.Views
                     Log("BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
                     MarkDefenderTpBlock(item, turnOn,
                         "BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
-                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position — no silent snap-back
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position โ€” no silent snap-back
                     item.IsPending = false;
                     item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
                 }
 
-                // A2: win_defender — engine must actually be gone, not just the registry key.
+                // A2: win_defender โ€” engine must actually be gone, not just the registry key.
                 if (IsSecurityMaster(item) && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
                 {
                     Log("BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
                     MarkDefenderTpBlock(item, turnOn,
                         "BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
-                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position — no silent snap-back
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position โ€” no silent snap-back
                     item.IsPending = false;
                     item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
@@ -1449,7 +1464,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        /// <summary>Helper — current ON/OFF state of a managed toggle by id.</summary>
+        /// <summary>Helper โ€” current ON/OFF state of a managed toggle by id.</summary>
 
     }
 }

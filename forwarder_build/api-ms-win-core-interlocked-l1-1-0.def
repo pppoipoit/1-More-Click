@@ -1,0 +1,14 @@
+LIBRARY api-ms-win-core-interlocked-l1-1-0
+EXPORTS
+    InitializeSListHead = kernel32.InitializeSListHead
+    InterlockedCompareExchange = kernel32.InterlockedCompareExchange
+    InterlockedCompareExchange64 = kernel32.InterlockedCompareExchange64
+    InterlockedDecrement = kernel32.InterlockedDecrement
+    InterlockedExchange = kernel32.InterlockedExchange
+    InterlockedExchangeAdd = kernel32.InterlockedExchangeAdd
+    InterlockedFlushSList = kernel32.InterlockedFlushSList
+    InterlockedIncrement = kernel32.InterlockedIncrement
+    InterlockedPopEntrySList = kernel32.InterlockedPopEntrySList
+    InterlockedPushEntrySList = kernel32.InterlockedPushEntrySList
+    InterlockedPushListSList = kernel32.InterlockedPushListSList
+    QueryDepthSList = kernel32.QueryDepthSList

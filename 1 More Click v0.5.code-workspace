@@ -50,5 +50,7 @@
 			"path": "../../1MOREC~1/1MOREC~1.5/src/1MoreClick.App"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"gitlens.ai.defaultAgent": "cli:copilot"
+	}
 }

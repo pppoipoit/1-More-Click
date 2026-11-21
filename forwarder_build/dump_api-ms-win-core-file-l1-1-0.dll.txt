@@ -1,0 +1,102 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35219.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file C:\Windows\SysWOW64\downlevel\api-ms-win-core-file-l1-1-0.dll
+
+File Type: DLL
+
+  Section contains the following exports for api-ms-win-core-file-l1-1-0.dll
+
+    00000000 characteristics
+    BC75016B time date stamp
+        0.00 version
+           1 ordinal base
+          77 number of functions
+          77 number of names
+
+    ordinal hint RVA      name
+
+          1    0          CompareFileTime (forwarded to kernel32.CompareFileTime)
+          2    1          CreateDirectoryA (forwarded to kernel32.CreateDirectoryA)
+          3    2          CreateDirectoryW (forwarded to kernel32.CreateDirectoryW)
+          4    3          CreateFileA (forwarded to kernel32.CreateFileA)
+          5    4          CreateFileW (forwarded to kernel32.CreateFileW)
+          6    5          DefineDosDeviceW (forwarded to kernel32.DefineDosDeviceW)
+          7    6          DeleteFileA (forwarded to kernel32.DeleteFileA)
+          8    7          DeleteFileW (forwarded to kernel32.DeleteFileW)
+          9    8          DeleteVolumeMountPointW (forwarded to kernel32.DeleteVolumeMountPointW)
+         10    9          FileTimeToLocalFileTime (forwarded to kernel32.FileTimeToLocalFileTime)
+         11    A          FindClose (forwarded to kernel32.FindClose)
+         12    B          FindCloseChangeNotification (forwarded to kernel32.FindCloseChangeNotification)
+         13    C          FindFirstChangeNotificationA (forwarded to kernel32.FindFirstChangeNotificationA)
+         14    D          FindFirstChangeNotificationW (forwarded to kernel32.FindFirstChangeNotificationW)
+         15    E          FindFirstFileA (forwarded to kernel32.FindFirstFileA)
+         16    F          FindFirstFileExA (forwarded to kernel32.FindFirstFileExA)
+         17   10          FindFirstFileExW (forwarded to kernel32.FindFirstFileExW)
+         18   11          FindFirstFileNameW (forwarded to kernel32.FindFirstFileNameW)
+         19   12          FindFirstFileW (forwarded to kernel32.FindFirstFileW)
+         20   13          FindFirstVolumeW (forwarded to kernel32.FindFirstVolumeW)
+         21   14          FindNextChangeNotification (forwarded to kernel32.FindNextChangeNotification)
+         22   15          FindNextFileA (forwarded to kernel32.FindNextFileA)
+         23   16          FindNextFileNameW (forwarded to kernel32.FindNextFileNameW)
+         24   17          FindNextFileW (forwarded to kernel32.FindNextFileW)
+         25   18          FindNextVolumeW (forwarded to kernel32.FindNextVolumeW)
+         26   19          FindVolumeClose (forwarded to kernel32.FindVolumeClose)
+         27   1A          FlushFileBuffers (forwarded to kernel32.FlushFileBuffers)
+         28   1B          GetDiskFreeSpaceA (forwarded to kernel32.GetDiskFreeSpaceA)
+         29   1C          GetDiskFreeSpaceExA (forwarded to kernel32.GetDiskFreeSpaceExA)
+         30   1D          GetDiskFreeSpaceExW (forwarded to kernel32.GetDiskFreeSpaceExW)
+         31   1E          GetDiskFreeSpaceW (forwarded to kernel32.GetDiskFreeSpaceW)
+         32   1F          GetDriveTypeA (forwarded to kernel32.GetDriveTypeA)
+         33   20          GetDriveTypeW (forwarded to kernel32.GetDriveTypeW)
+         34   21          GetFileAttributesA (forwarded to kernel32.GetFileAttributesA)
+         35   22          GetFileAttributesExA (forwarded to kernel32.GetFileAttributesExA)
+         36   23          GetFileAttributesExW (forwarded to kernel32.GetFileAttributesExW)
+         37   24          GetFileAttributesW (forwarded to kernel32.GetFileAttributesW)
+         38   25          GetFileInformationByHandle (forwarded to kernel32.GetFileInformationByHandle)
+         39   26          GetFileSize (forwarded to kernel32.GetFileSize)
+         40   27          GetFileSizeEx (forwarded to kernel32.GetFileSizeEx)
+         41   28          GetFileTime (forwarded to kernel32.GetFileTime)
+         42   29          GetFileType (forwarded to kernel32.GetFileType)
+         43   2A          GetFinalPathNameByHandleA (forwarded to kernel32.GetFinalPathNameByHandleA)
+         44   2B          GetFinalPathNameByHandleW (forwarded to kernel32.GetFinalPathNameByHandleW)
+         45   2C          GetFullPathNameA (forwarded to kernel32.GetFullPathNameA)
+         46   2D          GetFullPathNameW (forwarded to kernel32.GetFullPathNameW)
+         47   2E          GetLogicalDriveStringsW (forwarded to kernel32.GetLogicalDriveStringsW)
+         48   2F          GetLogicalDrives (forwarded to kernel32.GetLogicalDrives)
+         49   30          GetLongPathNameA (forwarded to kernel32.GetLongPathNameA)
+         50   31          GetLongPathNameW (forwarded to kernel32.GetLongPathNameW)
+         51   32          GetShortPathNameW (forwarded to kernel32.GetShortPathNameW)
+         52   33          GetTempFileNameW (forwarded to kernel32.GetTempFileNameW)
+         53   34          GetVolumeInformationByHandleW (forwarded to kernel32.GetVolumeInformationByHandleW)
+         54   35          GetVolumeInformationW (forwarded to kernel32.GetVolumeInformationW)
+         55   36          GetVolumePathNameW (forwarded to kernel32.GetVolumePathNameW)
+         56   37          LocalFileTimeToFileTime (forwarded to kernel32.LocalFileTimeToFileTime)
+         57   38          LockFile (forwarded to kernel32.LockFile)
+         58   39          LockFileEx (forwarded to kernel32.LockFileEx)
+         59   3A          QueryDosDeviceW (forwarded to kernel32.QueryDosDeviceW)
+         60   3B          ReadFile (forwarded to kernel32.ReadFile)
+         61   3C          ReadFileEx (forwarded to kernel32.ReadFileEx)
+         62   3D          ReadFileScatter (forwarded to kernel32.ReadFileScatter)
+         63   3E          RemoveDirectoryA (forwarded to kernel32.RemoveDirectoryA)
+         64   3F          RemoveDirectoryW (forwarded to kernel32.RemoveDirectoryW)
+         65   40          SetEndOfFile (forwarded to kernel32.SetEndOfFile)
+         66   41          SetFileAttributesA (forwarded to kernel32.SetFileAttributesA)
+         67   42          SetFileAttributesW (forwarded to kernel32.SetFileAttributesW)
+         68   43          SetFileInformationByHandle (forwarded to kernel32.SetFileInformationByHandle)
+         69   44          SetFilePointer (forwarded to kernel32.SetFilePointer)
+         70   45          SetFilePointerEx (forwarded to kernel32.SetFilePointerEx)
+         71   46          SetFileTime (forwarded to kernel32.SetFileTime)
+         72   47          SetFileValidData (forwarded to kernel32.SetFileValidData)
+         73   48          UnlockFile (forwarded to kernel32.UnlockFile)
+         74   49          UnlockFileEx (forwarded to kernel32.UnlockFileEx)
+         75   4A          WriteFile (forwarded to kernel32.WriteFile)
+         76   4B          WriteFileEx (forwarded to kernel32.WriteFileEx)
+         77   4C          WriteFileGather (forwarded to kernel32.WriteFileGather)
+
+  Summary
+
+        1000 .data
+        1000 .rsrc
+        2000 .text

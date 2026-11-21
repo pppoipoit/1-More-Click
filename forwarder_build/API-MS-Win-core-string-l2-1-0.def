@@ -1,0 +1,20 @@
+LIBRARY API-MS-Win-core-string-l2-1-0
+EXPORTS
+    CompareStringEx = kernel32.CompareStringEx
+    CompareStringOrdinal = kernel32.CompareStringOrdinal
+    CompareStringW = kernel32.CompareStringW
+    FoldStringW = kernel32.FoldStringW
+    GetStringTypeExW = kernel32.GetStringTypeExW
+    GetStringTypeW = kernel32.GetStringTypeW
+    MultiByteToWideChar = kernel32.MultiByteToWideChar
+    WideCharToMultiByte = kernel32.WideCharToMultiByte
+    CharLowerBuffW = user32.CharLowerBuffW
+    CharLowerW = user32.CharLowerW
+    CharNextW = user32.CharNextW
+    CharPrevW = user32.CharPrevW
+    CharUpperBuffW = user32.CharUpperBuffW
+    CharUpperW = user32.CharUpperW
+    IsCharAlphaNumericW = user32.IsCharAlphaNumericW
+    IsCharAlphaW = user32.IsCharAlphaW
+    IsCharLowerW = user32.IsCharLowerW
+    IsCharUpperW = user32.IsCharUpperW

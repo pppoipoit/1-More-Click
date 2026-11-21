@@ -1,0 +1,12 @@
+window=[320, 156, 1280x720]
+Button count: 3
+BTN[1453,157,47,30] Name=[Minimize] Aid=[Minimize]
+BTN[1500,157,46,30] Name=[Maximize] Aid=[Maximize]
+BTN[1546,157,47,30] Name=[Close] Aid=[Close]
+Text count: 9
+TXT[366,208,25,24] Name=[🚀]
+TXT[451,208,72,24] Name=[i_am_groot]
+TXT[583,208,47,24] Name=[jumper]
+TXT[689,208,43,24] Name=[puzzle]
+TXT[791,208,66,24] Name=[auto_pilot]
+DONE
