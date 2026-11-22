@@ -183,8 +183,8 @@ namespace OneMoreClick.Views
                 var defRaw = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ActctrDefenderNotifValue);
                 if (defRaw != null && ValueEquals(defRaw, 1)) defenderOn = false;
 
-                bool isOn = anyChecked && masterOn && defenderOn;
-                Log($"[LOAD] actctr_off ({(os.IsWin11OrNewer ? "Win11" : "Win10")}): anyChecked={anyChecked} master={masterOn} defender={defenderOn} -> IsOn={isOn}");
+                bool isOn = masterOn && defenderOn;
+                Log($"[LOAD] actctr_off ({(os.IsWin11OrNewer ? "Win11" : "Win10")}): master={masterOn} defender={defenderOn} -> IsOn={isOn}");
                 return isOn;
             }
             catch (Exception ex)
