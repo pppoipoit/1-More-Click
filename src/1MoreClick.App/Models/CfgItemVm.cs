@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using OneMoreClick.Core;
@@ -92,32 +93,49 @@ namespace OneMoreClick.Models
         protected void OnPropertyChanged(string name) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-        public static CfgItemVm[] All() => RegistryCatalog.All.Select(entry => new CfgItemVm
+        public static CfgItemVm[] All()
         {
-            Id = entry.Id,
-            Category = entry.Category,
-            Label = entry.Label,
-            Hive = entry.Hive,
-            Key = entry.Key,
-            ValueName = entry.ValueName,
-            ValueType = entry.ValueType,
-            CfgValue = entry.CfgValue,
-            DefaultValue = entry.DefaultValue,
-            MicrosoftDefault = entry.MicrosoftDefault,
-            OnValue = entry.OnValue,
-            MissingMeansOn = entry.MissingMeansOn,
-            RequiresAclBypass = entry.RequiresAclBypass,
-            SupportedOS = entry.SupportedOS,
-            InvertToggleValue = entry.InvertToggleValue,
-            IsCmdType = entry.IsCmdType,
-            Command = entry.Command,
-            ReverseCmd = entry.ReverseCmd,
-            IsMergedRow = false,
-            ChildrenIds = Array.Empty<string>(),
-            MergeDescription = string.Empty,
-            IsPending = false,
-            PendingState = false,
-            ParentMergedRowId = null
-        }).ToArray();
+            var items = new List<CfgItemVm>();
+            foreach (var entry in RegistryCatalog.All)
+            {
+                var item = new CfgItemVm
+                {
+                    Id = entry.Id,
+                    Category = entry.Category,
+                    Label = entry.Label,
+                    Hive = entry.Hive,
+                    Key = entry.Key,
+                    ValueName = entry.ValueName,
+                    ValueType = entry.ValueType,
+                    CfgValue = entry.CfgValue,
+                    DefaultValue = entry.DefaultValue,
+                    MicrosoftDefault = entry.MicrosoftDefault,
+                    OnValue = entry.OnValue,
+                    MissingMeansOn = entry.MissingMeansOn,
+                    RequiresAclBypass = entry.RequiresAclBypass,
+                    SupportedOS = entry.SupportedOS,
+                    InvertToggleValue = entry.InvertToggleValue,
+                    IsCmdType = entry.IsCmdType,
+                    Command = entry.Command,
+                    ReverseCmd = entry.ReverseCmd,
+                    IsMergedRow = false,
+                    ChildrenIds = Array.Empty<string>(),
+                    MergeDescription = string.Empty,
+                    IsPending = false,
+                    PendingState = false,
+                    ParentMergedRowId = null
+                };
+                // R4: OS-specific ShortKeyPath for actctr_off row hint
+                if (item.Id == "actctr_off")
+                {
+                    if (OSCapabilityService.Current.IsWin7)
+                        item.ShortKeyPath = @"HKCU\...\Policies\Explorer\HideSCAHealth";
+                    else
+                        item.ShortKeyPath = @"HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance";
+                }
+                items.Add(item);
+            }
+            return items.ToArray();
+        }
     }
 }

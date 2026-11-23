@@ -368,6 +368,9 @@ namespace OneMoreClick.Views
                 return;
             }
 
+            // R2: Clear aggregated messages at the START of APPLY ALL.
+            _applyMessages.Clear();
+
             // B-4: reset the TP self-defense popup state for this APPLY ALL session.
             // B36: the TP-enable (sec_tamper ON) guide popup is also one-per-session.
             _tpSelfDefenseBlocked = false;
@@ -395,9 +398,9 @@ namespace OneMoreClick.Views
                     _hasActctrPending = false;
                     // FIX 5: Include actctr_off in Apply summary accounting
                     if (actctrItem.IsBlocked)
-                        Log($">> actctr_off โ€” BLOCKED: {actctrItem.Id}");
+                        Log($">> actctr_off: BLOCKED: {actctrItem.Id}");
                     else
-                        Log($">> actctr_off โ€” OK: {actctrItem.Id}");
+                        Log($">> actctr_off: OK: {actctrItem.Id}");
                 }
             }
 
@@ -615,74 +618,9 @@ namespace OneMoreClick.Views
                     Log($">> WU changes BLOCKED ({wuBlocked.Count}): {string.Join(" | ", wuBlocked)}");
             }
 
-            // Re-apply pass covers currently-ON items. WU items are excluded: their writes
-            // are driven solely by the WU deferred queue above (avoids double-writing in
-            // Paradise7 where all 8 come back as ON).
-            var toApply = _allItems
-                .Where(i => i.IsCompatible && i.IsOn && !IsUacItem(i) && !IsActctrItem(i) && !WuItemIds.Contains(i.Id))
-                .ToList();
-
-            if (toApply.Count == 0)
-            {
-                Log(">> Nothing is toggled ON. Nothing to re-apply.");
-                // ── B-5: still honor Explorer-shell changes queued in this batch ─────
-                ShowAggregatedApplyNotice();
-                RenderList();  // reflect WU queue consumption (clear PENDING chips) before returning
-                return;
-            }
-            Log($">> Re-applying {toApply.Count} ON items across ALL categories...");
-
-            // Dedicated system actions are re-applied via their real mechanisms too,
-            // deduplicated per logical action (merge children collapse to one).
-            var reAppliedSpecial = new HashSet<string>();
-            var reOkList = new List<string>();
-            var reBlockedList = new List<string>();
-
-            // ── B-3 Phase 3: security re-apply FIRST, same strict sequence ──────────
-            var secReApply = toApply.Where(i => i.Category == "security").ToList();
-            if (secReApply.Count > 0)
-            {
-                var secOrderRe = GetOrderedSecurityIds();
-                secReApply.Sort((a, b) => SecurityRank(a.Id, secOrderRe) - SecurityRank(b.Id, secOrderRe));
-                Log("[ORDER] security batch sequenced: tamper first ("
-                    + string.Join(" -> ", secReApply.Select(i => i.Id)) + ")");
-                foreach (var item in secReApply)
-                {
-                    var result = ApplyQueuedSecurityItem(item, true);
-                    if (result == "OK") reOkList.Add(item.Id);
-                    else reBlockedList.Add($"{item.Id}: see [VERIFY]/BLOCKED lines above");
-                }
-            }
-
-            foreach (var item in toApply)
-            {
-                if (item.Category == "security") continue; // already handled above (ordered batch)
-                if (TryGetSystemAction(item.Id, out var action))
-                {
-                    if (reAppliedSpecial.Add(action))
-                    {
-                        try {
-                        var arrowMsg2 = ApplySystemAction(action, true);
-                        if (!string.IsNullOrEmpty(arrowMsg2)) _applyMessages.Add((action, arrowMsg2));
-                            reOkList.Add(action);
-                        } catch (Exception ex) { reBlockedList.Add($"{action}: {ex.Message}"); }
-                    }
-                }
-                else
-                {
-                    var (ok, msg) = ApplyToggle(item, true);
-                    item.IsBlocked = !ok; // B-3 Phase 2
-                    if (ok) reOkList.Add(item.Label); else reBlockedList.Add($"{item.Label}: {msg}");
-                }
-            }
-            Log(">> Batch done.");
-
-            // ── B-3 hotfix: re-apply summary (single failure never aborts the batch) ──
-            Log($"Re-apply summary — OK ({reOkList.Count}): {string.Join(", ", reOkList)}");
-            if (reBlockedList.Count > 0)
-                Log($"Re-apply summary — BLOCKED ({reBlockedList.Count}): {string.Join(" | ", reBlockedList)}");
-
             // ── STEP 6: Shell refresh for actctr_off (SHChangeNotify + WM_SETTINGCHANGE) ──
+            // No Explorer kill, no auto-reboot — soft notification only.
+
             // No Explorer kill, no auto-reboot — soft notification only.
             RefreshActctrShell();
 

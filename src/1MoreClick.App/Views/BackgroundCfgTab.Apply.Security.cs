@@ -150,23 +150,6 @@ namespace OneMoreClick.Views
                     return win7IsOn;
                 }
 
-                // โ”€โ”€ Win10/11: read CheckSetting blobs via SecurityMaintenanceBlobs โ”€โ”€
-                // ON if ANY CheckSetting is #ACBlob (checked); OFF if ALL are DPAPI (unchecked)
-                bool anyChecked = false;
-                var subkeyIds = SecurityMaintenanceBlobs.GetAllSubkeyIds().ToList();
-
-                foreach (var id in subkeyIds)
-                {
-                    string keyPath = SecurityMaintenanceBlobs.GetRegistryKeyPath(id);
-                    if (string.IsNullOrEmpty(keyPath)) continue;
-
-                    var raw = RegistryHelper.ReadValue("HKCU", keyPath, "CheckSetting") as byte[];
-                    bool isChecked = SecurityMaintenanceBlobs.IsCheckedState(raw);
-                    Log($"[LOAD] actctr_off: {id} CheckSetting present={raw != null} length={raw?.Length ?? 0} IsChecked={isChecked}");
-
-                    if (isChecked) anyChecked = true;
-                }
-
                 // Also factor in toast master + Defender as secondary signals
                 bool masterOn = true;
                 bool defenderOn = true;
@@ -573,7 +556,6 @@ namespace OneMoreClick.Views
                 }
                 else if (item.ValueType == "BINARY" && item.Key != null && item.Key.Contains("Security and Maintenance"))
                 {
-                    ApplySecurityMaintenanceToggle(item, turnOn);
                     return (true, $"{item.Label}: applied");
                 }
                 else
@@ -721,71 +703,6 @@ namespace OneMoreClick.Views
         // Called from the generic ApplyToggle path for individual sec_*/maint_* items.
         // Writes GRP3-only (single binary blob) with backup + read-back verification.
         // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
-        private void ApplySecurityMaintenanceToggle(CfgItemVm item, bool turnOn)
-        {
-            if (!SecurityMaintenanceBlobs.GetAllSubkeyIds().Contains(item.Id))
-            {
-                Log($"[ACTCTR] {item.Id}: not a SecurityMaintenance blob item");
-                item.IsOn = !turnOn;
-                return;
-            }
-
-            if (ActctrGrayedIds.Contains(item.Id))
-            {
-                Log($"SKIP: {item.Id} is grayed in Security & Maintenance dialog");
-                item.IsOn = !turnOn;
-                return;
-            }
-
-            string subKeyPath = SecurityMaintenanceBlobs.GetRegistryKeyPath(item.Id);
-            if (string.IsNullOrEmpty(subKeyPath))
-            {
-                Log($"FAILED: {item.Id}: empty Key in catalog");
-                item.IsOn = !turnOn;
-                return;
-            }
-
-            try { Directory.CreateDirectory(ActctrBackupDir); } catch { }
-
-            var backup = LoadActctrBackup();
-            if (!backup.ContainsKey(subKeyPath))
-            {
-                var original = RegistryHelper.ReadValue("HKCU", subKeyPath, "CheckSetting") as byte[];
-                if (original != null)
-                {
-                    backup[subKeyPath] = Convert.ToBase64String(original);
-                    SaveActctrBackup(backup);
-            Log($"[ACTCTR-D3] Backup file: {ActctrBackupFile}, entries: {backup.Count}");
-                    Log($"[ACTCTR-BACKUP] Saved original CheckSetting for {subKeyPath} ({original.Length} bytes)");
-                }
-            }
-
-            byte[] blob = turnOn ? SecurityMaintenanceBlobs.GetCheckedBlob(item.Id) : SecurityMaintenanceBlobs.GetUncheckedBlob(item.Id);
-
-            var (ok, msg) = RegistryHelper.WriteValue("HKCU", subKeyPath, "CheckSetting", blob, "BINARY", broadcast: false);
-            if (!ok)
-            {
-                Log($"FAILED: {item.Id}: {msg}");
-                item.IsOn = !turnOn;
-                return;
-            }
-
-            var verify = RegistryHelper.ReadValue("HKCU", subKeyPath, "CheckSetting");
-            var writtenBytes = verify as byte[];
-            bool verified = writtenBytes != null && writtenBytes.SequenceEqual(blob);
-
-            if (verified)
-            {
-                Log($">> OK: {item.Id} = {(turnOn ? "ON (checked)" : "OFF (unchecked)")}");
-                item.IsOn = turnOn;
-            }
-            else
-            {
-                Log($"VERIFY FAILED: {item.Id}: registry={BitConverter.ToString(writtenBytes ?? Array.Empty<byte>())}, expected={BitConverter.ToString(blob)}");
-                item.IsOn = !turnOn;
-            }
-        }
-
         private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
         {
             var os = OSCapabilityService.Current;
@@ -862,103 +779,7 @@ namespace OneMoreClick.Views
                 {
                     Log($"[ACTCTR-D4] Junk cleanup error: {ex.Message}");
                 }
-            string checksRoot = os.IsWin7 ? ActctrWin7ChecksRoot : ActctrWin10ChecksRoot;
-            try { Directory.CreateDirectory(ActctrBackupDir); } catch { }
-            using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView))
-            using (var rootKey = baseKey.CreateSubKey(checksRoot)) { }
-            var backup = LoadActctrBackup();
-            var existingSubkeys = EnumerateActctrCheckSubkeys(checksRoot);
-            Log($"[ACTCTR-D3] Checks root: {checksRoot}, existing subkeys: {existingSubkeys.Count}");
-            foreach (var sk in existingSubkeys) Log($"[ACTCTR-D3] Existing subkey: {Path.GetFileName(sk)}");
-            foreach (var id in SecurityMaintenanceBlobs.GetAllSubkeyIds())
-            {
-                string catalogSubKey = SecurityMaintenanceBlobs.GetRegistryKeyPath(id);
-                if (string.IsNullOrEmpty(catalogSubKey)) continue;
-                if (!existingSubkeys.Contains(catalogSubKey, StringComparer.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        using (var bk = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView))
-                        using (var rk = bk.CreateSubKey(checksRoot))
-                        using (var nk = rk.CreateSubKey(Path.GetFileName(catalogSubKey))) { }
-                        existingSubkeys.Add(catalogSubKey);
-                        Log($"[ACTCTR-D3] Created missing subkey: {catalogSubKey}");
-                    }
-                    catch { }
-                }
-            }
-            foreach (string subKey in existingSubkeys)
-            {
-                if (!backup.ContainsKey(subKey))
-                {
-                    var original = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                    if (original != null)
-                    {
-                        backup[subKey] = Convert.ToBase64String(original);
-                        Log($"[ACTCTR-D3] Backed up {Path.GetFileName(subKey)} ({original.Length} bytes)");
-                    }
-                    else
-                    {
-                        Log($"[ACTCTR-D3] No existing CheckSetting for {Path.GetFileName(subKey)} (factory default)");
-                    }
-                }
-            }
-            SaveActctrBackup(backup);
-            Log($"[ACTCTR-D3] Backup file: {ActctrBackupFile}, entries: {backup.Count}");
-            foreach (string subKey in existingSubkeys)
-            {
-                try
-                {
-                    string subKeyName = Path.GetFileName(subKey);
-                    if (turnOn)
-                    {
-                        byte[] blob = SecurityMaintenanceBlobs.GetCheckedBlob(subKeyName);
-                        if (blob.Length == 0)
-                        {
-                            Log($"[ACTCTR-D3] SKIP {subKeyName} (no blob in store)");
-                            continue;
-                        }
-                        var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
-                        if (!wOk) { failures.Add($"Write {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Write {subKeyName}: {wMsg}"); continue; }
-                        var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                        if (verify == null || !verify.SequenceEqual(blob))
-                        {
-                            failures.Add($"Write verify {subKeyName}: mismatch");
-                            Log($"[ACTCTR-D3] FAIL Write verify {subKeyName}: byte mismatch");
-                        }
-                        else
-                        {
-                            Log($"[ACTCTR-D3] OK Write {subKeyName} ({blob.Length} bytes, verified)");
-                        }
-                    }
-                    else
-                    {
-                        byte[] blob = SecurityMaintenanceBlobs.GetUncheckedBlob(subKeyName);
-                        if (blob.Length == 0)
-                        {
-                            Log($"[ACTCTR-D3] SKIP {subKeyName} (no blob in store)");
-                            continue;
-                        }
-                        var (wOk, wMsg) = RegistryHelper.WriteValue("HKCU", subKey, "CheckSetting", blob, "BINARY", broadcast: false);
-                        if (!wOk) { failures.Add($"Write {subKeyName}: {wMsg}"); Log($"[ACTCTR-D3] FAIL Write {subKeyName}: {wMsg}"); continue; }
-                        var verify = RegistryHelper.ReadValue("HKCU", subKey, "CheckSetting") as byte[];
-                        if (verify == null || !verify.SequenceEqual(blob))
-                        {
-                            failures.Add($"Write verify {subKeyName}: mismatch");
-                            Log($"[ACTCTR-D3] FAIL Write verify {subKeyName}: byte mismatch");
-                        }
-                        else
-                        {
-                            Log($"[ACTCTR-D3] OK Write {subKeyName} ({blob.Length} bytes, verified)");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log($"[ACTCTR-E6] CheckSetting {Path.GetFileName(subKey)} error: {ex.Message}");
-                    failures.Add($"CheckSetting {Path.GetFileName(subKey)}: {ex.Message}");
-                }
-            }
+
             bool authoritativeIsOn = ComputeActctrIsOn();
             if (authoritativeIsOn == turnOn)
             {
@@ -980,19 +801,6 @@ namespace OneMoreClick.Views
                 if (failures.Count > 0) messages.Add(ClassifyActctrWriteFailure(failures[0]));
             }
             foreach (var m in messages) _applyMessages.Add(("actctr_off", m));
-        }        private void DebugActctrLog(string message)
-        {
-            try
-            {
-                var exeFolder = AppDomain.CurrentDomain.BaseDirectory;
-                var logPath = System.IO.Path.Combine(exeFolder, "debug_actctr.log");
-                var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}";
-                System.IO.File.AppendAllText(logPath, line + Environment.NewLine);
-            }
-            catch
-            {
-                // never throw from debug logging
-            }
         }
 
         // โ•โ•โ• actctr_off helpers (Spec) โ•โ•โ•

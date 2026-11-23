@@ -95,7 +95,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 Log("[BOOT] Blank.ico deploy failed: " + ex.Message);
             }
 
-            _actionCenterHandler = new ActionCenterHandler(msg => Log(msg), msg => DebugActctrLog(msg));
+            _actionCenterHandler = new ActionCenterHandler(msg => Log(msg), msg => Log(msg));
             _allItems = CfgItemVm.All();
 
             Log($"[BOOT] build {ReadBuildNumber()} @ {ReadBuildStamp()}");
