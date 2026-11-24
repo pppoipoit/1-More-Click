@@ -1,1 +1,0 @@
-d=open('Portable/1MoreClick.exe','rb').read();p=d.find(bytes([24,0,2,0]));print('RT_MANIFEST_TYPE_24_ID2 found at:',p) if p else print('NOT found at expected location');print('RT_MANIFEST search:',d.find(b'\x18\x00\x02\x00')) 

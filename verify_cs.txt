@@ -1,4 +1,0 @@
-﻿===VERIFY BackgroundCfgTab.xaml.cs===
-src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4646:                 Effect = new DropShadowEffect
-src\1MoreClick.App\Views\BackgroundCfgTab.xaml.cs L4650:                     Opacity = 0.15,
-===VERIFY DONE===

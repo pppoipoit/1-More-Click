@@ -1,2 +1,0 @@
-$msbuildPaths = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter 'MSBuild.exe' -ErrorAction SilentlyContinue | Select-Object -First 3 -ExpandProperty FullName
-$msbuildPaths | Out-File msbuild_paths.txt -Encoding UTF8

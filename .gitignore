@@ -2,6 +2,10 @@
 bin/
 obj/
 net48/
+*.binlog
+
+# Archive / Junk (kept locally)
+_archive/
 
 # Portable / Release outputs
 Portable/
