@@ -35,6 +35,21 @@
 
 ---
 
+## 2.5 Rollback History (reconstructed from git log/reflog)
+
+| Event | Commit | Detail | Source |
+|-------|--------|--------|--------|
+| Stable release | `793e8ad` | `chore(release): deploy version.json b103 to Portable and OUTPUT_READY` on `work/2026-10-30-stabilize` | `git log --oneline` |
+| Checkout to feature branch | `HEAD@{4}` | `checkout: moving from work/2026-10-30-stabilize to feat/actctr-refactor-fix` | `git reflog` |
+| Cleanup duplicate trees | `ea52047` | `chore: cleanup duplicate trees and archive root authoring junk` | `git log --oneline` |
+| Encoding normalization | `0c914bd` | `fix(encoding): normalize all source files to UTF-8 without BOM, repair mojibake, add check-encoding.ps1 and .gitattributes` | `git log --oneline` |
+| Auto_Pilot audit docs | `5fd86ce` | `docs: Auto_Pilot status audit + automation handoff` | `git log --oneline` |
+| Audit screenshots | `831955c` | `docs: add remaining autopilot audit screenshots` | `git log --oneline` |
+
+**Rollback reconstruction:** No explicit "rollback" commit is visible in the last 30 reflog entries. The history on `feat/actctr-refactor-fix` is linear from `793e8ad` → `ea52047` → `0c914bd` → `5fd86ce` → `831955c`. If a rollback occurred before `793e8ad`, it is not in the visible reflog window. Residual risk: working tree is DIRTY with non-doc changes (BackgroundCfgTab refactor) that may contain uncommitted work from the lead agent.
+
+---
+
 ## 3. Feature Audit Matrix (31 รายการ)
 
 สัญลักษณ์สถานะ: **IMPLEMENTED** = มีในโค้ดจริง / **PARTIAL** = มีบางส่วน แต่ขาดส่วนสำคัญ / **NOT FOUND** = ไม่มีในโค้ด / **UNKNOWN** = ตรวจสอบไม่ได้เพราะเหตุผลที่ระบุ
@@ -190,18 +205,26 @@
 
 ---
 
-## 9. Open Decisions Still Owed by the Owner
+## 9. Open Decisions — Owner Answers So Far
 
-1. ต้องการนำ Browse button + "Select App List" modal ออกจริงหรือไม่ (โค้ดยังมีอยู่)
-2. ต้องการให้ create_plist เผย builder โดยไม่เปิด file dialog หรือไม่
-3. ต้องการรูปแบบ .1mt JSON schema ละเอียดอย่างไร (ฟิลด์ใดบ้างบังคับ / elective)
-4. ต้องการให้ PlistManager เป็นคลาสแยกหรือรวมใน ForegroundTab
-5. ต้องการ RootAnchorResolver + re-anchor dialog หรือไม่
-6. ต้องการ ProgressBar delayed-show หรือไม่ (ปัจจุบันไม่มี ProgressBar เลย)
-7. ต้องการ Turtle/Turbo แยกจาก Rabbit/Snail ที่มีอยู่หรือไม่
-8. ต้องการให้ .msi/.msp ห้าม Turbo หรือไม่
-9. ต้องการ Pre phase + Main phase + Reboot Gate หรือไม่
-10. สcreenshot ที่ถ่ายมา (autopilot_audit_*.png) ไม่สามารถยืนยันเนื้อหาภายในได้ (มองไม่เห็นภาพ) เจ้าของต้องยืนยันว่าตรงกับหน้าจอจริงหรือไม่
+| # | Decision | Status | Owner Answer |
+|---|----------|--------|--------------|
+| 1 | นำ Browse button + "Select App List" modal ออกหรือไม่ | OPEN | — |
+| 2 | create_plist เผย builder โดยไม่เปิด file dialog | OPEN | — |
+| 3 | .1mt JSON schema รายละเอียด (ฟิลด์บังคับ / elective) | OPEN | — |
+| 4 | PlistManager เป็นคลาสแยกหรือรวมใน ForegroundTab | OPEN | — |
+| 5 | RootAnchorResolver + re-anchor dialog | OPEN | — |
+| 6 | ProgressBar delayed-show | OPEN | — |
+| 7 | Turtle/Turbo แยกจาก Rabbit/Snail | OPEN | — |
+| 8 | .msi/.msp ห้าม Turbo | OPEN | — |
+| 9 | Pre phase + Main phase + Reboot Gate | OPEN | — |
+| 10 | Screenshot autopilot_audit_*.png ยืนยันเนื้อหา | UNVERIFIED | มองไม่เห็นภาพ — เจ้าของต้องยืนยัน |
+
+**Owner answers so far (from PM):**
+- new docs go to new place = **APPROVED**
+- owner runs GUI tests himself = **APPROVED**
+- additive .clinerules file = **APPROVED**
+- merge-before-lead / artifacts policy / UI-fix approval = **PENDING**
 
 ---
 

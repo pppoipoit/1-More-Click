@@ -1,8 +1,9 @@
 # HANDOFF.md — 1MoreClick
 
 > **Purpose:** Self-contained project handoff for new chat sessions with zero context.
-> **Last Updated:** 2026-11-12
-> **Current Commit:** `e553709` (work/2026-10-30-stabilize)
+> **Last Updated:** 2026-11-24
+> **Current Commit:** `831955c` (feat/actctr-refactor-fix)
+> **Tree State:** DIRTY — non-doc changes present (BackgroundCfgTab refactor by lead agent). Do NOT switch/stash/revert.
 
 ---
 
@@ -12,7 +13,7 @@
 | ------------------- | ---------------------------------------------------------------- |
 | **Name**            | 1 More Click                                                     |
 | **Version**         | v1.6.15                                                           |
-| **Build Number**    | 102                                                               |
+| **Build Number**    | 103                                                               |
 | **Repo Path**       | `d:\Project\1 More Click\1 More Click v0.5`                      |
 | **Remote**          | `https://github.com/pppoipoit/1-More-Click.git`                  |
 | **EXE (Working)**   | `Portable\1MoreClick.exe`                                        |
@@ -80,6 +81,14 @@ Test: <build result + owner verify status>
 ```
 
 ### 3.6 Post-Patch Steps (every time)
+
+### 3.7 Branch & Dirty-Tree Rule (added 2026-11-24)
+- If working tree is **clean**: create/switch to `feature/auto-pilot`, commit docs there.
+- If working tree is **dirty with non-doc changes** (current state: BackgroundCfgTab refactor by lead agent):
+  - **DO NOT** switch/stash/revert/checkout away dirty changes.
+  - Make a **docs-only commit on the CURRENT branch** (currently `feat/actctr-refactor-fix`).
+  - Record in doc + report that the commit must be **cherry-picked to `feature/auto-pilot`** later.
+- Commit message format per Section 3.5; Test line MUST read: "docs-only sync; no code change; no build; no version bump"
 
 ---
 
@@ -250,6 +259,7 @@ ocean:  #FFFFFF #363636 #363636 #FFFFFF
 | `src\1MoreClick.App\Models\UtilityItem.cs` | System tools data              |
 | `src\1MoreClick.App\Models\LocationItem.cs` | Folder locations data        |
 | `src\OneMoreClick.Core\InstallerQueue.cs` | Auto-installer orchestration   |
+| `src\1MoreClick.App\Services\`            | Action Center services (in progress by lead agent — do NOT touch) |
 
 ### Asset Folders
 
@@ -281,8 +291,21 @@ ocean:  #FFFFFF #363636 #363636 #FFFFFF
 | T3b5   | Tone swatch opacity rule                       | b56   | ✅ Build OK |
 | T3b2   | Tone click clears row-2 accent highlight       | b53   | ✅ Build OK |
 | Popups | All popups → Tsundere Thai + Modern style      | b27   | ✅ Build OK |
+| DOC-SYNC | Documentation state sync (HANDOFF.md, HANDOFF_AUTOPILOT.md, TODO.md, CHANGELOG.md) | b103 | ✅ Docs only, no build |
 
 ### 6.2 PENDING Queue
+
+#### Action Center Refactor (lead agent) — IN PROGRESS
+- **Status:** ⏳ In progress — working tree is DIRTY with non-doc changes
+- **Scope:** Split oversized Action Center files into `Services/ActionCenter/` (OS routing, policy store, per-check blob store, state reader, shell notifier, queue integration)
+- **Dirty files:** `BackgroundCfgTab.Apply.Security.cs`, `BackgroundCfgTab.Apply.System.cs`, `BackgroundCfgTab.xaml.cs`, `scripts/check-encoding.ps1`, `Portable/1MoreClick.exe`, `OUTPUT_READY/Portable/1MoreClick.exe`
+- **Rule:** Do NOT switch/stash/revert/checkout away these changes. Docs-only commit on current branch (`feat/actctr-refactor-fix`) must be cherry-picked to `feature/auto-pilot` later.
+
+#### Auto_Pilot (ForegroundTab) — ABOUT TO START UI
+- **Status:** ⏳ Restart point = about to start UI work
+- **Matrix:** 9 IMPLEMENTED / 10 PARTIAL / 12 NOT FOUND (of 31 rows) — see HANDOFF_AUTOPILOT.md
+- **create_plist missing on empty screen:** APPROVED fix, NOT implemented (separate task)
+- **Encoding conversion:** PENDING (lead) — ForegroundTab.xaml/.xaml.cs currently NO-BOM
 
 #### T6g Banner Artwork — Current Status
 - **Build:** ✅ OK (0 errors / 4 pre-existing CS0414 warnings)
@@ -330,13 +353,17 @@ ocean:  #FFFFFF #363636 #363636 #FFFFFF
 ### 8.1 First Commands
 ```powershell
 # Navigate to repo
-cd "e:\Project\1 More Click\1 More Click v0.5"
+cd "D:\Project\1 More Click\1 More Click v0.5"
 
-# Check git status
-git status
+# Check git status — ALWAYS use -c core.fsmonitor=false (fsmonitor is broken)
+git -c core.fsmonitor=false status --short
 
 # Read current version
 type version.json
+# Current branch: feat/actctr-refactor-fix (HEAD: 831955c)
+# Tree is DIRTY with non-doc changes (BackgroundCfgTab refactor by lead agent)
+# DO NOT switch/stash/revert/checkout away dirty changes
+# Make docs-only commits on current branch; cherry-pick to feature/auto-pilot later
 
 # Read latest CHANGELOG entry
 Get-Content CHANGELOG.md -Head 50

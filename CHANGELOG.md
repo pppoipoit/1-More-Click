@@ -1,4 +1,12 @@
 # CHANGELOG โ€” 1MoreClick
+### [history sync from git log] - RECONSTRUCTED (2026-11-24)
+- **831955c** docs: add remaining autopilot audit screenshots
+- **5fd86ce** docs: Auto_Pilot status audit + automation handoff
+- **0c914bd** fix(encoding): normalize all source files to UTF-8 without BOM, repair mojibake, add check-encoding.ps1 and .gitattributes
+- **ea52047** chore: cleanup duplicate trees and archive root authoring junk
+- **793e8ad** chore(release): deploy version.json b103 to Portable and OUTPUT_READY (branch: work/2026-10-30-stabilize)
+- *Note: Entries reconstructed from `git log --oneline -20` and `git reflog -30`. No existing lines modified.*
+
 ### [UNRELEASED] - b102: fix(actctr) — correct duplicated sub-channel path, Defender polarity, execute per-check blob writes, cleanup junk keys, fix apply summary
 - **FIX 1 (D1 Duplicated path):** Sub-channel keys now use leaf names only (e.g., "Internet Security" instead of "Windows.SystemToast.SecurityAndMaintenance\Internet Security"). Final path = ActctrNotifBaseKey + "\" + leafName. Assertion: "Windows.SystemToast.SecurityAndMaintenance" appears EXACTLY ONCE per path. Logs full path for every write.
 - **FIX 2 (D2 Defender polarity):** OFF now writes DisableNotifications=1 (was 0), ON writes 0/delete. ComputeActctrIsOn correctly treats absent/0 as ENABLED, 1 as DISABLED.

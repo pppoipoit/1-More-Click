@@ -1,4 +1,14 @@
 ๏ปฟTODO โ€” 1MoreClick
+
+- [x] **DOC-SYNC: documentation state sync to current truth** — 2026-11-24 (docs only, no build, no version bump)
+  - [x] HANDOFF.md: header (commit 831955c, build 103, tree DIRTY), Section 3.7 branch/dirty-tree rule, Section 5 Services/ folder, Section 6 DOC-SYNC entry b103, Section 6.2 Action Center refactor + Auto_Pilot status, Section 8 first commands (D: drive, fsmonitor=false)
+  - [x] HANDOFF_AUTOPILOT.md: Section 2.5 Rollback History, Section 9 Open Decisions with owner answers (APPROVED/PENDING)
+  - [x] CHANGELOG.md: appended "[history sync from git log]" entry
+  - [x] Commit: docs-only on feat/actctr-refactor-fix (must be cherry-picked to feature/auto-pilot later)
+
+- [x] **ROLLBACK RECONSTRUCTION** — 2026-11-24 (read-only, no changes)
+  - [x] Reflog shows linear history: 793e8ad → ea52047 → 0c914bd → 5fd86ce → 831955c (no explicit rollback commit in last 30 entries)
+  - [x] Residual risk: working tree DIRTY with BackgroundCfgTab refactor (lead agent) — do NOT switch/stash/revert
 - [x] **P6: คืนข้อความ popup เป็นไทย + กำจัด CS8632 + พิสูจน์ UI sync / popup aggregator / soft refresh** — v1.6.15 b102 (BUILD OK 0 error / 0 warning)
   - [x] FIX 1: ข้อความ popup เป็นไทย tsundereทั้งหมด หัวข้อ "เปลี่ยนค่าแล้ว แต่ต้องรีเฟรชก่อนนะ!" ปุ่มไทยอ่านออก สแกน UTF-16 ของ exe เจอไทย ไม่มี U+FFFD/mojibake
   - [x] FIX 2: เอา `?` ออกจาก `string?` (ไม่มี nullable context project-wide) คืนเป็น `string` ธรรมดา Build 0 error / 0 warning / 0 CS8632
