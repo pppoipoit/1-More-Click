@@ -94,17 +94,17 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">
             <!-- Fixed-height container: b56 NeoCard height = 324px - prevents layout shift -->
             <!-- T5h - BOXES UP: raise moved here (-24 โ’ -36); START stays at its normal stacked position -->
-            <!-- T5k - CONTAINER: Height 324 -> 372 + bottom margin -48 (flow advance 372-36-48 = 288 = เน€เธ”เธดเธก โ’ zero layout shift).
-                 ROOT CAUSE (proven, T5k_diag harness): เธ—เธธเธเธญเธขเนเธฒเธเธ—เธตเน render เนเธ•เนเธเธญเธเธฅเนเธฒเธ container.RenderSize เธเธฐเธ–เธนเธเธ•เธฑเธ”เธซเธฒเธขเน€เธชเธกเธญ
-                 (b70: panel 262px โ’ arrow เธญเธขเธนเน container-relative y 321-339 > 324 โ’ ink=4/84 = arrow เธซเธฒเธข; sweep H=333+ โ’ ink เธเธฅเธฑเธเธกเธฒ)
-                 โ’ container เธ•เนเธญเธเธชเธนเธเธเธญเธเธฃเธญเธ expanded box 366px (card 90 + panel 276) + headroom 6 -->
+            <!-- T5k - CONTAINER: Height 324 -> 372 + bottom margin -48 (flow advance 372-36-48 = 288 = เดิม → zero layout shift).
+                 ROOT CAUSE (proven, T5k_diag harness): ทุกอย่างที่ render ใต้ขอบล่าง container.RenderSize จะถูกตัดหายเสมอ
+                 (b70: panel 262px → arrow อยู่ container-relative y 321-339 > 324 → ink=4/84 = arrow หาย; sweep H=333+ → ink กลับมา)
+                 → container ต้องสูงพอครอบ expanded box 366px (card 90 + panel 276) + headroom 6 -->
             <Grid x:Name="MoodToneContainer" Height="372" Margin="0,-6,0,-48" VerticalAlignment="Top" ClipToBounds="False" Panel.ZIndex="10">
             <!-- T5f - card tightened again: Padding 16,8,16,8 โ’ collapsed height = 8+56+16+8 = 88 -->
             <Border x:Name="MoodToneCard" Style="{StaticResource NeoCard}" Padding="16,0,16,8" Width="320" MaxWidth="360" VerticalAlignment="Top">
                 <Grid>
 
                     <!-- T5e - header = owner artwork, PLAIN IMAGE (not clickable); bk=dark artwork(light theme) / wh=light artwork(dark theme); switched in ApplySet1Palette/ApplySet2Palette -->
-                    <!-- T5f - artwork gap 20 -> 16: เธขเธฑเธเธกเธต gap เน€เธฅเนเธเน€เธซเธเธทเธญ arrow เธเธญเธ”เธต -->
+                    <!-- T5f - artwork gap 20 -> 16: ยังมี gap เล็กเหนือ arrow พอดี -->
                     <Image x:Name="MoodToneArt" Height="56" Stretch="Uniform"
                            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16"
                            Source="/1MoreClick;component/Resources/Mood_Tone_bk.png"/>
@@ -132,11 +132,11 @@
                 </Grid>
             </Border>
 
-            <!-- T5j - KILL THE SEAM โ€” union shadow underlay: เธซเนเธฒเธกเนเธชเน DropShadowEffect เธเธ fixed-324 Grid เธ•เธฃเธ เน
-                 (T5i เธเธดเธชเธนเธเธเนเนเธฅเนเธง: Effect render subtree เธฅเธ surface เธเธเธฒเธ” RenderSize = 324 โ’ panel เธ—เธตเนเธฅเนเธเนเธ•เน cap
-                 28px = arrow + tone row เธฅเนเธฒเธ เธเธฐเนเธ”เธเธ•เธฑเธ”เธซเธฒเธข) โ’ one outer shadow เธเธญเธ UNION เธกเธฒเธเธฒเธ underlay เธเธตเนเนเธ—เธ:
-                 Border เน€เธเธทเนเธญเธ—เธถเธ (BgBarBrush เน€เธ”เธตเธขเธงเธเธฑเธ NeoCard) เธเธฅเธธเธก card+panel เธเธญเธ”เธต (Height live เนเธ code-behind),
-                 ZIndex -1 โ’ เธงเธฒเธ”เธซเธฅเธฑเธ card/panel, Effect = NeoCard shadow (Styles.xaml) Opacity halved 0.25 โ’ 0.125 -->
+            <!-- T5j - KILL THE SEAM — union shadow underlay: ห้ามใส่ DropShadowEffect บน fixed-324 Grid ตรง ๆ
+                 (T5i พิสูจน์แล้ว: Effect render subtree ลง surface ขนาด RenderSize = 324 → panel ที่ล้นใต้ cap
+                 28px = arrow + tone row ล่าง จะโดนตัดหาย) → one outer shadow ของ UNION มาจาก underlay นี้แทน:
+                 Border เนื้อทึบ (BgBarBrush เดียวกับ NeoCard) คลุม card+panel พอดี (Height live ใน code-behind),
+                 ZIndex -1 → วาดหลัง card/panel, Effect = NeoCard shadow (Styles.xaml) Opacity halved 0.25 → 0.125 -->
             <Border x:Name="MoodToneUnionShadow" Panel.ZIndex="-1" Width="320" VerticalAlignment="Top"
                     CornerRadius="16" Background="{DynamicResource BgBarBrush}" Visibility="Collapsed">
                 <Border.Effect>
@@ -147,8 +147,8 @@
 
             <!-- T5e - in-window overlay panel (was Popup): child of fixed-324 Grid, attached to the window -->
             <!-- Same NeoCard style as collapsed card -> identical background/border/shadow, no color jump -->
-            <!-- T5k - UNCLIP: slot = 372-88+48 = 332 โฅ panel content 276 โ’ panel เธเธเธฒเธ”เน€เธ•เนเธกเธ•เธฒเธกเน€เธเธทเนเธญเธซเธฒ
-                 (arrow + bottom padding 8 เธญเธขเธนเนเนเธเธเธฃเธญเธเน€เธชเธกเธญ); fallback top 88 = 8 pad + 56 art + 16 gap + 8 pad -->
+            <!-- T5k - UNCLIP: slot = 372-88+48 = 332 ≥ panel content 276 → panel ขนาดเต็มตามเนื้อหา
+                 (arrow + bottom padding 8 อยู่ในกรอบเสมอ); fallback top 88 = 8 pad + 56 art + 16 gap + 8 pad -->
             <!-- T5k - SPACING (spec): side padding 12; tone row -> arrow = 10; arrow -> box bottom edge = 8 -->
             <Border x:Name="MoodTonePanel" Style="{StaticResource NeoCard}" Padding="12,0,12,8" Width="320"
                     VerticalAlignment="Top" Margin="0,88,0,-48" Panel.ZIndex="10" ClipToBounds="False"
@@ -178,7 +178,7 @@
                                 <Style TargetType="Path">
                                     <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     <Style.Triggers>
-                                        <!-- T3c STEP4 โ€” selected theme button: icon fill เธ•เนเธญเธเน€เธเนเธ OnAccentBrush -->
+                                        <!-- T3c STEP4 — selected theme button: icon fill ต้องเป็น OnAccentBrush -->
                                         <DataTrigger Binding="{Binding Foreground.Color, RelativeSource={RelativeSource AncestorType=Button}}" Value="#FFFFFFFF">
                                             <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}"/>
                                         </DataTrigger>
@@ -207,7 +207,7 @@
                                 <Style TargetType="Path">
                                     <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     <Style.Triggers>
-                                        <!-- T3c STEP4 โ€” selected theme button: icon fill เธ•เนเธญเธเน€เธเนเธ OnAccentBrush -->
+                                        <!-- T3c STEP4 — selected theme button: icon fill ต้องเป็น OnAccentBrush -->
                                         <DataTrigger Binding="{Binding Foreground.Color, RelativeSource={RelativeSource AncestorType=Button}}" Value="#FFFFFFFF">
                                             <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}"/>
                                         </DataTrigger>
@@ -236,7 +236,7 @@
                                 <Style TargetType="Path">
                                     <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     <Style.Triggers>
-                                        <!-- T3c STEP4 โ€” selected theme button: icon fill เธ•เนเธญเธเน€เธเนเธ OnAccentBrush -->
+                                        <!-- T3c STEP4 — selected theme button: icon fill ต้องเป็น OnAccentBrush -->
                                         <DataTrigger Binding="{Binding Foreground.Color, RelativeSource={RelativeSource AncestorType=Button}}" Value="#FFFFFFFF">
                                             <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}"/>
                                         </DataTrigger>
@@ -247,7 +247,7 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- โ•โ•โ• Accent circles (T2-redo โ€” row 2: UniformGrid 4 เธเธญเธฅเธฑเธกเธเน; T6 row gap 10) โ•โ•โ• -->
+                    <!-- ═══ Accent circles (T2-redo — row 2: UniformGrid 4 คอลัมน์; T6 row gap 10) ═══ -->
                     <UniformGrid Columns="4" HorizontalAlignment="Center" Width="232" Margin="0,0,0,10">
                         <Button Width="24" Height="24" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF0D9488"
                                 BorderThickness="0" Cursor="Hand" Click="Accent_Click" Tag="Teal">
@@ -282,7 +282,7 @@
                             </Button.Template>
                         </Button>
                     </UniformGrid>
-                    <!-- โ•โ•โ• Mood selector (T2-redo โ€” row  ๏ธ3: เธ เธฒเธเธเธธเนเธก 48px; T6 row gap 10) โ•โ•โ• -->
+                    <!-- ═══ Mood selector (T2-redo — row  ️3: ภาพปุ่ม 48px; T6 row gap 10) ═══ -->
                     <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,10">
                         <Button x:Name="MoodSmoothBtn" Width="48" Height="48" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="Mood_Click" Tag="smooth" Opacity="0.2">
@@ -326,7 +326,7 @@
                         </Button>
                     </UniformGrid>
 
-                    <!-- โ•โ•โ• Tone selector (T3b โ€” row 4: เธงเธเธเธฅเธก 32px เธเนเธฒเธเธฃเธถเนเธเธ—เนเธขเธ "/" Base(เธเธเธเนเธฒเธข)โ’tone(เธฅเนเธฒเธเธเธงเธฒ); SelRing เธ–เธนเธเธฅเธ; opacity rule non-selected 0.7 / selected 1.0) โ•โ•โ• -->
+                    <!-- ═══ Tone selector (T3b — row 4: วงกลม 32px ผ่าครึ่งทแยง "/" Base(บนซ้าย)→tone(ล่างขวา); SelRing ถูกลบ; opacity rule non-selected 0.7 / selected 1.0) ═══ -->
                     <UniformGrid Columns="4" Width="232" HorizontalAlignment="Center" Margin="0,0,0,0">
                         <Button x:Name="ToneSwatch0" Width="32" Height="32" Margin="0"
                                 BorderThickness="0" Cursor="Hand" Click="ToneSwatch_Click" Tag="0" Opacity="0.2">
@@ -370,8 +370,8 @@
                         </Button>
                     </UniformGrid>
 
-                    <!-- T5k - ARROW AT BOTTOM: expanded state โ’ arrow เธญเธขเธนเนเนเธ•เน row 4 bottom-center เธเธญเธเธเธฅเนเธญเธเธฃเธงเธก เธเธตเนเธเธถเนเธ (180ยฐ),
-                         tone row โ’ arrow = 10 (spec T5k); card arrow เธ–เธนเธเธเนเธญเธเธ•เธญเธ expanded เนเธ code-behind โ’ เนเธกเนเธกเธต arrow เธเนเธณเธ—เธตเนเธฃเธญเธขเธ•เนเธญ -->
+                    <!-- T5k - ARROW AT BOTTOM: expanded state → arrow อยู่ใต้ row 4 bottom-center ของกล่องรวม ชี้ขึ้น (180°),
+                         tone row → arrow = 10 (spec T5k); card arrow ถูกซ่อนตอน expanded ใน code-behind → ไม่มี arrow ซ้ำที่รอยต่อ -->
                     <Button x:Name="MoodToneArrowBtnPanel" BorderThickness="0" Background="Transparent"
                             Cursor="Hand" HorizontalAlignment="Center" Margin="0,10,0,0"
                             Width="28" Height="18" Visibility="Collapsed"

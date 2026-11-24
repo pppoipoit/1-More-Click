@@ -44,7 +44,7 @@ namespace OneMoreClick.Views
 
         // B-3 P6 Task 2: master-cascade targets. When the Defender master
         // (sec_defender) is queued OFF these are auto-queued OFF through the SAME
-        // deferred queue (toggles SLIDE OFF + โ— PENDING โ€” never gray/locked).
+        // deferred queue (toggles SLIDE OFF + ◉ PENDING — never gray/locked).
         // Drive Exclusion (sec_exclusion) and Device Encryption (sec_devencrypt)
         // are intentionally NOT cascaded. Queueing the master ON cascades NOTHING
         // (additive principle).
@@ -503,7 +503,7 @@ namespace OneMoreClick.Views
                 {
                     string realOs = OSCapabilityService.Current.IsWin7 ? "win7"
                         : OSCapabilityService.Current.IsWin11OrNewer ? "win11" : "win10";
-                    Log($"[{realOs}] {item.Id} เธเธฒเธเธฐ! เนเธกเนเธฃเธญเธเธฃเธฑเธเธเธ {OSCapabilityService.Current.OsName} (เธ•เนเธญเธเธเธฒเธฃ: {string.Join(",", item.SupportedOS ?? new string[0])})");
+                    Log($"[{realOs}] {item.Id} บากะ! ไม่รองรับบน {OSCapabilityService.Current.OsName} (ต้องการ: {string.Join(",", item.SupportedOS ?? new string[0])})");
                     item.IsOn = !turnOn; // revert UI state
                     return (false, $"OS not supported: {item.Id} requires {string.Join(",", item.SupportedOS ?? new string[0])}, running on {realOs}");
                 }
@@ -745,7 +745,7 @@ namespace OneMoreClick.Views
                     {
                         try { RegistryHelper.DeleteValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
                             Log("[ACTCTR] Win11: deleted stale DisableNotificationCenter=1");
-                            messages.Add("Win11: เน€เธเธ…เน€เธยเน€เธยเน€เธยเน€เธเธ’ DisableNotificationCenter เน€เธโฌเน€เธโ€เน€เธเธ”เน€เธเธ (เน€เธยเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธเธ‘เน€เธย Quick Settings)");
+                            messages.Add("Win11: ลบค่า DisableNotificationCenter เดิม (ป้องกัน Quick Settings)");
                         }
                         catch (Exception ex) { failures.Add("Win11 DisableNotificationCenter cleanup: " + ex.Message); }
                     }
@@ -794,7 +794,7 @@ namespace OneMoreClick.Views
                 Log($"BLOCKED: actctr_off desired={(turnOn ? "ON" : "OFF")} read-back={(authoritativeIsOn ? "ON" : "OFF")}");
                 if (e1Blocked)
                 {
-                    string gpoMsg = "เน€เธโฌเน€เธยเน€เธเธเน€เธเธ—เน€เธยเน€เธเธเน€เธยเน€เธยเน€เธเธ•เน€เธยเน€เธเธเน€เธเธเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธโ€เน€เธโฌเน€เธเธเน€เธย/เน€เธโ€“เน€เธเธเน€เธย GPO เน€เธยเน€เธเธเน€เธเธ เน€เธยเน€เธยเน€เธเธ’เน€เธยเน€เธเธเน€เธโ€“เน€เธเธเน€เธยเน€เธโฌเน€เธยเน€เธเธ•เน€เธเธเน€เธยเน€เธโ€”เน€เธเธ‘เน€เธยเน€เธยเน€เธเธ…เน€เธเธ‘เน€เธย (~เน€เธโ€”เน€เธเธเน€เธย 90 เน€เธยเน€เธเธ’เน€เธโ€”เน€เธเธ•) เนโฌโ€ เน€เธโ€ขเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธโ€”เน€เธเธ•เน€เธย policy เน€เธยเน€เธเธเน€เธยเน€เธเธเน€เธยเน€เธยเน€เธยเน€เธยเน€เธเธ.";
+                    string gpoMsg = "เครื่องนี้อยู่ในโดเมน/ถูก GPO คุม ค่าจะถูกเขียนทับกลับ (~ทุก 90 นาที) — ต้องแก้ที่ policy ขององค์กร.";
                     messages.Add(gpoMsg);
                     Log($"[ACTCTR-E1] {gpoMsg}");
                 }
@@ -814,13 +814,13 @@ namespace OneMoreClick.Views
                 var verify = RegistryHelper.ReadValue(hive, key, valueName);
                 bool verified = verify != null && ValueEquals(verify, desiredValue);
                 if (verified) Log($">> OK: {hive}\\{key}\\{valueName} = {desiredValue} (verified)");
-                else { string actual = verify == null ? "null" : verify.ToString(); if (checkGpoRevert) { failures.Add($"{logLabel}: GPO reverted"); messages.Add("เน€เธเธฃเธทเนเธญเธเธเธตเนเธญเธขเธนเนเนเธเนเธ”เน€เธกเธ/เธ–เธนเธ GPO เธเธธเธก เธเนเธฒเธเธฐเธ–เธนเธเน€เธเธตเธขเธเธ—เธฑเธเธเธฅเธฑเธ (~เธ—เธธเธ 90 เธเธฒเธ—เธต) โ€” เธ•เนเธญเธเนเธเนเธ—เธตเน policy เธเธญเธเธญเธเธเนเธเธฃ."); Log($"[ACTCTR-E1] {logLabel}: GPO reverted desired={desiredValue} actual={actual}"); } else { failures.Add($"{logLabel}: verify failed (desired={desiredValue}, actual={actual})"); Log($"VERIFY FAILED: {logLabel}: desired={desiredValue} actual={actual}"); } }
+                else { string actual = verify == null ? "null" : verify.ToString(); if (checkGpoRevert) { failures.Add($"{logLabel}: GPO reverted"); messages.Add("เครื่องนี้อยู่ในโดเมน/ถูก GPO คุม ค่าจะถูกเขียนทับกลับ (~ทุก 90 นาที) — ต้องแก้ที่ policy ขององค์กร."); Log($"[ACTCTR-E1] {logLabel}: GPO reverted desired={desiredValue} actual={actual}"); } else { failures.Add($"{logLabel}: verify failed (desired={desiredValue}, actual={actual})"); Log($"VERIFY FAILED: {logLabel}: desired={desiredValue} actual={actual}"); } }
             }
             catch (Exception ex) { failures.Add($"{logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); Log($"[ACTCTR-E2] {logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); }
         }
         private bool IsDomainJoined() { try { var (ok, output) = ProcessHelper.RunCommand("wmic computersystem get partofdomain /format:value", 10000, null); if (ok && output.IndexOf("PartOfDomain=True", StringComparison.OrdinalIgnoreCase) >= 0) return true; } catch { } try { return Environment.UserDomainName != Environment.MachineName; } catch { return false; } }
         private bool IsGpoManagedPolicy() { try { var ep = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\Explorer", ""); var dp = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ""); return ep != null || dp != null; } catch { return false; } }
-        private string ClassifyActctrWriteFailure(string errorOrMsg) { string msg = errorOrMsg ?? ""; if (msg.IndexOf("UnauthorizedAccess", StringComparison.OrdinalIgnoreCase) >= 0 || msg.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: เธชเธดเธ—เธเธดเนเนเธกเนเธเธญ โ€” เธเธฃเธธเธ“เธฒเธฃเธฑเธเนเธเธเธฒเธเธฐ Administrator"; if (msg.IndexOf("GPO reverted", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: เธ–เธนเธ GPO เธเธธเธก โ€” เธเนเธฒเธเธฐเธ–เธนเธเน€เธเธตเธขเธเธ—เธฑเธเธเธฅเธฑเธ"; return "BLOCKED: " + msg; }
+        private string ClassifyActctrWriteFailure(string errorOrMsg) { string msg = errorOrMsg ?? ""; if (msg.IndexOf("UnauthorizedAccess", StringComparison.OrdinalIgnoreCase) >= 0 || msg.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: สิทธิ์ไม่พอ — กรุณารันในฐานะ Administrator"; if (msg.IndexOf("GPO reverted", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: ถูก GPO คุม — ค่าจะถูกเขียนทับกลับ"; return "BLOCKED: " + msg; }
         private Dictionary<string, string> LoadActctrBackup() { var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); try { if (File.Exists(ActctrBackupFile)) { foreach (var line in File.ReadAllText(ActctrBackupFile).Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) { var parts = line.Split(new[] { '=' }, 2); if (parts.Length == 2) result[parts[0].Trim()] = parts[1].Trim(); } } } catch { } return result; }
         private void SaveActctrBackup(Dictionary<string, string> backup) { try { Directory.CreateDirectory(ActctrBackupDir); File.WriteAllLines(ActctrBackupFile, backup.Select(kv => kv.Key + "=" + kv.Value)); } catch { } }
         private List<string> EnumerateActctrCheckSubkeys(string checksRoot) { var result = new List<string>(); try { using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView)) using (var rootKey = baseKey.OpenSubKey(checksRoot, writable: false)) { if (rootKey == null) return result; foreach (var name in rootKey.GetSubKeyNames()) result.Add(checksRoot + @"\" + name); } } catch { } return result; }
@@ -872,10 +872,10 @@ namespace OneMoreClick.Views
             {
                 item.IsOn = !turnOn;
                 ModernPopup.Error(Window.GetWindow(this),
-                    "เน€เธเธฅเธตเนเธขเธ UAC เนเธกเนเธชเธณเน€เธฃเนเธเธเธฐ!",
-                    "เน€เธเธตเธขเธเธเนเธฒ UAC เธฅเธ registry เนเธกเนเธเธฃเธเธ—เธธเธ key เธญเนเธฐ!\n\n" +
+                    "เปลี่ยน UAC ไม่สำเร็จนะ!",
+                    "เขียนค่า UAC ลง registry ไม่ครบทุก key อ่ะ!\n\n" +
                     string.Join("\n", failures.Take(4)) +
-                    "\n\nเธ•เธฃเธงเธเธชเธญเธเธ”เธตเน เธงเนเธฒเนเธเธฃเธฑเธเนเธเธ Administrator เธญเธขเธนเนเธเธฐ! เธเธญเธเนเธซเนเนเธฅเนเธงเธงเนเธฒเธญเธขเนเธฒเนเธซเนเธกเธฑเธเธเธฑเธ!");
+                    "\n\nตรวจสอบดีๆ ว่าแกรันแบบ Administrator อยู่นะ! บอกให้แล้วว่าอย่าให้มันพัง!");
                 return;
             }
 
@@ -891,9 +891,9 @@ namespace OneMoreClick.Views
             if (showRestartMessage)
             {
                 ModernPopup.Info(Window.GetWindow(this),
-                    "เธ•เนเธญเธเธฃเธตเธชเธ•เธฒเธฃเนเธ—เธเนเธญเธเธเธฐ!",
-                    "UAC เธ–เธนเธเน€เธเธตเธขเธเน€เธฃเธตเธขเธเธฃเนเธญเธขเนเธฅเนเธง เนเธ•เนเธเธฐเธกเธตเธเธฅเธเนเธ•เนเธญเน€เธกเธทเนเธญเธฃเธตเธชเธ•เธฒเธฃเนเธ— Windows เนเธฅเนเธงเน€เธ—เนเธฒเธเธฑเนเธเธเธฐ!\n\n" +
-                    "เธฃเธตเธชเธ•เธฒเธฃเนเธ—เน€เธญเธเนเธฅเนเธงเธเธฑเธเธฅเนเธฐ... เธเธฑเธเนเธกเนเนเธ”เนเนเธเธฃเนเธฒเธขเธซเธฃเธญเธ เนเธ•เนเธฃเธฐเธเธเน€เธเธฒเธเนเธ—เธณเธเธฒเธเนเธเธเธเธตเนเธกเธฒเธ•เธฑเนเธเนเธ•เนเนเธฃเธ!");
+                    "ต้องรีสตาร์ทก่อนนะ!",
+                    "UAC ถูกเขียนเรียบร้อยแล้ว แต่จะมีผลก็ต่อเมื่อรีสตาร์ท Windows แล้วเท่านั้นนะ!\n\n" +
+                    "รีสตาร์ทเองแล้วกันล่ะ... ฉันไม่ได้ใจร้ายหรอก แต่ระบบเขาก็ทำงานแบบนี้มาตั้งแต่แรก!");
             }
         }
 
