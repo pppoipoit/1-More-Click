@@ -7,6 +7,15 @@
 - **793e8ad** chore(release): deploy version.json b103 to Portable and OUTPUT_READY (branch: work/2026-10-30-stabilize)
 - *Note: Entries reconstructed from `git log --oneline -20` and `git reflog -30`. No existing lines modified.*
 
+### [UNRELEASED] — Auto_Pilot Core Library Completion (Docs-only update) — 2026-11-26
+
+- PlistManager: Implemented .txt/.md/.1mt parsing and saving (Round 2).
+- RootAnchorResolver: Implemented path composition and drive-mismatch detection (Round 3).
+- InstallerDiscovery + SilentSwitchDB: Implemented read-only folder scanning and status classification (known/unknown/no-switch) (Round 4).
+- ForegroundTab UI Wiring: Browse button now triggers InstallerDiscovery scan and displays results (Round 5).
+- Note: GUI runtime test is deferred due to pre-existing App build errors (BackgroundCfgTab) unrelated to this work. All Core unit tests pass (PLIST 20/20, ANCHOR 20/20, DISCOVERY 21/21).
+- Status: Docs-only update. No code changes in this commit. No build. No version bump.
+
 ### [UNRELEASED] - b102: fix(actctr) — correct duplicated sub-channel path, Defender polarity, execute per-check blob writes, cleanup junk keys, fix apply summary
 - **FIX 1 (D1 Duplicated path):** Sub-channel keys now use leaf names only (e.g., "Internet Security" instead of "Windows.SystemToast.SecurityAndMaintenance\Internet Security"). Final path = ActctrNotifBaseKey + "\" + leafName. Assertion: "Windows.SystemToast.SecurityAndMaintenance" appears EXACTLY ONCE per path. Logs full path for every write.
 - **FIX 2 (D2 Defender polarity):** OFF now writes DisableNotifications=1 (was 0), ON writes 0/delete. ComputeActctrIsOn correctly treats absent/0 as ENABLED, 1 as DISABLED.

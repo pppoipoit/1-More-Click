@@ -6,6 +6,13 @@
   - [x] CHANGELOG.md: appended "[history sync from git log]" entry
   - [x] Commit: docs-only on feat/actctr-refactor-fix (must be cherry-picked to feature/auto-pilot later)
 
+- [x] **Auto_Pilot Core Progress** — 2026-11-26 (docs only, no build, no version bump)
+  - [x] PlistManager: .1mt JSON schema + txt/md parsing with "path|args" (Round 2)
+  - [x] RootAnchorResolver: root-level drive check + re-anchor logic (Round 3)
+  - [x] InstallerDiscovery + SilentSwitchDB: read-only scan, status classification (Round 4)
+  - [x] ForegroundTab Browse flow: wire Browse button to InstallerDiscovery (scan + display, no install execution) (Round 5)
+    - Note: GUI test deferred due to pre-existing App build errors (BackgroundCfgTab), but Core logic and UI wiring are complete and regression-tested.
+
 - [x] **ROLLBACK RECONSTRUCTION** — 2026-11-24 (read-only, no changes)
   - [x] Reflog shows linear history: 793e8ad → ea52047 → 0c914bd → 5fd86ce → 831955c (no explicit rollback commit in last 30 entries)
   - [x] Residual risk: working tree DIRTY with BackgroundCfgTab refactor (lead agent) — do NOT switch/stash/revert

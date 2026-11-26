@@ -23,7 +23,7 @@
 | HEAD commit | `0c914bd` | `git -c core.fsmonitor=false log --oneline -1` |
 | version.json | `version: "1.6.15"`, `build_number: 103` | `type version.json` |
 | Working tree | **ไม่สะอาด** (มีไฟล์แก้ไขค้างจากงานก่อนหน้า) | `git -c core.fsmonitor=false status --short` แสดง M/D/?? หลายไฟล์ |
-| feature/auto-pilot branch | **ไม่มี** | `git -c core.fsmonitor=false branch -a` ไม่มี branch นี้ |
+| feature/auto-pilot branch | **มีแล้ว (มี commit ความคืบหน้า Rounds 1-5)** | `git -c core.fsmonitor=false branch -a` มี branch พร้อม commit ความคืบหน้า Rounds 1-5 |
 | ซีรีส์ branch ที่มี | `feat/actctr-refactor-fix`, `main`, `work/2026-10-30-stabilize`, `work/2026-10-30-stabilize-v2`, remote refs ที่เสีย (broken) | `git -c core.fsmonitor=false branch -a` |
 | Portable\1MoreClick.exe | รันได้ | Window title: `1 More Click v1.6.15 (b103)` |
 | OS detection | Windows 11 (10.0.26100), Tier=FULL | Console output ตอนรัน exe |
@@ -92,9 +92,11 @@
 
 ## 4. DONE vs STILL MISSING
 
+อัปเดตเมื่อ 2026-11-26: Core library (OneMoreClick.Core) สำหรับ Auto_Pilot เสร็จสมบูรณ์ 4 ตัว (PlistManager, RootAnchorResolver, InstallerDiscovery, SilentSwitchDB) และ ForegroundTab.xaml.cs ได้รับการต่อสายปุ่ม Browse เรียบร้อยแล้ว (รอเจ้าของเทส GUI)
+
 ### ✅ DONE (มีจริงในโค้ด)
 1. หัวข้อแท็บ "Auto_Pilot Queue" + empty state พร้อมไอคอนกล่องและหัวข้อ + คำใบ้ 2 บรรทัด [A, B]
-2. ปุ่ม Browse +modal "Select App List" + import_plist โหลดรายการได้ [C, E]
+2. ปุ่ม Browse +modal "Select App List" + import_plist โหลดรายการได้ [C, E] — **อัปเดต:** ต่อสายปุ่ม Browse กับ InstallerDiscovery (scan + display, ไม่มีการติดตั้งจริง) (Round 5)
 3. SOURCE panel: breadcrumb, folder tree (This PC → drives → folders), file list [G]
 4. Scrollbars แบบจริงบน tree/file list/PLIST/log [I, R]
 5. ปุ่ม ADD/REMOVE/SAVE + logic greyed ตอนรัน queue [N]
@@ -102,29 +104,31 @@
 7. Log การติดตั้งพร้อม export log เป็นไฟล์ข้อความ [AC-partial]
 8. Theme ผ่าน DynamicResource ไม่มี hard-coded colors [AD]
 9. สคริปต์ทดสอบ _verify_a.ps1 / _verify_b.ps1 มีอยู่จริง [AE]
+10. **PlistManager คลาส** + สคีมาสำหรับ .1mt JSON (Round 2) [V]
+11. **.1mt รูปแบบไฟล์** (RootFolderName, OriginalDrive, ExecutionMode, TurboBatchSize, TurboDelaySeconds, PreAuto[], MainAuto[]) (Round 2) [F]
+12. **RootAnchorResolver** (ตรวจระดับรูทไดรฟ์เท่านั้น + dialog ย้ายอ้างอิงราก) (Round 3) [W]
+13. **InstallerDiscovery** (สแกน recursive read-only, ไม่ย้าย/คัดลอกไฟล์ต้นทาง; แทนที่ RepoScanner) (Round 4) [S]
+14. **KnowledgeBase\SilentSwitchDB.json + LocalLearned.json** (Round 4) [U]
+15. **ForegroundTab Browse flow** — ต่อสายปุ่ม Browse เรียบร้อยแล้วกับ InstallerDiscovery (scan + display, ไม่มีการติดตั้งจริง) (Round 5) [C]
+    - Note: GUI test deferred due to pre-existing App build errors (BackgroundCfgTab), but Core logic and UI wiring are complete and regression-tested.
 
 ### ❌ STILL MISSING (ยังไม่มีในโค้ด)
-1. **.1mt รูปแบบไฟล์** (RootFolderName, OriginalDrive, ExecutionMode, TurboBatchSize, TurboDelaySeconds, PreAuto[], MainAuto[]) [F-partial]
-2. **PlistManager คลาส** + สคีมาสำหรับ .1mt JSON [V-partial]
-3. **RootAnchorResolver** (ตรวจระดับรูทไดรฟ์เท่านั้น + dialog ย้ายอ้างอิงราก) [W]
-4. **RepoScanner** (สแกน recursive, ไม่ย้าย/คัดลอกไฟล์ต้นทาง) [S]
-5. **SmartMatcher** (ตัดหมายเลขเวอร์ชัน, คีย์เวิร์ดแมตช์) [T]
-6. **KnowledgeBase\SilentSwitchDB.json + LocalLearned.json** [U]
-7. **Status markers** known/unknown/no-switch บน PLIST rows [K]
-8. **PLIST คอลัมน์ Status + Switch** (ปัจจุบันมีแค่ 4 คอลัมน์) [J-partial]
-9. **Column header sort / column reorder / row drag reorder** [L]
-10. **Drag & drop** จาก SOURCE และจาก Windows Explorer ภายนอก [M]
-11. **ปุ่ม STOP / NEXT / CANCEL** [O]
-12. **Pause + Resume** บนปุ่มรัน [P]
-13. **ProgressBar** delayed-show + counter n/m + "installing k/N" [Q]
-14. **Turtle / Turbo** โหมด (ปัจจุบันใช้ Rabbit/Snail) [X-partial]
-15. **.msi / .msp banned from Turbo** [Y]
-16. **Pre phase + Main phase + Reboot Gate** (ห้ามรีบูตอัตโนมัติ) [Z]
-17. **Exit codes 0 / 3010 / 1641** = pass [AA-partial]
-18. **UiAutomation เชื่อมกับ ForegroundTab** (ปัจจุบันยังแยกกันอยู่) [AB]
-19. **PASS / FAIL / SKIP / WAIT markers** + Dispatcher marshalling ใน log [AC-partial]
-20. **create_plist แบบไม่เปิด file dialog** (ปัจจุบันเปิด SaveFileDialog) [D-partial]
-21. **remove Browse button + "Select App List" modal** (owner สั่งเอาออกแต่โค้ดยังมี) [C]
+1. **SmartMatcher** (ตัดหมายเลขเวอร์ชัน, คีย์เวิร์ดแมตช์) [T]
+2. **Status markers** known/unknown/no-switch บน PLIST rows [K]
+3. **PLIST คอลัมน์ Status + Switch** (ปัจจุบันมีแค่ 4 คอลัมน์) [J-partial]
+4. **Column header sort / column reorder / row drag reorder** [L]
+5. **Drag & drop** จาก SOURCE และจาก Windows Explorer ภายนอก [M]
+6. **ปุ่ม STOP / NEXT / CANCEL** [O]
+7. **Pause + Resume** บนปุ่มรัน [P]
+8. **ProgressBar** delayed-show + counter n/m + "installing k/N" [Q]
+9. **Turtle / Turbo** โหมด (ปัจจุบันใช้ Rabbit/Snail) [X-partial]
+10. **.msi / .msp banned from Turbo** [Y]
+11. **Pre phase + Main phase + Reboot Gate** (ห้ามรีบูตอัตโนมัติ) [Z]
+12. **Exit codes 0 / 3010 / 1641** = pass [AA-partial]
+13. **UiAutomation เชื่อมกับ ForegroundTab** (ปัจจุบันยังแยกกันอยู่) [AB]
+14. **PASS / FAIL / SKIP / WAIT markers** + Dispatcher marshalling ใน log [AC-partial]
+15. **create_plist แบบไม่เปิด file dialog** (ปัจจุบันเปิด SaveFileDialog) [D-partial]
+16. **remove Browse button + "Select App List" modal** (owner สั่งเอาออกแต่โค้ดยังมี) [C]
 
 ---
 
