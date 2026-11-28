@@ -64,15 +64,36 @@ namespace OneMoreClick.Services.ActionCenter
         };
 
         // ── Per-check Binary Blobs ──────────────────────────────────────────
-        // 36-byte #ACBlob disabling check notifications
+        // 36-byte #ACBlob disabling check notifications (unchecked flag = 0 at 0x18)
         public static readonly byte[] DisableBlob = new byte[]
         {
             0x23, 0x00, 0x41, 0x00, 0x43, 0x00, 0x42, 0x00,
             0x6C, 0x00, 0x6F, 0x00, 0x62, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0xE0, 0xE0, 0x7F, 0x06
         };
+
+        /// <summary>
+        /// Returns the machine-specific DPAPI-encrypted unchecked CheckSetting blob on Win10/11,
+        /// falling back to the 36-byte plaintext unchecked blob on Win7 or if DPAPI fails.
+        /// </summary>
+        public static byte[] GetDisableBlob()
+        {
+            if (!ActionCenterOsRouter.IsWin7)
+            {
+                try
+                {
+                    return OneMoreClick.Core.DpapiHelper.Protect(
+                        OneMoreClick.Core.DpapiHelper.CreateUncheckedPlaintext());
+                }
+                catch
+                {
+                    // Fall back to plaintext unchecked blob
+                }
+            }
+            return DisableBlob;
+        }
 
         // 36-byte #ACBlob enabling check notifications (checked state fallback)
         public static readonly byte[] DefaultCheckedBlob = new byte[]

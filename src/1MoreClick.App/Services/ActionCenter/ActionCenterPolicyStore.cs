@@ -17,14 +17,12 @@ namespace OneMoreClick.Services.ActionCenter
             List<string> messages,
             bool checkGpoRevert)
         {
-            if (ActionCenterOsRouter.IsWin7)
-            {
-                // Win7: HideSCAHealth (0 = show/ON, 1 = hide/OFF)
-                int desiredHide = turnOn ? 0 : 1;
-                ApplyDword("HKCU", ActionCenterConstants.Win7PolicyKey, ActionCenterConstants.Win7HideSCAHealthValue,
-                    desiredHide, $"HideSCAHealth={desiredHide}", log, failures, messages, checkGpoRevert);
-            }
-            else
+            // HideSCAHealth (0 = show/ON, 1 = hide/OFF) controls Security & Maintenance tray icon across Win7/10/11
+            int desiredHide = turnOn ? 0 : 1;
+            ApplyDword("HKCU", ActionCenterConstants.Win7PolicyKey, ActionCenterConstants.Win7HideSCAHealthValue,
+                desiredHide, $"HideSCAHealth={desiredHide}", log, failures, messages, checkGpoRevert);
+
+            if (!ActionCenterOsRouter.IsWin7)
             {
                 // Win10 only: DisableNotificationCenter (0 = enabled/ON, 1 = disabled/OFF)
                 if (ActionCenterOsRouter.CanUseDisableNotificationCenter)

@@ -21,15 +21,16 @@ namespace OneMoreClick.Services.ActionCenter
 
             if (!turnOn)
             {
-                // OFF = Silence notifications: Backup current blobs first, then write DisableBlob
+                // OFF = Silence notifications: Backup current blobs first, then write DPAPI/unchecked DisableBlob
                 BackupCurrentBlobs(root, subkeys, log);
+                byte[] disableBlob = ActionCenterConstants.GetDisableBlob();
 
                 foreach (var sub in subkeys)
                 {
                     string fullKey = root + @"\" + sub;
                     var (ok, msg) = RegistryHelper.WriteValue(
                         "HKCU", fullKey, ActionCenterConstants.CheckSettingValueName,
-                        ActionCenterConstants.DisableBlob, "BINARY", broadcast: false);
+                        disableBlob, "BINARY", broadcast: false);
 
                     if (!ok)
                     {
@@ -37,7 +38,7 @@ namespace OneMoreClick.Services.ActionCenter
                         log?.Invoke($"[ACTCTR-BLOB] FAILED to write {sub}: {msg}");
                     }
                 }
-                log?.Invoke($"[ACTCTR-BLOB] Wrote disable blob to {subkeys.Count} checks in {root}");
+                log?.Invoke($"[ACTCTR-BLOB] Wrote disable blob ({disableBlob.Length} bytes) to {subkeys.Count} checks in {root}");
             }
             else
             {
@@ -110,8 +111,8 @@ namespace OneMoreClick.Services.ActionCenter
                     var raw = RegistryHelper.ReadValue("HKCU", fullKey, ActionCenterConstants.CheckSettingValueName);
                     if (raw is byte[] bytes && bytes.Length > 0)
                     {
-                        // Only backup if not already the disable blob
-                        if (!bytes.SequenceEqual(ActionCenterConstants.DisableBlob))
+                        // Only backup if currently checked (not already disabled/DPAPI-unchecked)
+                        if (!bytes.SequenceEqual(ActionCenterConstants.DisableBlob) && DpapiHelper.IsCheckedState(bytes))
                         {
                             dict[sub] = BitConverter.ToString(bytes).Replace("-", " ");
                         }
