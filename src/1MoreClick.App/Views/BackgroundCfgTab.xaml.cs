@@ -31,7 +31,6 @@ namespace OneMoreClick.Views
         private bool _uacPendingState = false;
         private bool _hasActctrPending = false;
         private bool _actctrPendingState = false;
-        private readonly ActionCenterHandler _actionCenterHandler;
 
         private static readonly Dictionary<string, string> CatLabels = new()
         {
@@ -75,11 +74,6 @@ namespace OneMoreClick.Views
 
         private const string UacPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         private const string SecurityMaintenanceChecksBase = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
-        // B1c (PM-verified): HideSCAHealth is the proven switch for the Security &
-        // Maintenance (Action Center) notification. HKCU => a plain write is enough,
-        // no take-ownership/ACL bypass needed (unlike the HKLM service keys).
-        private const string ActctrPolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
-        private const string ActctrValueName = "HideSCAHealth";
 
         private static readonly (string ValueName, int DisabledValue, int DefaultValue)[] UacPolicyValues = new[]
         {
@@ -89,64 +83,7 @@ namespace OneMoreClick.Views
             ("EnableInstallerDetection", 0, 1),
         };
 
-        // ── actctr_off (Security & Maintenance Notification) — 2-key architecture ────────────────────────────────
-        // GRP1: Master notification channel: HKCU\...\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\Enabled (DWORD: 1=on/0=off)
-        // GRP4: Legacy HideSCAHealth: HKCU\...\Policies\Explorer\HideSCAHealth (DWORD: 1=OFF/0=ON) — controls System Tray icon
-        // REMOVED: GRP2 fake sub-channels (human-readable display names — Windows ignores them)
-        // REMOVED: GRP3 CheckSetting blobs (DPAPI-encrypted, per-machine, cross-machine incompatible)
-        private const string ActctrNotifBaseKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance";
-        private const string ActctrNotifValueName = "Enabled";
-
-        // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
-        // actctr_off global policy keys (Spec §ปิดภาพรวม)
-        // Win7:    HKCU Policies\Explorer\HideSCAHealth              (OFF=1, ON=0/delete)
-        // Win10:   HKCU Policies\Microsoft\Windows\Explorer\DisableNotificationCenter (OFF=1, ON=0/delete)
-        //          HKCU Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\Enabled (OFF=0, ON=1)
-        //          HKLM Policies\Microsoft\Windows Defender Security Center\Notifications\DisableNotifications (OFF=1, ON=0/delete)
-        // Win11:   Same as Win10 EXCEPT skip DisableNotificationCenter=1 (Quick Settings guard).
-        //          If a previous run set DisableNotificationCenter=1, delete it on Win11.
-        private const string ActctrPolicyExplorerKey = @"SOFTWARE\Policies\Microsoft\Windows\Explorer";
-        private const string ActctrDefenderNotifKey  = @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications";
-        private const string ActctrDefenderNotifValue = "DisableNotifications";
-
-        // actctr_off per-check blob roots (Spec §ปิดรายหัวข้อ)
-        // Win7:    HKCU ...\CurrentVersion\Action Center\Checks
-        // Win10/11: HKCU ...\CurrentVersion\Security and Maintenance\Checks
-        private const string ActctrWin7ChecksRoot = @"Software\Microsoft\Windows\CurrentVersion\Action Center\Checks";
-        private const string ActctrWin10ChecksRoot = @"Software\Microsoft\Windows\CurrentVersion\Security and Maintenance\Checks";
-
-        // OFF blob (36 bytes) โ€” written to each subkey's CheckSetting when turning OFF
-        private static readonly byte[] ActctrDisableBlob = new byte[]
-        {
-            0x23, 0x00, 0x41, 0x00, 0x43, 0x00, 0x42, 0x00,
-            0x6C, 0x00, 0x6F, 0x00, 0x62, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-        };
-
-        // Backup file for per-check blob round-trip
-        private static readonly string ActctrBackupDir  = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "1MoreClick");
-        private static readonly string ActctrBackupFile = Path.Combine(ActctrBackupDir, "actctr_backup.json");
-
-        // Items grayed in the Security & Maintenance dialog โ€” used by ApplySecurityMaintenanceToggle only.
-        private static readonly HashSet<string> ActctrGrayedIds = new() { "maint_windowsupdate" };
-
-        // actctr_off 11 sub-channel keys (Spec §ปิดรายหัวข้อ GRP2)
-        private static readonly Dictionary<string, string> ActctrSubChannelKeys = new()
-        {
-            { "sec_internet",        "Internet Security" },
-            { "sec_firewall",        "Network Firewall" },
-            { "sec_uac",             "User Account Control" },
-            { "sec_virus",           "Virus Protection" },
-            { "maint_backup",        "Windows Backup" },
-            { "maint_auto",          "Automatic Maintenance" },
-            { "maint_drive",         "Drive Status" },
-            { "maint_trouble",       "Windows Troubleshooting" },
-            { "maint_filehistory",   "File History" },
-            { "maint_storage",       "Storage Spaces" },
-            { "maint_workfolders",   "Work Folders" },
-        };
+        // ── actctr_off configuration moved to OneMoreClick.Services.ActionCenter ──
 
         // ── HEADSHOT / SUPERCOMBO macro mapping (pure function, re-evaluated on any change) ─────────────────────
         // Derives the 8 WU item ON/OFF states from the macro heads.

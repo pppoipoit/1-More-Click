@@ -17,7 +17,7 @@ using System.Windows.Media.Effects;
 using Microsoft.Win32;
 using OneMoreClick.Core;
 using OneMoreClick.Models;
-using SecurityMaintenanceBlobs = OneMoreClick.Models.SecurityMaintenanceBlobs;
+using OneMoreClick.Services.ActionCenter;
 
 namespace OneMoreClick.Views
 {
@@ -134,48 +134,7 @@ namespace OneMoreClick.Views
             return ValueEquals(consentPrompt, 5) && ValueEquals(secureDesktop, 1);
         }
 
-                private bool ComputeActctrIsOn()
-        {
-            try
-            {
-                var os = OSCapabilityService.Current;
-
-                // โ”€โ”€ Win7: HideSCAHealth (HKCU Policies\Explorer) โ”€โ”€
-                // 1 = notifications disabled (OFF), 0 = enabled (ON), missing = factory = ON
-                if (os.IsWin7)
-                {
-                    var hideRaw = RegistryHelper.ReadValue("HKCU", ActctrPolicyKey, ActctrValueName);
-                    bool win7IsOn = hideRaw == null || !ValueEquals(hideRaw, 1);
-                    Log($"[LOAD] actctr_off (Win7): {ActctrValueName}={hideRaw ?? "null"} -> IsOn={win7IsOn}");
-                    return win7IsOn;
-                }
-
-                // Also factor in toast master + Defender as secondary signals
-                bool masterOn = true;
-                bool defenderOn = true;
-
-                if (!os.IsWin11OrNewer)
-                {
-                    var disableNC = RegistryHelper.ReadValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
-                    if (disableNC != null && ValueEquals(disableNC, 1)) masterOn = false;
-                }
-
-                var toastRaw = RegistryHelper.ReadValue("HKCU", ActctrNotifBaseKey, ActctrNotifValueName);
-                if (toastRaw != null && ValueEquals(toastRaw, 0)) masterOn = false;
-
-                var defRaw = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ActctrDefenderNotifValue);
-                if (defRaw != null && ValueEquals(defRaw, 1)) defenderOn = false;
-
-                bool isOn = masterOn && defenderOn;
-                Log($"[LOAD] actctr_off ({(os.IsWin11OrNewer ? "Win11" : "Win10")}): master={masterOn} defender={defenderOn} -> IsOn={isOn}");
-                return isOn;
-            }
-            catch (Exception ex)
-            {
-                Log($"[LOAD] actctr_off: ERROR reading registry: {ex.Message}");
-                return true; // Factory default = ON
-            }
-        }
+        private bool ComputeActctrIsOn() => ActionCenterService.ComputeIsOn(msg => Log(msg));
         private void LoadActctrState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
         {
             item.IsOn = ComputeActctrIsOn(); // OS-aware: Win7 โ’ HideSCAHealth, Win10/11 โ’ global policy + toast + Defender
@@ -704,128 +663,11 @@ namespace OneMoreClick.Views
         // Writes GRP3-only (single binary blob) with backup + read-back verification.
         // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
-        {
-            var os = OSCapabilityService.Current;
-            var failures = new List<string>();
-            var messages = new List<string>();
-            bool domainJoined = IsDomainJoined();
-            bool gpoManaged = IsGpoManagedPolicy();
-            bool e1Blocked = domainJoined || gpoManaged;
-            if (e1Blocked) Log($"[ACTCTR-E1] Domain={domainJoined} GPO={gpoManaged}");
-            if (os.IsWin7)
-            {
-                int desiredHide = turnOn ? 0 : 1;
-                ApplyActctrPolicyDword("HKCU", ActctrPolicyKey, ActctrValueName, desiredHide,
-                    $"HideSCAHealth={desiredHide}", failures, messages, checkGpoRevert: e1Blocked);
-            }
-            else
-            {
-                if (!os.IsWin11OrNewer)
-                {
-                    int desiredNC = turnOn ? 0 : 1;
-                    ApplyActctrPolicyDword("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter", desiredNC,
-                        $"DisableNotificationCenter={desiredNC}", failures, messages, checkGpoRevert: e1Blocked);
-                }
-                int desiredToast = turnOn ? 1 : 0;
-                ApplyActctrPolicyDword("HKCU", ActctrNotifBaseKey, ActctrNotifValueName, desiredToast,
-                    $"SecurityAndMaintenance\\Enabled={desiredToast}", failures, messages, checkGpoRevert: e1Blocked);
-                foreach (var kvp in ActctrSubChannelKeys)
-                {
-                    string subKey = ActctrNotifBaseKey + @"\" + kvp.Value;
-                    ApplyActctrPolicyDword("HKCU", subKey, ActctrNotifValueName, desiredToast,
-                        $"{kvp.Value}\\Enabled={desiredToast}", failures, messages, checkGpoRevert: e1Blocked);
-                }
-                int desiredDef = turnOn ? 0 : 1;
-                ApplyActctrPolicyDword("HKLM", ActctrDefenderNotifKey, ActctrDefenderNotifValue, desiredDef,
-                    $"Defender\\DisableNotifications={desiredDef}", failures, messages, checkGpoRevert: e1Blocked);
-                if (os.IsWin11OrNewer)
-                {
-                    var existingNC = RegistryHelper.ReadValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
-                    if (existingNC != null && ValueEquals(existingNC, 1))
-                    {
-                        try { RegistryHelper.DeleteValue("HKCU", ActctrPolicyExplorerKey, "DisableNotificationCenter");
-                            Log("[ACTCTR] Win11: deleted stale DisableNotificationCenter=1");
-                            messages.Add("Win11: ลบค่า DisableNotificationCenter เดิม (ป้องกัน Quick Settings)");
-                        }
-                        catch (Exception ex) { failures.Add("Win11 DisableNotificationCenter cleanup: " + ex.Message); }
-                    }
-                    else { Log("[ACTCTR] Win11: skipped DisableNotificationCenter (Quick Settings guard)"); }
-                }
-            }
-                // FIX 4: Clean up junk keys created by duplicated path bug (D1)
-                // Remove bogus nested branch: ...\SecurityAndMaintenance\SecurityAndMaintenance\ and its children
-                try
-                {
-                    string junkParent = ActctrNotifBaseKey + @"\" + "Windows.SystemToast.SecurityAndMaintenance";
-                    using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView))
-                    using (var junkKey = baseKey.OpenSubKey(junkParent, writable: true))
-                    {
-                        if (junkKey != null)
-                        {
-                            var childNames = junkKey.GetSubKeyNames();
-                            foreach (var childName in childNames)
-                            {
-                                try { junkKey.DeleteSubKeyTree(childName); Log($"[ACTCTR-D4] Deleted junk subkey: {childName}"); }
-                                catch (Exception ex) { Log($"[ACTCTR-D4] Failed to delete junk subkey {childName}: {ex.Message}"); }
-                            }
-                            try { RegistryHelper.DeleteValue("HKCU", junkParent, "Enabled"); Log($"[ACTCTR-D4] Deleted junk key value: {junkParent}\\Enabled"); }
-                            catch { }
-                            try { baseKey.DeleteSubKeyTree(junkParent); Log($"[ACTCTR-D4] Deleted junk parent key: {junkParent}"); }
-                            catch (Exception ex) { Log($"[ACTCTR-D4] Failed to delete junk parent key: {ex.Message}"); }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log($"[ACTCTR-D4] Junk cleanup error: {ex.Message}");
-                }
-
-            bool authoritativeIsOn = ComputeActctrIsOn();
-            if (authoritativeIsOn == turnOn)
-            {
-                item.IsOn = turnOn;
-                item.IsBlocked = false;
-                Log($">> OK: actctr_off set to {(turnOn ? "ON" : "OFF")} (read-back agrees)");
-            }
-            else
-            {
-                item.IsOn = !turnOn;
-                item.IsBlocked = true;
-                Log($"BLOCKED: actctr_off desired={(turnOn ? "ON" : "OFF")} read-back={(authoritativeIsOn ? "ON" : "OFF")}");
-                if (e1Blocked)
-                {
-                    string gpoMsg = "เครื่องนี้อยู่ในโดเมน/ถูก GPO คุม ค่าจะถูกเขียนทับกลับ (~ทุก 90 นาที) — ต้องแก้ที่ policy ขององค์กร.";
-                    messages.Add(gpoMsg);
-                    Log($"[ACTCTR-E1] {gpoMsg}");
-                }
-                if (failures.Count > 0) messages.Add(ClassifyActctrWriteFailure(failures[0]));
-            }
-            foreach (var m in messages) _applyMessages.Add(("actctr_off", m));
-        }
+            => ActionCenterService.ApplyToggle(item, turnOn, msg => Log(msg), _applyMessages);
 
         // โ•โ•โ• actctr_off helpers (Spec) โ•โ•โ•
-        private void ApplyActctrPolicyDword(string hive, string key, string valueName, int desiredValue, string logLabel, List<string> failures, List<string> messages, bool checkGpoRevert = false)
-        {
-            try
-            {
-                var (ok, msg) = RegistryHelper.WriteValue(hive, key, valueName, desiredValue, "DWORD", broadcast: false);
-                if (!ok) { failures.Add($"{logLabel}: {msg}"); Log($"FAILED: {logLabel}: {msg}"); return; }
-                System.Threading.Thread.Sleep(200);
-                var verify = RegistryHelper.ReadValue(hive, key, valueName);
-                bool verified = verify != null && ValueEquals(verify, desiredValue);
-                if (verified) Log($">> OK: {hive}\\{key}\\{valueName} = {desiredValue} (verified)");
-                else { string actual = verify == null ? "null" : verify.ToString(); if (checkGpoRevert) { failures.Add($"{logLabel}: GPO reverted"); messages.Add("เครื่องนี้อยู่ในโดเมน/ถูก GPO คุม ค่าจะถูกเขียนทับกลับ (~ทุก 90 นาที) — ต้องแก้ที่ policy ขององค์กร."); Log($"[ACTCTR-E1] {logLabel}: GPO reverted desired={desiredValue} actual={actual}"); } else { failures.Add($"{logLabel}: verify failed (desired={desiredValue}, actual={actual})"); Log($"VERIFY FAILED: {logLabel}: desired={desiredValue} actual={actual}"); } }
-            }
-            catch (Exception ex) { failures.Add($"{logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); Log($"[ACTCTR-E2] {logLabel}: {ClassifyActctrWriteFailure(ex.Message)}"); }
-        }
-        private bool IsDomainJoined() { try { var (ok, output) = ProcessHelper.RunCommand("wmic computersystem get partofdomain /format:value", 10000, null); if (ok && output.IndexOf("PartOfDomain=True", StringComparison.OrdinalIgnoreCase) >= 0) return true; } catch { } try { return Environment.UserDomainName != Environment.MachineName; } catch { return false; } }
-        private bool IsGpoManagedPolicy() { try { var ep = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\Explorer", ""); var dp = RegistryHelper.ReadValue("HKLM", ActctrDefenderNotifKey, ""); return ep != null || dp != null; } catch { return false; } }
-        private string ClassifyActctrWriteFailure(string errorOrMsg) { string msg = errorOrMsg ?? ""; if (msg.IndexOf("UnauthorizedAccess", StringComparison.OrdinalIgnoreCase) >= 0 || msg.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: สิทธิ์ไม่พอ — กรุณารันในฐานะ Administrator"; if (msg.IndexOf("GPO reverted", StringComparison.OrdinalIgnoreCase) >= 0) return "BLOCKED: ถูก GPO คุม — ค่าจะถูกเขียนทับกลับ"; return "BLOCKED: " + msg; }
-        private Dictionary<string, string> LoadActctrBackup() { var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); try { if (File.Exists(ActctrBackupFile)) { foreach (var line in File.ReadAllText(ActctrBackupFile).Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) { var parts = line.Split(new[] { '=' }, 2); if (parts.Length == 2) result[parts[0].Trim()] = parts[1].Trim(); } } } catch { } return result; }
-        private void SaveActctrBackup(Dictionary<string, string> backup) { try { Directory.CreateDirectory(ActctrBackupDir); File.WriteAllLines(ActctrBackupFile, backup.Select(kv => kv.Key + "=" + kv.Value)); } catch { } }
-        private List<string> EnumerateActctrCheckSubkeys(string checksRoot) { var result = new List<string>(); try { using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryHelper.PreferredView)) using (var rootKey = baseKey.OpenSubKey(checksRoot, writable: false)) { if (rootKey == null) return result; foreach (var name in rootKey.GetSubKeyNames()) result.Add(checksRoot + @"\" + name); } } catch { } return result; }
-        private void RefreshActctrShell() { try { SHChangeNotify(0x8000000, 0, IntPtr.Zero, IntPtr.Zero); SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, IntPtr.Zero, 0x0002, 5000, out IntPtr _); } catch (Exception ex) { Log($"[ACTCTR] Shell refresh warning: {ex.Message}"); } }
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam, uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
+        private void RefreshActctrShell()
+            => ActionCenterService.RefreshShell(msg => Log(msg));
 
 
         private void ApplyUacToggle(CfgItemVm item, bool turnOn, bool showRestartMessage = true)
