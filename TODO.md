@@ -1,4 +1,13 @@
-๏ปฟTODO โ€” 1MoreClick
+TODO — 1MoreClick
+
+- [x] **Action Center Refactor, Encoding Guard, File Modularization & Rules Consolidation** — 2026-11-28 (`feat/actctr-refactor-fix`)
+  - [x] Phase 0-1: Snapshot backup (`backups\v20261124_1333\src_snapshot.zip`), archived 234 root junk files, removed duplicate stale trees (`ea52047`)
+  - [x] Phase 2: Normalized all `src/` files to UTF-8 without BOM, repaired Thai mojibake, added `scripts/check-encoding.ps1` + `.gitattributes` (`0c914bd`)
+  - [x] Phase 3-4: Extracted `Services/ActionCenter/` (7 single-responsibility classes), removed dead `ActionCenterHandler`/`ActionCenterManager`/`SecurityMaintenanceBlobs`, fixed `Checks` subkey enumeration & Win11 Quick Settings guard (`13796f7`)
+  - [x] Phase 5: Split oversized `BackgroundCfgTab` partial files into `Apply.Explorer`, `Apply.Uac`, `BackupRestore`, `DefenderStorage` (`e67ea0d`)
+  - [x] Phase 6: Consolidated 16 `.clinerules/` files into 5 core documents (`64a8af8`)
+  - [x] Phase 7: `check-encoding.ps1` PASSED (73 files) + MSBuild Release Rebuild 0 errors + deployed to `Portable/` and `OUTPUT_READY/Portable/`
+  - [ ] Elevated UI smoke test: launch `Portable/1MoreClick.exe` as Administrator and click `actctr_off` -> APPLY ALL to verify HKLM Defender + `C:\ProgramData\1MoreClick\actctr_backup.json` write under UAC
 
 - [x] **DOC-SYNC: documentation state sync to current truth** — 2026-11-24 (docs only, no build, no version bump)
   - [x] HANDOFF.md: header (commit 831955c, build 103, tree DIRTY), Section 3.7 branch/dirty-tree rule, Section 5 Services/ folder, Section 6 DOC-SYNC entry b103, Section 6.2 Action Center refactor + Auto_Pilot status, Section 8 first commands (D: drive, fsmonitor=false)

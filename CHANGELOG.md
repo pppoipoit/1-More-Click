@@ -1,4 +1,12 @@
-# CHANGELOG โ€” 1MoreClick
+# CHANGELOG — 1MoreClick
+### [feat/actctr-refactor-fix] - 2026-11-28: Action Center Refactor, Encoding Normalization, File Modularization & Rules Consolidation
+- **Action Center Refactor (`Services/ActionCenter/`):** Extracted monolithic `actctr_off` logic from `BackgroundCfgTab` into single-responsibility services (`ActionCenterService`, `ActionCenterOsRouter`, `ActionCenterPolicyStore`, `ActionCenterBlobStore`, `ActionCenterStateReader`, `ActionCenterShellNotifier`, `ActionCenterConstants`). Removed orphaned `ActionCenterHandler.cs`, `ActionCenterManager.cs`, and `SecurityMaintenanceBlobs.cs`.
+- **Action Center Fixes:** Fixed `StandardCheckSubkeys` backslash format and flat `Checks` subkey enumeration in `ActionCenterBlobStore`. Preserved Windows 11 Quick Settings guard (never writes `DisableNotificationCenter=1`, deletes if present).
+- **Encoding & Hygiene:** Normalized all 73 source files under `src/` to clean UTF-8 without BOM, repaired Thai mojibake, added `scripts/check-encoding.ps1` and `.gitattributes`, archived root junk into `_archive/root_junk/`, and removed duplicate stale trees.
+- **View Modularization:** Split oversized `BackgroundCfgTab` partial files into focused modules (`BackgroundCfgTab.Apply.Explorer.cs`, `BackgroundCfgTab.Apply.Uac.cs`, `BackgroundCfgTab.BackupRestore.cs`, `BackgroundCfgTab.DefenderStorage.cs`).
+- **Rules Consolidation:** Consolidated 16 `.clinerules/` files into 5 core documents (`00_project_map.md` .. `04_deferred_queue.md`).
+- **Build & Verify:** `scripts/check-encoding.ps1` PASSED (73/73 files); MSBuild Release Rebuild 0 errors, deployed to `Portable/` and `OUTPUT_READY/Portable/`.
+
 ### [history sync from git log] - RECONSTRUCTED (2026-11-24)
 - **831955c** docs: add remaining autopilot audit screenshots
 - **5fd86ce** docs: Auto_Pilot status audit + automation handoff
