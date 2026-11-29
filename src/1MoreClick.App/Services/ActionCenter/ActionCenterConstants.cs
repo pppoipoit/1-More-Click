@@ -22,6 +22,10 @@ namespace OneMoreClick.Services.ActionCenter
         public const string ToastBaseKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance";
         public const string ToastEnabledValue = "Enabled";
 
+        // Windows global push notification master switch (Settings > System > Notifications)
+        public const string PushNotificationsKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications";
+        public const string PushNotificationsToastEnabledValue = "ToastEnabled";
+
         // Windows Defender Security Center notification policy (HKLM)
         public const string DefenderNotifKey = @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications";
         public const string DefenderNotifValue = "DisableNotifications";

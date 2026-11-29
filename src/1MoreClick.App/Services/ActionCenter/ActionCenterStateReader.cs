@@ -27,7 +27,13 @@ namespace OneMoreClick.Services.ActionCenter
 
                 if (ActionCenterOsRouter.IsWin10)
                 {
-                    // Win10: Notification Center + Toast + Defender
+                    // Win10: PushNotifications master + Notification Center + Toast + Defender + HideSCAHealth
+                    bool pushOn = true;
+                    var pushRaw = RegistryHelper.ReadValue("HKCU",
+                        ActionCenterConstants.PushNotificationsKey,
+                        ActionCenterConstants.PushNotificationsToastEnabledValue);
+                    if (pushRaw != null && ValueEquals(pushRaw, 0)) pushOn = false;
+
                     bool ncOn = true;
                     var ncRaw = RegistryHelper.ReadValue("HKCU",
                         ActionCenterConstants.Win10PolicyExplorerKey,
@@ -46,13 +52,25 @@ namespace OneMoreClick.Services.ActionCenter
                         ActionCenterConstants.DefenderNotifValue);
                     if (defRaw != null && ValueEquals(defRaw, 1)) defenderOn = false;
 
-                    bool isOn = ncOn && toastOn && defenderOn;
-                    log?.Invoke($"[LOAD] actctr_off (Win10): nc={ncOn} toast={toastOn} defender={defenderOn} -> IsOn={isOn}");
+                    bool hideOff = true;
+                    var hideRaw = RegistryHelper.ReadValue("HKCU",
+                        ActionCenterConstants.Win7PolicyKey,
+                        ActionCenterConstants.Win7HideSCAHealthValue);
+                    if (hideRaw != null && ValueEquals(hideRaw, 1)) hideOff = false;
+
+                    bool isOn = pushOn && ncOn && toastOn && defenderOn && hideOff;
+                    log?.Invoke($"[LOAD] actctr_off (Win10): push={pushOn} nc={ncOn} toast={toastOn} defender={defenderOn} hide={hideOff} -> IsOn={isOn}");
                     return isOn;
                 }
 
-                // Win11 (22H2+): Toast master + Defender notifications
+                // Win11 (22H2+): PushNotifications master + Toast master + Defender + HideSCAHealth
                 // Quick Settings guard: DisableNotificationCenter is intentionally NOT checked because it is excluded on Win11.
+                bool w11PushOn = true;
+                var w11PushRaw = RegistryHelper.ReadValue("HKCU",
+                    ActionCenterConstants.PushNotificationsKey,
+                    ActionCenterConstants.PushNotificationsToastEnabledValue);
+                if (w11PushRaw != null && ValueEquals(w11PushRaw, 0)) w11PushOn = false;
+
                 bool w11ToastOn = true;
                 var w11ToastRaw = RegistryHelper.ReadValue("HKCU",
                     ActionCenterConstants.ToastBaseKey,
@@ -65,8 +83,14 @@ namespace OneMoreClick.Services.ActionCenter
                     ActionCenterConstants.DefenderNotifValue);
                 if (w11DefRaw != null && ValueEquals(w11DefRaw, 1)) w11DefenderOn = false;
 
-                bool win11IsOn = w11ToastOn && w11DefenderOn;
-                log?.Invoke($"[LOAD] actctr_off (Win11): toast={w11ToastOn} defender={w11DefenderOn} -> IsOn={win11IsOn}");
+                bool w11HideOff = true;
+                var w11HideRaw = RegistryHelper.ReadValue("HKCU",
+                    ActionCenterConstants.Win7PolicyKey,
+                    ActionCenterConstants.Win7HideSCAHealthValue);
+                if (w11HideRaw != null && ValueEquals(w11HideRaw, 1)) w11HideOff = false;
+
+                bool win11IsOn = w11PushOn && w11ToastOn && w11DefenderOn && w11HideOff;
+                log?.Invoke($"[LOAD] actctr_off (Win11): push={w11PushOn} toast={w11ToastOn} defender={w11DefenderOn} hide={w11HideOff} -> IsOn={win11IsOn}");
                 return win11IsOn;
             }
             catch (Exception ex)

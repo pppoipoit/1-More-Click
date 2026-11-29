@@ -39,6 +39,13 @@ namespace OneMoreClick.Services.ActionCenter
                     CleanWin11DisableNotificationCenter(log, failures, messages);
                 }
 
+                // Global push notification master switch: ToastEnabled (1 = ON, 0 = OFF)
+                // This controls the Settings > System > Notifications master toggle
+                int desiredPush = turnOn ? 1 : 0;
+                ApplyDword("HKCU", ActionCenterConstants.PushNotificationsKey,
+                    ActionCenterConstants.PushNotificationsToastEnabledValue,
+                    desiredPush, $"PushNotifications\\ToastEnabled={desiredPush}", log, failures, messages, checkGpoRevert);
+
                 // Toast master channel: Enabled (1 = ON, 0 = OFF)
                 int desiredToast = turnOn ? 1 : 0;
                 ApplyDword("HKCU", ActionCenterConstants.ToastBaseKey, ActionCenterConstants.ToastEnabledValue,
