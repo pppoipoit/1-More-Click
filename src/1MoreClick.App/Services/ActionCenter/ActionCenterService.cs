@@ -45,21 +45,27 @@ namespace OneMoreClick.Services.ActionCenter
             // 2. Apply per-check binary blobs under Checks
             ActionCenterBlobStore.WriteBlobs(turnOn, log, failures);
 
-            // 3. Read-back verification
+            // 3. Refresh push notification service & shell so ToastEnabled takes effect immediately
+            ActionCenterShellNotifier.RefreshNotificationEngine(log);
+
+            // 4. Read-back verification
             bool authoritativeIsOn = ActionCenterStateReader.ComputeIsOn(log);
 
             bool success = (authoritativeIsOn == turnOn);
             if (item != null)
             {
+                item.IsOn = authoritativeIsOn;
                 if (success)
                 {
-                    item.IsOn = turnOn;
                     item.IsBlocked = false;
                     log?.Invoke($">> OK: actctr_off set to {(turnOn ? "ON" : "OFF")} (read-back agrees)");
+                    if (failures.Count > 0)
+                    {
+                        log?.Invoke($"[ACTCTR-WARN] Partial sub-write warning(s): {string.Join("; ", failures)}");
+                    }
                 }
                 else
                 {
-                    item.IsOn = !turnOn;
                     item.IsBlocked = true;
                     log?.Invoke($"BLOCKED: actctr_off desired={(turnOn ? "ON" : "OFF")} read-back={(authoritativeIsOn ? "ON" : "OFF")}");
 

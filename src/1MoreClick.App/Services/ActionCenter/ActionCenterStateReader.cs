@@ -27,7 +27,8 @@ namespace OneMoreClick.Services.ActionCenter
 
                 if (ActionCenterOsRouter.IsWin10)
                 {
-                    // Win10: PushNotifications master + Notification Center + Toast + Defender + HideSCAHealth
+                    // Win10: Global PushNotifications master + Notification Center policy determine master ON/OFF state.
+                    // Sub-channel/Defender/HideSCAHealth are still read and logged for diagnostics.
                     bool pushOn = true;
                     var pushRaw = RegistryHelper.ReadValue("HKCU",
                         ActionCenterConstants.PushNotificationsKey,
@@ -58,12 +59,13 @@ namespace OneMoreClick.Services.ActionCenter
                         ActionCenterConstants.Win7HideSCAHealthValue);
                     if (hideRaw != null && ValueEquals(hideRaw, 1)) hideOff = false;
 
-                    bool isOn = pushOn && ncOn && toastOn && defenderOn && hideOff;
+                    bool isOn = pushOn && ncOn;
                     log?.Invoke($"[LOAD] actctr_off (Win10): push={pushOn} nc={ncOn} toast={toastOn} defender={defenderOn} hide={hideOff} -> IsOn={isOn}");
                     return isOn;
                 }
 
-                // Win11 (22H2+): PushNotifications master + Toast master + Defender + HideSCAHealth
+                // Win11 (22H2+): Global PushNotifications\ToastEnabled is the authoritative Settings > System > Notifications switch.
+                // Sub-channel/Defender/HideSCAHealth are still read and logged, but must not force the toggle OFF when Settings is ON.
                 // Quick Settings guard: DisableNotificationCenter is intentionally NOT checked because it is excluded on Win11.
                 bool w11PushOn = true;
                 var w11PushRaw = RegistryHelper.ReadValue("HKCU",
@@ -89,7 +91,7 @@ namespace OneMoreClick.Services.ActionCenter
                     ActionCenterConstants.Win7HideSCAHealthValue);
                 if (w11HideRaw != null && ValueEquals(w11HideRaw, 1)) w11HideOff = false;
 
-                bool win11IsOn = w11PushOn && w11ToastOn && w11DefenderOn && w11HideOff;
+                bool win11IsOn = w11PushOn;
                 log?.Invoke($"[LOAD] actctr_off (Win11): push={w11PushOn} toast={w11ToastOn} defender={w11DefenderOn} hide={w11HideOff} -> IsOn={win11IsOn}");
                 return win11IsOn;
             }
