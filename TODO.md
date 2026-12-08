@@ -7,6 +7,8 @@ TODO — 1MoreClick
   - [x] Phase 5: Split oversized `BackgroundCfgTab` partial files into `Apply.Explorer`, `Apply.Uac`, `BackupRestore`, `DefenderStorage` (`e67ea0d`)
   - [x] Phase 6: Consolidated 16 `.clinerules/` files into 5 core documents (`64a8af8`)
   - [x] Phase 7: `check-encoding.ps1` PASSED (73 files) + MSBuild Release Rebuild 0 errors + deployed to `Portable/` and `OUTPUT_READY/Portable/`
+  - [x] Action Center runtime fixes (`30a05e2`, `9a61e53`, `f614afd`): DPAPI unchecked `CheckSetting` blob + `HideSCAHealth` across Win7/10/11, `PushNotifications\ToastEnabled` read/write, `ComputeIsOn()` alignment + `WpnUserService*` restart
+  - [x] M1 cleanup & docs sync: quarantined 4 stray `MAIN_OLDER` files to `_archive/stray_cwd_incident/`, synced `docs/HANDOFF.md`, `docs/CURRENT_TASK.md`, `docs/04_DECISIONS.md`, `CHANGELOG.md`, `TODO.md`, and pointed root `HANDOFF.md` to `docs/HANDOFF.md`
   - [ ] Elevated UI smoke test: launch `Portable/1MoreClick.exe` as Administrator and click `actctr_off` -> APPLY ALL to verify HKLM Defender + `C:\ProgramData\1MoreClick\actctr_backup.json` write under UAC
 
 - [x] **DOC-SYNC: documentation state sync to current truth** — 2026-11-24 (docs only, no build, no version bump)

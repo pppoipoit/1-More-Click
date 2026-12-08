@@ -1,4 +1,12 @@
 # CHANGELOG — 1MoreClick
+### [feat/actctr-refactor-fix] - 2026-12-08: Action Center ToastEnabled + WpnUserService Fixes & M1 Quarantine/Docs Sync
+- **Quarantine (`_archive/stray_cwd_incident/`):** Moved 4 stray `MAIN_OLDER` worktree files (`InstallerSafetyClassifier.cs`, `SafetyRules.cs`, `InstallerSafetyTests.cs`, `InstallerSafetyTests.csproj`) out of `src/`/`tests/` so `src/` compiles cleanly at 73 files.
+- **Docs Sync:** Updated `docs/CURRENT_TASK.md`, `docs/HANDOFF.md`, `docs/04_DECISIONS.md`, `CHANGELOG.md`, `TODO.md`, and replaced root `HANDOFF.md` with a single-line pointer to `docs/HANDOFF.md`. Elevated UI smoke test remains `[ ]` pending.
+- **Action Center Fixes (`30a05e2`, `9a61e53`, `f614afd`):**
+  - `30a05e2`: DPAPI-encrypted unchecked `CheckSetting` blob via `GetDisableBlob()` + wrote `HideSCAHealth` across Win7/10/11.
+  - `9a61e53`: Added `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications\ToastEnabled` read/write (1=ON, 0=OFF) for Windows Settings > System > Notifications master toggle.
+  - `f614afd`: Aligned `ActionCenterStateReader.ComputeIsOn()` with `PushNotifications\ToastEnabled` (and `DisableNotificationCenter` on Win10), added running `WpnUserService*` restart in `ActionCenterShellNotifier.RefreshNotificationEngine()` so `ToastEnabled` takes effect immediately without logoff, and set `item.IsOn = authoritativeIsOn` with partial sub-write warning logging.
+
 ### [feat/actctr-refactor-fix] - 2026-11-28: Action Center Refactor, Encoding Normalization, File Modularization & Rules Consolidation
 - **Action Center Refactor (`Services/ActionCenter/`):** Extracted monolithic `actctr_off` logic from `BackgroundCfgTab` into single-responsibility services (`ActionCenterService`, `ActionCenterOsRouter`, `ActionCenterPolicyStore`, `ActionCenterBlobStore`, `ActionCenterStateReader`, `ActionCenterShellNotifier`, `ActionCenterConstants`). Removed orphaned `ActionCenterHandler.cs`, `ActionCenterManager.cs`, and `SecurityMaintenanceBlobs.cs`.
 - **Action Center Fixes:** Fixed `StandardCheckSubkeys` backslash format and flat `Checks` subkey enumeration in `ActionCenterBlobStore`. Preserved Windows 11 Quick Settings guard (never writes `DisableNotificationCenter=1`, deletes if present).
