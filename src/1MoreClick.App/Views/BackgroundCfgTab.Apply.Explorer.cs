@@ -272,7 +272,7 @@ namespace OneMoreClick.Views
 
 
 
-        // --------------------------------------------------------------------------------------------------
+        // โ”€โ”€ Shortcut arrow: reg-import fallback (owner-proven .reg files) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // On 64-bit OS from a 32-bit process, use %windir%\Sysnative\reg.exe to avoid
         // WOW6432 redirection. On 64-bit process, reg.exe works natively.
         private bool TryRegImportFallback(bool turnOn)
@@ -357,7 +357,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        //  Shortcut arrow: SHChangeNotify icon-cache refresh 
+        // โ”€โ”€ Shortcut arrow: SHChangeNotify icon-cache refresh โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         [DllImport("shell32.dll", CharSet = CharSet.Auto)]
         private static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
@@ -439,7 +439,7 @@ namespace OneMoreClick.Views
                         }
                         catch
                         {
-                            // Skip locked files - never kill Explorer to unlock
+                            // Skip locked files โ€” never kill Explorer to unlock
                             Log("[EXPLORER] Skipped locked cache: " + f);
                         }
                     }

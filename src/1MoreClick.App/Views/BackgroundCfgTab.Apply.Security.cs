@@ -86,7 +86,7 @@ namespace OneMoreClick.Views
         // B-3 P7 R2: A1 extreme-lock RESTORED on top of the P6 master-cascade.
         // Master OFF still slides every cascade target OFF through the SAME deferred
         // queue AND additionally locks+grays those rows (IsLocked=true โ’ toggle
-        // disabled + opacity 0.3 - extreme-mode render semantics). Master ON unlocks;
+        // disabled + opacity 0.3 โ€” extreme-mode render semantics). Master ON unlocks;
         // pre-cascade states are remembered in _cascadeSavedStates and restored when
         // the cascade-originated OFF-queues are cancelled. On-load, a detected
         // DISABLED Defender (registry read) renders the sub-toggles locked.
@@ -99,7 +99,7 @@ namespace OneMoreClick.Views
         private int _osBuild = 0;
 
         /// <summary>Real OS build number (registry CurrentBuildNumber, fallback
-        /// Environment.OSVersion) - used for the Dev Drive gating decision.</summary>
+        /// Environment.OSVersion) โ€” used for the Dev Drive gating decision.</summary>
         private int OsBuild
         {
             get
@@ -123,10 +123,10 @@ namespace OneMoreClick.Views
                    item.Command.Contains("Remove-MpPreference");
         }
 
-        //  B-3 P5 Task 3: Tamper dependency UX v2 
+        // โ”€โ”€ B-3 P5 Task 3: Tamper dependency UX v2 โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // Windows requires a HUMAN to disable Tamper Protection. When any
         // Defender-family item is queued OFF while TP reads ON, auto-queue Tamper OFF
-        // (deferred queue only - no registry write here) and show ONE guiding popup.
+        // (deferred queue only โ€” no registry write here) and show ONE guiding popup.
         private void HandleTamperDependency(CfgItemVm changed, bool turningOn)
         {
             var tamper = _allItems?.FirstOrDefault(i => i.Id == "sec_tamper");
@@ -137,7 +137,7 @@ namespace OneMoreClick.Views
                 // Case B: Tamper queued OFF directly (popup per spec).
                 if (turningOn)
                 {
-                    // Manual flip back ON = last click wins - respect it and re-arm the prompt.
+                    // Manual flip back ON = last click wins โ€” respect it and re-arm the prompt.
                     _tamperDepPopupShown = false;
                     Log("[DEP] Tamper pending state overridden by manual flip (last click wins).");
                     return;
@@ -152,7 +152,7 @@ namespace OneMoreClick.Views
                 if (!IsSecurityMaster(changed) && !TamperDependentIds.Contains(changed.Id)) return;
                 if (!IsTamperProtectionActive())
                 {
-                    Log($"[DEP] {changed.Id}: Tamper registry state = OFF - no auto-queue needed.");
+                    Log($"[DEP] {changed.Id}: Tamper registry state = OFF โ€” no auto-queue needed.");
                     return;
                 }
 
@@ -199,14 +199,14 @@ namespace OneMoreClick.Views
                     try
                     {
                         Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
-                        Log(">> [DEP] Opened Windows Defender Settings (fallback) - switch Tamper Protection off, then press APPLY ALL.");
+                        Log(">> [DEP] Opened Windows Defender Settings (fallback) โ€” switch Tamper Protection off, then press APPLY ALL.");
                     }
                     catch
                     {
                         try
                         {
                             Process.Start(new ProcessStartInfo("windowsdefender://") { UseShellExecute = true });
-                            Log(">> [DEP] Opened Windows Security root (last resort) - navigate manually.");
+                            Log(">> [DEP] Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -217,7 +217,7 @@ namespace OneMoreClick.Views
             }
             else
             {
-                Log("[DEP] Postponed - Tamper stays queued OFF until APPLY ALL.");
+                Log("[DEP] Postponed โ€” Tamper stays queued OFF until APPLY ALL.");
             }
         }
 
@@ -329,14 +329,14 @@ namespace OneMoreClick.Views
                     try
                     {
                         Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true });
-                        Log("[POPUP] Opened Windows Defender Settings (fallback) - navigate to Virus & threat protection.");
+                        Log("[POPUP] Opened Windows Defender Settings (fallback) โ€” navigate to Virus & threat protection.");
                     }
                     catch
                     {
                         try
                         {
                             Process.Start(new ProcessStartInfo("windowsdefender://") { UseShellExecute = true });
-                            Log("[POPUP] Opened Windows Security root (last resort) - navigate manually.");
+                            Log("[POPUP] Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -347,14 +347,14 @@ namespace OneMoreClick.Views
             }
             else
             {
-                Log("[POPUP] TP self-defense detected - user chose Later; Defender toggle stays PENDING.");
+                Log("[POPUP] TP self-defense detected โ€” user chose Later; Defender toggle stays PENDING.");
             }
         }
 
-        /// <summary>B-3 P5/P6: window regained focus - re-read the Tamper registry
+        /// <summary>B-3 P5/P6: window regained focus โ€” re-read the Tamper registry
         /// value and refresh the UI. Pending queues always win over the re-read.
         /// B-3 P6 Task 4: also re-reads every security row still showing a BLOCKED
-        /// chip after APPLY and snaps it to registry truth, clearing chip/pending -
+        /// chip after APPLY and snaps it to registry truth, clearing chip/pending โ€”
         /// so APPLY keeps the desired position honestly until focus returns.</summary>
         private void ShowTamperProtectionDialog(string featureName)
         {
@@ -381,7 +381,7 @@ namespace OneMoreClick.Views
                         {
                             UseShellExecute = true
                         });
-                        Log(">> Opened Windows Defender Settings (fallback) - please turn off Tamper Protection, then try again.");
+                        Log(">> Opened Windows Defender Settings (fallback) โ€” please turn off Tamper Protection, then try again.");
                     }
                     catch
                     {
@@ -391,7 +391,7 @@ namespace OneMoreClick.Views
                             {
                                 UseShellExecute = true
                             });
-                            Log(">> Opened Windows Security root (last resort) - navigate manually.");
+                            Log(">> Opened Windows Security root (last resort) โ€” navigate manually.");
                         }
                         catch (Exception ex)
                         {
@@ -406,7 +406,7 @@ namespace OneMoreClick.Views
         {
             try
             {
-                //  Real OS Gate (Rule 09) 
+                // โ”€โ”€โ”€ Real OS Gate (Rule 09) โ”€โ”€โ”€
                 // If the current OS doesn't support this item, drop the write and log tsundere.
                 // The real OS wins over the user's target OS selection (_os).
                 if (!OSCapabilityService.Current.Supports(item.SupportedOS))
@@ -446,7 +446,7 @@ namespace OneMoreClick.Views
                     var cmd = turnOn ? item.Command : item.ReverseCmd;
                     if (string.IsNullOrEmpty(cmd))
                     {
-                        Log("  (no reverse command defined - skipped)");
+                        Log("  (no reverse command defined โ€” skipped)");
                         item.IsOn = !turnOn;
                         return (false, $"{item.Label}: no reverse command");
                     }
@@ -472,7 +472,7 @@ namespace OneMoreClick.Views
                 {
                     var valueToWrite = GetValueToApply(item, turnOn);
 
-                    //  Win7RegistryAdapter integration (Rule 09, Phase 3) 
+                    // โ”€โ”€โ”€ Win7RegistryAdapter integration (Rule 09, Phase 3) โ”€โ”€โ”€
                     // On Win7, remap path/value for items with Win7 equivalents (uac_off, wu_os).
                     // Win7RegistryAdapter is pure mapping - caller must check IsWin7 first.
                     string effHive = item.Hive;
@@ -507,7 +507,7 @@ namespace OneMoreClick.Views
                     {
                         // WU service keys (wu_service / wu_medic / wu_uso) + ALL
                         // Security-category keys (sec_defender/sec_tamper/sec_smartscreen)
-                        // are ACL-locked on Win11 - write via take-ownership + FullControl
+                        // are ACL-locked on Win11 โ€” write via take-ownership + FullControl
                         // bypass, then retry. Never a plain WriteValue for Defender keys.
                         (ok, msg) = RegistryHelper.WriteValueWithAclBypass(
                             effHive, effKey, effValueName, effValue, item.ValueType);
@@ -550,7 +550,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        //  B-3 hotfix: truthful failure classification 
+        // โ”€โ”€ B-3 hotfix: truthful failure classification โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // The old code showed "run as administrator" whenever an access-denied/unauthorized
         // write occurred. That is a FALSE diagnosis when the process is already elevated:
         // the real cause is Defender Tamper Protection / TrustedInstaller ACL on the key.
@@ -569,13 +569,13 @@ namespace OneMoreClick.Views
 
             // 2) Elevated + Security/Tamper/Defender key โ’ the cause is Defender
             //    self-defense, which denies even admin writes. Per spec flow this does
-            //    NOT depend on reading the TamperProtection registry value - that read
+            //    NOT depend on reading the TamperProtection registry value โ€” that read
             //    itself can fail/misreport while TP is still enforcing.
             if (selfDefenseItem)
             {
                 var tpBlocked = "BLOCKED: Tamper Protection self-defense ACTIVE. Disable it once via Windows Security UI or Safe Mode, then re-apply.";
                 // H3 hardening: report WHY tamper self-defense is active instead of a raw
-                // boolean - elevated + access-denied means TP policy enforcement, otherwise
+                // boolean โ€” elevated + access-denied means TP policy enforcement, otherwise
                 // the registry policy itself is still active.
                 Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Raw=\"{rawMsg}\", " +
                     $"Reason={(elevated ? "tp-registry-active" : "elevated+access-denied")}");
@@ -589,7 +589,7 @@ namespace OneMoreClick.Views
         }
 
         // True for any item that writes a Defender / Tamper Protection self-defended key.
-        // B-3 P4: the legacy `defender` category is gone - the `security` category check
+        // B-3 P4: the legacy `defender` category is gone โ€” the `security` category check
         // covers all Defender/Tamper rows (sec_defender/sec_tamper/...). The ValueName
         // guard stays as a generic safety net for any TamperProtection write.
         private static bool IsDefenderSelfDefenseItem(CfgItemVm item)
@@ -608,11 +608,11 @@ namespace OneMoreClick.Views
             return raw.ToString() == "5";  // 5 = Tamper Protection enabled
         }
 
-        // 
-        // ApplySecurityMaintenanceToggle - per-check CheckSetting blob write
+        // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        // ApplySecurityMaintenanceToggle โ€” per-check CheckSetting blob write
         // Called from the generic ApplyToggle path for individual sec_*/maint_* items.
         // Writes GRP3-only (single binary blob) with backup + read-back verification.
-        // 
+        // โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
 
         private static bool IsDefenderEngineRunning()
         {
@@ -635,7 +635,7 @@ namespace OneMoreClick.Views
         }
 
 
-        //  B-3 P6: DEFENDER MASTER CASCADE 
+        // โ”€โ”€ B-3 P6: DEFENDER MASTER CASCADE โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         /// <summary>
         /// B-3 P7 R2: when the Defender master (sec_defender) is queued OFF its
         /// cascade targets are auto-queued OFF through the SAME deferred queue AND
@@ -650,7 +650,7 @@ namespace OneMoreClick.Views
                 var sub = _allItems.FirstOrDefault(i => i.Id == id);
                 if (sub == null || !sub.IsCompatible) continue;
                 if (sub.IsPending && !sub.PendingState) continue;      // already queued OFF
-                if (!sub.IsOn && !sub.IsPending) continue;             // already OFF - nothing to slide
+                if (!sub.IsOn && !sub.IsPending) continue;             // already OFF โ€” nothing to slide
 
                 if (!_cascadeSavedStates.ContainsKey(id))
                     _cascadeSavedStates[id] = sub.IsOn;                // remember pre-cascade state
@@ -667,9 +667,9 @@ namespace OneMoreClick.Views
             _hasSystemPending = true;
         }
 
-        /// <summary>B-3 P7 R2: master queued/flipped ON - unlock every cascade row and
+        /// <summary>B-3 P7 R2: master queued/flipped ON โ€” unlock every cascade row and
         /// cancel ONLY the OFF-queues this cascade itself created (rows the user had
-        /// already queued OFF before the cascade keep their queue - last-click-wins
+        /// already queued OFF before the cascade keep their queue โ€” last-click-wins
         /// applies to the master click, not to independent user queues).</summary>
         private void UnlockSecuritySubItems()
         {
@@ -693,7 +693,7 @@ namespace OneMoreClick.Views
             Log("[UNLOCK] security sub-toggles unlocked (defender master ON)");
         }
 
-        /// <summary>B-3 P7 R2: on-load - render the security sub-toggles locked when a
+        /// <summary>B-3 P7 R2: on-load โ€” render the security sub-toggles locked when a
         /// DISABLED Defender is detected from the loaded registry state
         /// (sec_defender.IsOn == false). Queueing is NOT touched here.</summary>
         private void RefreshSecurityMasterLockFromRegistry()
@@ -725,11 +725,11 @@ namespace OneMoreClick.Views
             try { asInt = Convert.ToInt32(actual); } catch { }
             bool stillOff = asInt == 1;            // 1 = realtime monitoring disabled
             Log($"[VERIFY-DURABILITY] {item.Id}: after 3s re-read DisableRealtimeMonitoring={actual ?? "null"} " +
-                $"({(stillOff ? "still off - durable OK" : "reverted by Defender self-defense")})");
+                $"({(stillOff ? "still off โ€” durable OK" : "reverted by Defender self-defense")})");
             return stillOff;
         }
 
-        /// <summary>A2: runtime verification for win_defender - engine must actually stop.</summary>
+        /// <summary>A2: runtime verification for win_defender โ€” engine must actually stop.</summary>
         private bool VerifyDefenderRuntimeDisabled(string itemId)
         {
             bool alive = IsDefenderEngineRunning();
@@ -757,7 +757,7 @@ namespace OneMoreClick.Views
         /// Applies ONE queued/re-applied security item through the Phase-3 truthful path.
         /// Command-type (sec_exclusion) routes to the exclusions machinery; registry rows
         /// route to ApplySecurityCatalogItem (ACL-bypass write + [VERIFY] + RTP durability +
-        /// Defender runtime check). Returns "OK" | "BLOCKED" - never throws upward.
+        /// Defender runtime check). Returns "OK" | "BLOCKED" โ€” never throws upward.
         /// </summary>
         private string ApplyQueuedSecurityItem(CfgItemVm item, bool state)
         {
@@ -765,7 +765,7 @@ namespace OneMoreClick.Views
             {
                 if (item.Id == "sec_devdrive")
                 {
-                    // B-3 P7 R3: Dev Drive Protection via `fsutil devdrv` - the documented
+                    // B-3 P7 R3: Dev Drive Protection via `fsutil devdrv` โ€” the documented
                     // OS control surface. Uses the EXISTING command path; every failure is
                     // classified truthfully (no fake OK, no silent gray).
                     bool devOk = ApplyDevDriveProtection(state);
@@ -774,7 +774,7 @@ namespace OneMoreClick.Views
                     if (devOk)
                     {
                         item.IsOn = state;
-                        Log($">> Dev Drive Protection {(state ? "ON (default filter policy - AV attached)" : "OFF (detachable/performance mode)")}. Volumes updated: see [DEVDRIVE] lines above.");
+                        Log($">> Dev Drive Protection {(state ? "ON (default filter policy โ€” AV attached)" : "OFF (detachable/performance mode)")}. Volumes updated: see [DEVDRIVE] lines above.");
                         return "OK";
                     }
                     return "BLOCKED";
@@ -809,10 +809,10 @@ namespace OneMoreClick.Views
         }
 
 
-        //  Exclusions (command-type item sec_exclusion) 
-        //  B-3 P7 R3: Dev Drive Protection (command-type sec_devdrive) 
+        // โ”€โ”€ Exclusions (command-type item sec_exclusion) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        // โ”€โ”€ B-3 P7 R3: Dev Drive Protection (command-type sec_devdrive) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
         // Microsoft documents `fsutil devdrv` as the control surface for Dev Drive
-        // AV/filter policy - there is no supported registry toggle. Implementation
+        // AV/filter policy โ€” there is no supported registry toggle. Implementation
         // reuses the EXISTING command path (ProcessHelper) and classifies every
         // failure truthfully via ClassifyWriteFailure (same pattern as sec_exclusion).
         /// <summary>Lists existing Dev Drive volumes via `fsutil devdrv query`
@@ -859,19 +859,19 @@ namespace OneMoreClick.Views
                     Log("BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
                     MarkDefenderTpBlock(item, turnOn,
                         "BLOCKED: Real-Time Protection: RTP self-defense reverted the change. Requires Tamper Protection OFF first.");
-                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position - no silent snap-back
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position โ€” no silent snap-back
                     item.IsPending = false;
                     item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
                 }
 
-                // A2: win_defender - engine must actually be gone, not just the registry key.
+                // A2: win_defender โ€” engine must actually be gone, not just the registry key.
                 if (IsSecurityMaster(item) && !turnOn && !VerifyDefenderRuntimeDisabled(item.Id))
                 {
                     Log("BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
                     MarkDefenderTpBlock(item, turnOn,
                         "BLOCKED: Windows Defender: Defender engine still active (MsMpEng running). Registry disable ignored on this build. TP must be OFF; reboot may be required.");
-                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position - no silent snap-back
+                    item.IsOn = turnOn;        // B-3 P6 Task 4: KEEP desired position โ€” no silent snap-back
                     item.IsPending = false;
                     item.IsBlocked = true;     // red BLOCKED chip + reason logged above
                     return "BLOCKED";
@@ -898,7 +898,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        /// <summary>Helper - current ON/OFF state of a managed toggle by id.</summary>
+        /// <summary>Helper โ€” current ON/OFF state of a managed toggle by id.</summary>
 
     }
 }

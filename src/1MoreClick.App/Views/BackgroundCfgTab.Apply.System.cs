@@ -67,7 +67,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
         {
             InitializeComponent();
 
-            //  Deploy Blank.ico to %ProgramData%\1MoreClick\Blank.ico 
+            // โ”€โ”€ Deploy Blank.ico to %ProgramData%\1MoreClick\Blank.ico โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
             // Stable runtime path for Shell Icons "29" value. Never reference repo/assets path.
             try
             {
@@ -162,7 +162,7 @@ private const string SystemRestoreKey   = @"SOFTWARE\Microsoft\Windows NT\Curren
                 case "startup_delay": ApplySystemStartupDelay(isOn); break;
                 case "sleep_mode":    ApplySleepMode(isOn);         break;
                 case "autoplay_off":  ApplyAutoPlay(isOn);          break;
-                //  B-5: Explorer additions 
+                // โ”€โ”€ B-5: Explorer additions โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
                 case "shortcut_arrow":  return ApplyShortcutArrow(isOn);
                 case "classic_context": return ApplyClassicContextMenu(isOn);
             }
