@@ -19,7 +19,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- โ•โ•โ• LEFT HERO PANEL โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ• -->
+        <!-- ================== LEFT HERO PANEL ================== -->
         <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
             <StackPanel Margin="0,0,0,18">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,12">
@@ -35,7 +35,7 @@
                     </Image>
                 </StackPanel>
                 
-                <!-- T6 BANNER โ€” theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
+                <!-- T6 BANNER - theme-aware artwork PNG: accent_X_{dark|light}.png (SET1) / {mood}_0{X}.png (SET2) -->
                 <!-- Loaded via UpdateBannerArt() on theme state changes; fallback to accent_01_{dark|light}.png -->
                 <Image x:Name="BannerArt" Stretch="Uniform" Width="704" Height="360" HorizontalAlignment="Left" Margin="0,0,0,18">
                     <Image.RenderTransform>
@@ -44,8 +44,8 @@
                 </Image>
                 </StackPanel>
 
-            <!-- T6c โ€” FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
-                 NOT a padded container. Text overflowing the fake box is THE LOOK โ€” do not add padding
+            <!-- T6c - FAKE CHIP CODE BLOCK (owner mock): ABSOLUTE positioning (explicit margins + ZIndex),
+                 NOT a padded container. Text overflowing the fake box is THE LOOK - do not add padding
                  to "fix" containment. Fixed sizes/offsets, container-relative (container = 400 x 100):
                    chip     x=16  y=28  w=275  h=34   radius 8  BgBarBrush             [Z0]
                    Line A   x=16  y=16  15px   TextMuted  "= [...] => {"               [Z1]
@@ -56,20 +56,20 @@
                         <TranslateTransform Y="-18"/>
                     </Grid.RenderTransform>
 
-                <!-- Z0 โ€” fake chip background (fixed 275x34, radius 8) -->
+                <!-- Z0 - fake chip background (fixed 275x34, radius 8) -->
                 <Border Background="{DynamicResource BgBarBrush}" CornerRadius="8"
                         Width="275" Height="34"
                         Margin="16,28,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                         Panel.ZIndex="0"/>
 
-                <!-- Z1 โ€” Line A: above the chip, slightly overlapping its top edge (like the mock) -->
+                <!-- Z1 - Line A: above the chip, slightly overlapping its top edge (like the mock) -->
                 <TextBlock Text="= [&quot;lazy_click&quot;, &quot;lazy_work&quot;, &quot;still_best_job&quot;] =&gt; {"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
                            FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
                            Margin="16,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
 
-                <!-- Z1 โ€” Line B: AccentBrush dot + text, indented ~30px from chip left (46-16); may overflow chip edges (intended) -->
+                <!-- Z1 - Line B: AccentBrush dot + text, indented ~30px from chip left (46-16); may overflow chip edges (intended) -->
                 <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}"
                          Margin="46,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                          Panel.ZIndex="1"/>
@@ -79,7 +79,7 @@
                            Margin="64,36,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                            Panel.ZIndex="1"/>
 
-                <!-- Z1 โ€” Line C: closing brace below the chip (indent aligned to Line A) -->
+                <!-- Z1 - Line C: closing brace below the chip (indent aligned to Line A) -->
                 <TextBlock Text="}"
                            FontFamily="/1MoreClick;component/Resources/Fonts/#Pixelify Sans"
                            FontSize="15" Foreground="{DynamicResource TextMutedBrush}"
@@ -88,7 +88,7 @@
             </Grid>
         </StackPanel>
 
-        <!-- โ•โ•โ• RIGHT ACTION PANEL โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ•โ• -->
+        <!-- ================== RIGHT ACTION PANEL ================== -->
         <!-- T5h - START DOWN: negative top margin moved OFF this StackPanel (back to 24,0,0,0 = pre-T5g)
              โ’ START unaffected by column raises; the raise lives on the fixed-324 Grid only -->
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0,0,0" ClipToBounds="False">

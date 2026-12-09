@@ -1,0 +1,1816 @@
+﻿{
+  "Entries": [
+    {
+      "PackageId": "1password7",
+      "NormalizedId": "1password7",
+      "FileType": "exe",
+      "RawArgs": "--silent",
+      "CleanArgs": "--silent",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\1password7\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "1password8",
+      "NormalizedId": "1password8",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\1password8\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "360ts",
+      "NormalizedId": "360ts",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\360ts\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "7zip.install",
+      "NormalizedId": "7zip",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\7zip.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "absolute-uninstaller",
+      "NormalizedId": "absolute-uninstaller",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\absolute-uninstaller\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "activepresenter",
+      "NormalizedId": "activepresenter",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\activepresenter\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "alldup",
+      "NormalizedId": "alldup",
+      "FileType": "",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=\"{0}/InnoInstall.log\"",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP-",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\alldup\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ant-renamer",
+      "NormalizedId": "ant-renamer",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\ant-renamer\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "aptana-studio",
+      "NormalizedId": "aptana-studio",
+      "FileType": "exe",
+      "RawArgs": "/exenoui /quiet",
+      "CleanArgs": "/exenoui /quiet",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\aptana-studio\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "audacity",
+      "NormalizedId": "audacity",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\audacity\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "autohotkey.install",
+      "NormalizedId": "autohotkey",
+      "FileType": "exe",
+      "RawArgs": "/silent",
+      "CleanArgs": "/silent",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\autohotkey.install\\tools\\chocolateyInstall.ps1",
+      "Note": "multiple silentArgs; first used"
+    },
+    {
+      "PackageId": "autoit.install",
+      "NormalizedId": "autoit",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\autoit.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "bleachbit.install",
+      "NormalizedId": "bleachbit",
+      "FileType": "exe",
+      "RawArgs": "/S /allusers",
+      "CleanArgs": "/S /allusers",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\bleachbit.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "blender",
+      "NormalizedId": "blender",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart",
+      "CleanArgs": "/quiet /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\blender\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "bluefish",
+      "NormalizedId": "bluefish",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\bluefish\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "brackets",
+      "NormalizedId": "brackets",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\brackets\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "bulk-crap-uninstaller",
+      "NormalizedId": "bulk-crap-uninstaller",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\bulk-crap-uninstaller\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "calibre",
+      "NormalizedId": "calibre",
+      "FileType": "msi",
+      "RawArgs": "/quiet",
+      "CleanArgs": "/quiet",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\calibre\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "cdrtfe",
+      "NormalizedId": "cdrtfe",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\cdrtfe\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "chromium",
+      "NormalizedId": "chromium",
+      "FileType": "exe",
+      "RawArgs": "--do-not-launch-chrome",
+      "CleanArgs": "--do-not-launch-chrome",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\chromium\\tools\\chocolateyInstall.ps1",
+      "Note": "multiple silentArgs; first used"
+    },
+    {
+      "PackageId": "classic-shell",
+      "NormalizedId": "classic-shell",
+      "FileType": "exe",
+      "RawArgs": "/passive",
+      "CleanArgs": "/passive",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\classic-shell\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "clementine",
+      "NormalizedId": "clementine",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\clementine\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "clipboardfusion",
+      "NormalizedId": "clipboardfusion",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LAUNCHAFTER=0 /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LAUNCHAFTER=0 /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\clipboardfusion\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "clipgrab",
+      "NormalizedId": "clipgrab",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\clipgrab\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "cmake.install",
+      "NormalizedId": "cmake",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\cmake.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "codeblocks",
+      "NormalizedId": "codeblocks",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\codeblocks\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "codelite",
+      "NormalizedId": "codelite",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SP- /SUPPRESSMSGBOXES",
+      "CleanArgs": "/VERYSILENT /SP- /SUPPRESSMSGBOXES",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\codelite\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "composer",
+      "NormalizedId": "composer",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\composer\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "cutepdf",
+      "NormalizedId": "cutepdf",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\cutepdf\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "diskdefragtouch",
+      "NormalizedId": "diskdefragtouch",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\diskdefragtouch\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "djv",
+      "NormalizedId": "djv",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\djv\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "dropbox",
+      "NormalizedId": "dropbox",
+      "FileType": "exe",
+      "RawArgs": "/s",
+      "CleanArgs": "/s",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\dropbox\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "encfs4win",
+      "NormalizedId": "encfs4win",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\encfs4win\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "everything",
+      "NormalizedId": "everything",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\everything\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ext2fsd",
+      "NormalizedId": "ext2fsd",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\ext2fsd\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "flightgear",
+      "NormalizedId": "flightgear",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\flightgear\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "free-virtual-keyboard",
+      "NormalizedId": "free-virtual-keyboard",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\free-virtual-keyboard\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "freecad",
+      "NormalizedId": "freecad",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\freecad\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "freeciv",
+      "NormalizedId": "freeciv",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\freeciv\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "freevideoeditor",
+      "NormalizedId": "freevideoeditor",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\freevideoeditor\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ghostscript.app",
+      "NormalizedId": "ghostscript.app",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\ghostscript.app\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gimp",
+      "NormalizedId": "gimp",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /RESTARTEXITCODE=3010 /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /RESTARTEXITCODE=3010 /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gimp\\tools\\chocolateyInstall.ps1",
+      "Note": "multiple silentArgs; first used"
+    },
+    {
+      "PackageId": "git-lfs.install",
+      "NormalizedId": "git-lfs",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\git-lfs.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "git.install",
+      "NormalizedId": "git",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\git.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gitextensions",
+      "NormalizedId": "gitextensions",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart ADDDEFAULT=ALL REMOVE=AddToPath",
+      "CleanArgs": "/quiet /norestart ADDDEFAULT=ALL REMOVE=AddToPath",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gitextensions\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gnucash",
+      "NormalizedId": "gnucash",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gnucash\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gnupg",
+      "NormalizedId": "gnupg",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gnupg\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gobby",
+      "NormalizedId": "gobby",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gobby\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gom-player",
+      "NormalizedId": "gom-player",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gom-player\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "googlechrome",
+      "NormalizedId": "googlechrome",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart /l*v `",
+      "CleanArgs": "/quiet /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\googlechrome\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gpg4win",
+      "NormalizedId": "gpg4win",
+      "FileType": "",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\gpg4win\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "graphviz",
+      "NormalizedId": "graphviz",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\graphviz\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "hedgewars",
+      "NormalizedId": "hedgewars",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\hedgewars\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "hostsman",
+      "NormalizedId": "hostsman",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\hostsman\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "inkscape",
+      "NormalizedId": "inkscape",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\inkscape\\tools\\chocolateyInstall.ps1",
+      "Note": "multiple silentArgs; first used"
+    },
+    {
+      "PackageId": "itunes",
+      "NormalizedId": "itunes",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\itunes\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "jenkins",
+      "NormalizedId": "jenkins",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\jenkins\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "jitsi",
+      "NormalizedId": "jitsi",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\jitsi\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "jubler",
+      "NormalizedId": "jubler",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\jubler\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "juju",
+      "NormalizedId": "juju",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\juju\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "julia",
+      "NormalizedId": "julia",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\julia\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "keepass-classic",
+      "NormalizedId": "keepass-classic",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\keepass-classic\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "keepassxc",
+      "NormalizedId": "keepassxc",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\keepassxc\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "keeweb",
+      "NormalizedId": "keeweb",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\keeweb\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "keyfinder",
+      "NormalizedId": "keyfinder",
+      "FileType": "exe",
+      "RawArgs": "/SILENT",
+      "CleanArgs": "/SILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\keyfinder\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "kingsoft-office-free",
+      "NormalizedId": "kingsoft-office-free",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\kingsoft-office-free\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "krita",
+      "NormalizedId": "krita",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\krita\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "librecad",
+      "NormalizedId": "librecad",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\librecad\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "libreoffice-streams",
+      "NormalizedId": "libreoffice-streams",
+      "FileType": "msi",
+      "RawArgs": "/qn /passive /norestart /l*v \"{0}\"",
+      "CleanArgs": "/qn /passive /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\libreoffice-streams\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "lightscreen",
+      "NormalizedId": "lightscreen",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LAUNCHAFTER=0",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LAUNCHAFTER=0",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\lightscreen\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "lightworks",
+      "NormalizedId": "lightworks",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\lightworks\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "logfusion",
+      "NormalizedId": "logfusion",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "CleanArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\logfusion\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mattermost-desktop",
+      "NormalizedId": "mattermost-desktop",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mattermost-desktop\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "maxima",
+      "NormalizedId": "maxima",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\maxima\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mendeley",
+      "NormalizedId": "mendeley",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mendeley\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mixxx",
+      "NormalizedId": "mixxx",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mixxx\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mkvtoolnix",
+      "NormalizedId": "mkvtoolnix",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mkvtoolnix\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mono",
+      "NormalizedId": "mono",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mono\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mp3tag",
+      "NormalizedId": "mp3tag",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mp3tag\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mpc-hc-clsid2",
+      "NormalizedId": "mpc-hc-clsid2",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mpc-hc-clsid2\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mumble",
+      "NormalizedId": "mumble",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\mumble\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "musescore",
+      "NormalizedId": "musescore",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\musescore\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "no-ip-duc",
+      "NormalizedId": "no-ip-duc",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\no-ip-duc\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "nodejs.install",
+      "NormalizedId": "nodejs",
+      "FileType": "msi",
+      "RawArgs": "/quiet ADDLOCAL=ALL",
+      "CleanArgs": "/quiet ADDLOCAL=ALL",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\nodejs.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "nomacs",
+      "NormalizedId": "nomacs",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart /log \"{0}/setup.log\"",
+      "CleanArgs": "/quiet /norestart /log",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\nomacs\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "notepadplusplus.install",
+      "NormalizedId": "notepadplusplus",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\notepadplusplus.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "openssl.light",
+      "NormalizedId": "openssl.light",
+      "FileType": "exe",
+      "RawArgs": "/silent",
+      "CleanArgs": "/silent",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\openssl.light\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "opera",
+      "NormalizedId": "opera",
+      "FileType": "exe",
+      "RawArgs": "/install /silent /launchopera=0 /setdefaultbrowser=0 /allusers=1",
+      "CleanArgs": "/install /silent /launchopera=0 /setdefaultbrowser=0 /allusers=1",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\opera\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "owncloud-client",
+      "NormalizedId": "owncloud-client",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\owncloud-client\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "paint.net",
+      "NormalizedId": "paint.net",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\paint.net\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "palemoon",
+      "NormalizedId": "palemoon",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\palemoon\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "papercut",
+      "NormalizedId": "papercut",
+      "FileType": "exe",
+      "RawArgs": "--silent --installto `",
+      "CleanArgs": "--silent --installto `",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\papercut\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "partitionmasterfree",
+      "NormalizedId": "partitionmasterfree",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\partitionmasterfree\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "peazip.install",
+      "NormalizedId": "peazip",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\peazip.install\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "pencil",
+      "NormalizedId": "pencil",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\pencil\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "picard",
+      "NormalizedId": "picard",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\picard\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "poi",
+      "NormalizedId": "poi",
+      "FileType": "exe",
+      "RawArgs": "/S /allusers",
+      "CleanArgs": "/S /allusers",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\poi\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "poweriso",
+      "NormalizedId": "poweriso",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\poweriso\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "prey",
+      "NormalizedId": "prey",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\prey\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "pspp",
+      "NormalizedId": "pspp",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\pspp\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "putty.install",
+      "NormalizedId": "putty",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v \"{0}\\install.log\"",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\putty.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "pyhoca-gui",
+      "NormalizedId": "pyhoca-gui",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\pyhoca-gui\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "qbittorrent",
+      "NormalizedId": "qbittorrent",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\qbittorrent\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "qtox",
+      "NormalizedId": "qtox",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\qtox\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "quiterss",
+      "NormalizedId": "quiterss",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\quiterss\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "reshack",
+      "NormalizedId": "reshack",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\reshack\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ruby.install",
+      "NormalizedId": "ruby",
+      "FileType": "exe",
+      "RawArgs": "/verysilent /allusers /dir=\"{0}\" /tasks=\"{1}\"",
+      "CleanArgs": "/verysilent /allusers",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\ruby.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "screencloud",
+      "NormalizedId": "screencloud",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\screencloud\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "scribus",
+      "NormalizedId": "scribus",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\scribus\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "seafile-client",
+      "NormalizedId": "seafile-client",
+      "FileType": "msi",
+      "RawArgs": "/passive",
+      "CleanArgs": "/passive",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\seafile-client\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "sidesync",
+      "NormalizedId": "sidesync",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\sidesync\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "simplewall.install",
+      "NormalizedId": "simplewall",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\simplewall.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "smartftp",
+      "NormalizedId": "smartftp",
+      "FileType": "msi",
+      "RawArgs": "/quiet",
+      "CleanArgs": "/quiet",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\smartftp\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "sourcetree",
+      "NormalizedId": "sourcetree",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart ACCEPTEULA=1 /l*v `",
+      "CleanArgs": "/qn /norestart ACCEPTEULA=1",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\sourcetree\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "sparkleshare",
+      "NormalizedId": "sparkleshare",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\sparkleshare\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "spotify",
+      "NormalizedId": "spotify",
+      "FileType": "exe",
+      "RawArgs": "/silent",
+      "CleanArgs": "/silent",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\spotify\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "supertuxkart",
+      "NormalizedId": "supertuxkart",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\supertuxkart\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "sweet-home-3d",
+      "NormalizedId": "sweet-home-3d",
+      "FileType": "exe",
+      "RawArgs": "/SILENT",
+      "CleanArgs": "/SILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\sweet-home-3d\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "texmaker",
+      "NormalizedId": "texmaker",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\texmaker\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tightvnc",
+      "NormalizedId": "tightvnc",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tightvnc\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tor-browser",
+      "NormalizedId": "tor-browser",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tor-browser\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tortoisegit",
+      "NormalizedId": "tortoisegit",
+      "FileType": "msi",
+      "RawArgs": "/quiet /qn /norestart REBOOT=ReallySuppress",
+      "CleanArgs": "/quiet /qn /norestart REBOOT=ReallySuppress",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tortoisegit\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tortoisesvn",
+      "NormalizedId": "tortoisesvn",
+      "FileType": "msi",
+      "RawArgs": "/quiet /qn /norestart ADDLOCAL=ALL",
+      "CleanArgs": "/quiet /qn /norestart ADDLOCAL=ALL",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tortoisesvn\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tribler",
+      "NormalizedId": "tribler",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tribler\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tv-browser",
+      "NormalizedId": "tv-browser",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\tv-browser\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ultradefrag",
+      "NormalizedId": "ultradefrag",
+      "FileType": "exe",
+      "RawArgs": "/S /FULL=1",
+      "CleanArgs": "/S /FULL=1",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\ultradefrag\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "unchecky",
+      "NormalizedId": "unchecky",
+      "FileType": "exe",
+      "RawArgs": "-install",
+      "CleanArgs": "-install",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\unchecky\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vagrant",
+      "NormalizedId": "vagrant",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\vagrant\\tools\\chocolateyinstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vcredist140",
+      "NormalizedId": "vcredist140",
+      "FileType": "",
+      "RawArgs": "/quiet /norestart",
+      "CleanArgs": "/quiet /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\vcredist140\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "videoder",
+      "NormalizedId": "videoder",
+      "FileType": "exe",
+      "RawArgs": "/S /allusers",
+      "CleanArgs": "/S /allusers",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\videoder\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vlc.install",
+      "NormalizedId": "vlc",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\vlc.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "voicebot",
+      "NormalizedId": "voicebot",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "CleanArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\voicebot\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vscode-insiders.install",
+      "NormalizedId": "vscode-insiders",
+      "FileType": "exe",
+      "RawArgs": "/verysilent /suppressmsgboxes /mergetasks=\"{0}\" /log=\"{1}\\install.log\"",
+      "CleanArgs": "/verysilent /suppressmsgboxes",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\vscode-insiders.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vscode.install",
+      "NormalizedId": "vscode",
+      "FileType": "exe",
+      "RawArgs": "/verysilent /suppressmsgboxes /mergetasks=\"{0}\" /log=\"{1}\\install.log\"",
+      "CleanArgs": "/verysilent /suppressmsgboxes",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\vscode.install\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "waterfox",
+      "NormalizedId": "waterfox",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\waterfox\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "wesnoth",
+      "NormalizedId": "wesnoth",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\wesnoth\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "wincdemu",
+      "NormalizedId": "wincdemu",
+      "FileType": "exe",
+      "RawArgs": "/UNATTENDED",
+      "CleanArgs": "/UNATTENDED",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\wincdemu\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "winpcap",
+      "NormalizedId": "winpcap",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\winpcap\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "winscp.install",
+      "NormalizedId": "winscp",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\winscp.install\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "wixtoolset",
+      "NormalizedId": "wixtoolset",
+      "FileType": "exe",
+      "RawArgs": "/q",
+      "CleanArgs": "/q",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\wixtoolset\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "wps-office-free",
+      "NormalizedId": "wps-office-free",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\wps-office-free\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "x2go",
+      "NormalizedId": "x2go",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\x2go\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "zotero",
+      "NormalizedId": "zotero",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\automatic\\zotero\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "bluegriffon",
+      "NormalizedId": "bluegriffon",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\deprecated\\packages\\bluegriffon\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "1password4",
+      "NormalizedId": "1password4",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\1password4\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "assaultcube",
+      "NormalizedId": "assaultcube",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\assaultcube\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "cdburnerxp",
+      "NormalizedId": "cdburnerxp",
+      "FileType": "msi",
+      "RawArgs": "/qn /norestart /l*v `",
+      "CleanArgs": "/qn /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\cdburnerxp\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "clover",
+      "NormalizedId": "clover",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\clover\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "feeddemon",
+      "NormalizedId": "feeddemon",
+      "FileType": "exe",
+      "RawArgs": "/verysilent",
+      "CleanArgs": "/verysilent",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\feeddemon\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ffdshow",
+      "NormalizedId": "ffdshow",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\ffdshow\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "flashplayeractivex",
+      "NormalizedId": "flashplayeractivex",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "CleanArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\flashplayeractivex\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "flashplayerplugin",
+      "NormalizedId": "flashplayerplugin",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "CleanArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\flashplayerplugin\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "flashplayerppapi",
+      "NormalizedId": "flashplayerppapi",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "CleanArgs": "/quiet /norestart REMOVE_PREVIOUS=YES",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\flashplayerppapi\\tools\\ChocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "freemake-video-converter",
+      "NormalizedId": "freemake-video-converter",
+      "FileType": "",
+      "RawArgs": "/VERYSILENT /NORESTART",
+      "CleanArgs": "/VERYSILENT /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\freemake-video-converter\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "googlechromebeta",
+      "NormalizedId": "googlechromebeta",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart /l*v `",
+      "CleanArgs": "/quiet /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\googlechromebeta\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gpg4win-light",
+      "NormalizedId": "gpg4win-light",
+      "FileType": "",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\gpg4win-light\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "gpg4win-vanilla",
+      "NormalizedId": "gpg4win-vanilla",
+      "FileType": "",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\gpg4win-vanilla\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "haali-media-splitter",
+      "NormalizedId": "haali-media-splitter",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\haali-media-splitter\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ietester",
+      "NormalizedId": "ietester",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\ietester\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "itunesfusion",
+      "NormalizedId": "itunesfusion",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "CleanArgs": "/VERYSILENT /LAUNCHAFTER=0",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\itunesfusion\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "libreoffice-help",
+      "NormalizedId": "libreoffice-help",
+      "FileType": "msi",
+      "RawArgs": "/passive /norestart",
+      "CleanArgs": "/passive /norestart",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\libreoffice-help\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "lockhunter",
+      "NormalizedId": "lockhunter",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\lockhunter\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "mpc-hc",
+      "NormalizedId": "mpc-hc",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "CleanArgs": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /LOG=`",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\mpc-hc\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "ontopreplica",
+      "NormalizedId": "ontopreplica",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\ontopreplica\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "pcwrunas",
+      "NormalizedId": "pcwrunas",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\pcwrunas\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "quicktime",
+      "NormalizedId": "quicktime",
+      "FileType": "msi",
+      "RawArgs": "/quiet",
+      "CleanArgs": "/quiet",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\quicktime\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "sauerbraten",
+      "NormalizedId": "sauerbraten",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\sauerbraten\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "secret-maryo-chronicles",
+      "NormalizedId": "secret-maryo-chronicles",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\secret-maryo-chronicles\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "skype",
+      "NormalizedId": "skype",
+      "FileType": "msi",
+      "RawArgs": "/quiet /norestart /l*v `",
+      "CleanArgs": "/quiet /norestart",
+      "Quality": "NEEDS_SANITIZE",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\skype\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "svg-explorer-extension",
+      "NormalizedId": "svg-explorer-extension",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\svg-explorer-extension\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tipp10",
+      "NormalizedId": "tipp10",
+      "FileType": "exe",
+      "RawArgs": "/SILENT /NORESTART /SP- /SUPPRESSMSGBOXES",
+      "CleanArgs": "/SILENT /NORESTART /SP- /SUPPRESSMSGBOXES",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\tipp10\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "tsremux",
+      "NormalizedId": "tsremux",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\tsremux\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "universal-extractor",
+      "NormalizedId": "universal-extractor",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\universal-extractor\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vcredist2005",
+      "NormalizedId": "vcredist2005",
+      "FileType": "exe",
+      "RawArgs": "/Q",
+      "CleanArgs": "/Q",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\vcredist2005\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vcredist2008",
+      "NormalizedId": "vcredist2008",
+      "FileType": "exe",
+      "RawArgs": "/Q /NORESTART",
+      "CleanArgs": "/Q /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\vcredist2008\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vcredist2010",
+      "NormalizedId": "vcredist2010",
+      "FileType": "exe",
+      "RawArgs": "/Q /NORESTART",
+      "CleanArgs": "/Q /NORESTART",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\vcredist2010\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "vp8-vfw",
+      "NormalizedId": "vp8-vfw",
+      "FileType": "exe",
+      "RawArgs": "/SILENT",
+      "CleanArgs": "/SILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\vp8-vfw\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "winamp",
+      "NormalizedId": "winamp",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\winamp\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "winff",
+      "NormalizedId": "winff",
+      "FileType": "exe",
+      "RawArgs": "/VERYSILENT",
+      "CleanArgs": "/VERYSILENT",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\winff\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "x-moto",
+      "NormalizedId": "x-moto",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\manual\\x-moto\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    },
+    {
+      "PackageId": "fiddler4",
+      "NormalizedId": "fiddler4",
+      "FileType": "exe",
+      "RawArgs": "/S",
+      "CleanArgs": "/S",
+      "Quality": "CLEAN",
+      "SourcePathRelative": "chocolatey-packages-master\\chocolatey-packages-master\\unlisted\\fiddler4\\tools\\chocolateyInstall.ps1",
+      "Note": ""
+    }
+  ],
+  "HarvestRootName": "Chocolatey",
+  "HarvestedAtUtc": "2569-11-28T10:24:13Z"
+}

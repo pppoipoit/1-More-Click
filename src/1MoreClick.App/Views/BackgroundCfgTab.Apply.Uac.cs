@@ -75,15 +75,15 @@ namespace OneMoreClick.Views
         private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
             => ActionCenterService.ApplyToggle(item, turnOn, msg => Log(msg), _applyMessages);
 
-        // โ•โ•โ• actctr_off helpers (Spec) โ•โ•โ•
+        // *** actctr_off helpers (Spec) ***
         private void RefreshActctrShell()
             => ActionCenterService.RefreshShell(msg => Log(msg));
 
 
         private void ApplyUacToggle(CfgItemVm item, bool turnOn, bool showRestartMessage = true)
         {
-            // โ”€โ”€โ”€ Win7RegistryAdapter integration (Rule 09, Phase 3) โ”€โ”€โ”€
-            // UAC uses same key on Win7 (EnableLUA under Policies\System) โ€” adapter confirms.
+            //  Win7RegistryAdapter integration (Rule 09, Phase 3) 
+            // UAC uses same key on Win7 (EnableLUA under Policies\System) - adapter confirms.
             string effKey = UacPolicyKey;
             if (OSCapabilityService.Current.IsWin7
                 && Win7RegistryAdapter.TryGetWin7Equivalent(item.Id, out string w7Key, out string w7Val))
@@ -149,7 +149,7 @@ namespace OneMoreClick.Views
             }
         }
 
-        // โ”€โ”€ B-3 Phase 2: unified per-item registry restore (SysDef + OriDef) โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€โ”€
+        //  B-3 Phase 2: unified per-item registry restore (SysDef + OriDef) 
         // `wantDelete` = the snapshot recorded this value as ABSENT at first run, so the
         // only true "restore" of the pre-app/original state is DELETE (not a synthetic
         // default write). Every write/delete is try/catch + Classified + [VERIFY]; a single
@@ -187,7 +187,7 @@ namespace OneMoreClick.Views
             try
             {
                 // ACL-locked WU services + ALL Security/RequiresAclBypass keys must use the
-                // take-ownership bypass path โ€” never a plain write for Defender keys.
+                // take-ownership bypass path - never a plain write for Defender keys.
                 var (ok, msg) = (IsWuServiceItem(item) || item.RequiresAclBypass || item.Category == "security")
                     ? RegistryHelper.WriteValueWithAclBypass(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType)
                     : RegistryHelper.WriteValue(item.Hive, item.Key, item.ValueName, desiredValue, item.ValueType);

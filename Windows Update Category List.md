@@ -33,7 +33,7 @@
 | Store+OS  | 1        | 0     | 1      | **0**     | 4      | 0      | 1       | 0       |
 | Paradise7 | 1        | 1     | 1      | 0         | 4      | 1      | 0       | 1       |
 
-ที่แก้: ของเดิมคอลัมน์ ExclDrv ของ Store กับ Store+Drv **สลับกัน** (Exclude=1 แปลว่า "ตัด" driver ออกจาก WU ดังนั้น Store เพียว ๆ ต้อง = 1) และ Store+OS เดิม NoAutoUpdate=1 ซึ่งขัดกับชื่อ → เป็น 0 ส่วน `–` = ไม่แตะ (สำคัญ: profile ต้อง queue เฉพาะรายการที่ระบุ)
+ที่แก้: ของเดิมคอลัมน์ ExclDrv ของ Store กับ Store+Drv **สลับกัน** (Exclude=1 แปลว่า "ตัด" driver ออกจาก WU ดังนั้น Store เพียว ๆ ต้อง = 1) และ Store+OS เดิม NoAutoUpdate=1 ซึ่งขัดกับชื่อ → เป็น 0  `–` = ไม่แตะ (สำคัญ: profile ต้อง queue เฉพาะรายการที่ระบุ)
 
 ## 🔬 ตาราง atomic ฉบับ verify แล้ว (8 สวิตช์)
 

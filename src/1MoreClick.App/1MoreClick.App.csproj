@@ -14,24 +14,34 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
 
-  <Target Name="PostBuildCopyPortable" AfterTargets="PostBuildEvent">
+    <Target Name="PostBuildCopyPortable" AfterTargets="PostBuildEvent">
     <PropertyGroup>
       <PortableDir>$(ProjectDir)..\..\Portable</PortableDir>
       <OutputReadyDir>$(ProjectDir)..\..\OUTPUT_READY\Portable</OutputReadyDir>
       <BuiltExe>$(OutputPath)$(AssemblyName).exe</BuiltExe>
+      <OutputDir>$(OutputPath)</OutputDir>
     </PropertyGroup>
 
-    <Message Importance="high" Text="PostBuildCopyPortable: BuiltExe=$(BuiltExe)" />
+    <Message Importance="high" Text="PostBuildCopyPortable: OutputDir=$(OutputDir) BuiltExe=$(BuiltExe)" />
 
-    <Copy SourceFiles="$(BuiltExe)"
+    <ItemGroup Condition="Exists('$(OutputDir)')">
+      <DeployOutput Include="$(OutputDir)*.dll" />
+      <DeployOutput Include="$(OutputDir)*.exe" />
+      <DeployOutput Include="$(OutputDir)*.exe.config" />
+    </ItemGroup>
+
+    <!-- Copy the FULL build output set (exe + every dependency dll + config) to BOTH
+         destinations on every Release build. Enumerated via wildcards , no hardcoded
+         whitelist , so any dependency added later is deployed automatically. -->
+    <Copy SourceFiles="@(DeployOutput)"
           DestinationFolder="$(PortableDir)"
           SkipUnchangedFiles="false"
-          Condition="Exists('$(BuiltExe)')" />
+          Condition="Exists('$(OutputDir)')" />
 
-    <Copy SourceFiles="$(BuiltExe)"
+    <Copy SourceFiles="@(DeployOutput)"
           DestinationFolder="$(OutputReadyDir)"
           SkipUnchangedFiles="false"
-          Condition="Exists('$(BuiltExe)')" />
+          Condition="Exists('$(OutputDir)')" />
 
     <Copy SourceFiles="$(ProjectDir)..\..\version.json"
           DestinationFolder="$(PortableDir)"
@@ -44,10 +54,10 @@
     <Message Importance="high" Text="Copied version.json to Portable: $(PortableDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
     <Message Importance="high" Text="Copied version.json to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
 
-    <Message Importance="high" Text="Copied to Portable: $(PortableDir)" Condition="Exists('$(BuiltExe)')" />
-    <Message Importance="high" Text="Copied to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(BuiltExe)')" />
+    <Message Importance="high" Text="Copied full output set to Portable: $(PortableDir)" Condition="Exists('$(OutputDir)')" />
+    <Message Importance="high" Text="Copied full output set to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(OutputDir)')" />
 
-    <Warning Text="PostBuildCopyPortable: $(BuiltExe) not found; no portable copy created." Condition="!Exists('$(BuiltExe)')" />
+    <Warning Text="PostBuildCopyPortable: $(OutputDir) not found, no portable copy created." Condition="!Exists('$(OutputDir)')" />
   </Target>
   <!-- TASK A: app-local UCRT api-set DLLs for Win7 loader fix.
        Pure AnyCPU (Prefer32Bit=false) -> bundle x64 down-level shims next to the exe.
@@ -68,9 +78,33 @@
           DestinationFolder="$(OutputReadyDir)"
           SkipUnchangedFiles="false" />
     <Message Importance="high" Text="PostBuildCopyUcrtDlls: copied %(UcrtDlls.Filename)%(UcrtDlls.Extension) to Portable and OUTPUT_READY" />
-    <Warning Text="PostBuildCopyUcrtDlls: $(UcrtX64Dir) not found; no UCRT dlls copied." Condition="!Exists('$(UcrtX64Dir)')" />
+    <Warning Text="PostBuildCopyUcrtDlls: $(UcrtX64Dir) not found, no UCRT dlls copied." Condition="!Exists('$(UcrtX64Dir)')" />
+  </Target>
+
+  <!-- C.3b: t2_map veto map — copy csv files next to the exe at BOTH destinations.
+       One-time warning log when map not found is emitted by SafetyRules at runtime. -->
+  <Target Name="PostBuildCopyT2Map" AfterTargets="PostBuildCopyUcrtDlls">
+    <PropertyGroup>
+      <T2MapSourceDir>$(ProjectDir)..\..\env\t2_map</T2MapSourceDir>
+      <PortableT2Dir>$(PortableDir)\env\t2_map</PortableT2Dir>
+      <OutputReadyT2Dir>$(OutputReadyDir)\env\t2_map</OutputReadyT2Dir>
+    </PropertyGroup>
+    <ItemGroup Condition="Exists('$(T2MapSourceDir)')">
+      <T2MapCsv Include="$(T2MapSourceDir)\*.csv" />
+    </ItemGroup>
+    <Copy SourceFiles="@(T2MapCsv)"
+          DestinationFolder="$(PortableT2Dir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(T2MapSourceDir)')" />
+    <Copy SourceFiles="@(T2MapCsv)"
+          DestinationFolder="$(OutputReadyT2Dir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(T2MapSourceDir)')" />
+    <Message Importance="high" Text="PostBuildCopyT2Map: copied %(T2MapCsv.Filename)%(T2MapCsv.Extension) to Portable\\env\\t2_map\\ and OUTPUT_READY\\Portable\\env\\t2_map\\" Condition="Exists('$(T2MapSourceDir)')" />
+    <Warning Text="PostBuildCopyT2Map: $(T2MapSourceDir) not found, no t2_map csv copied. Runtime will log one-time '[SAFETY] t2_map not found' warning." Condition="!Exists('$(T2MapSourceDir)')" />
   </Target>
   <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.ServiceProcess" />
     <ProjectReference Include="..\OneMoreClick.Core\OneMoreClick.Core.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

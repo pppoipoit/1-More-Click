@@ -1,0 +1,72 @@
+param(
+    [string]$SourceDir = "src\1MoreClick.App\bin\Release\net48\net48",
+    [string]$Dest1 = "Portable",
+    [string]$Dest2 = "OUTPUT_READY\Portable"
+)
+$ErrorActionPreference = "Stop"
+$scriptDir = Split-Path -Parent $PSCommandPath
+$repoRoot = Split-Path -Parent $scriptDir
+$source = Join-Path $repoRoot $SourceDir
+$d1 = Join-Path $repoRoot $Dest1
+$d2 = Join-Path $repoRoot $Dest2
+$versionJson = Join-Path $repoRoot "version.json"
+
+Write-Host "Deploy parity check"
+Write-Host "  Source (bin/Release output): $source"
+Write-Host "  Destination 1: $d1"
+Write-Host "  Destination 2: $d2"
+
+if (-not (Test-Path -LiteralPath $source)) { Write-Error "Source directory not found: $source"; exit 1 }
+if (-not (Test-Path -LiteralPath $d1)) { Write-Error "Destination 1 not found: $d1"; exit 1 }
+if (-not (Test-Path -LiteralPath $d2)) { Write-Error "Destination 2 not found: $d2"; exit 1 }
+
+# Build the expected deployed file set from the build output (enumerate, no hardcoded whitelist):
+# every *.dll, *.exe, *.exe.config in the Release output dir, plus version.json at repo root.
+$expected = New-Object System.Collections.Generic.List[object]
+Get-ChildItem -LiteralPath $source -File | Where-Object { $_.Extension -in @(".dll",".exe",".config") } | ForEach-Object {
+    $expected.Add([pscustomobject]@{ Name = $_.Name; Source = $_.FullName })
+}
+if (Test-Path -LiteralPath $versionJson) {
+    $expected.Add([pscustomobject]@{ Name = "version.json"; Source = $versionJson })
+}
+
+# t2_map csv files: expected next to the exe at BOTH destinations (Portable\env\t2_map\ and OUTPUT_READY\Portable\env\t2_map\).
+$t2MapSourceDir = Join-Path $repoRoot "env\\t2_map"
+if (Test-Path -LiteralPath $t2MapSourceDir) {
+    Get-ChildItem -LiteralPath $t2MapSourceDir -File -Filter "*.csv" | ForEach-Object {
+        $expected.Add([pscustomobject]@{ Name = "env\\t2_map\\" + $_.Name; Source = $_.FullName })
+    }
+} else {
+    Write-Host "[WARN] t2_map source directory not found: $t2MapSourceDir" -ForegroundColor Yellow
+}
+
+$errors = New-Object System.Collections.Generic.List[string]
+$checked = 0
+
+function Check-File([object]$item, [string]$destDir) {
+    $dest = Join-Path -Path $destDir -ChildPath $item.Name
+    $script:checked++
+    if (-not (Test-Path -LiteralPath $dest)) {
+        $script:errors.Add("MISSING in $destDir : $($item.Name)")
+        return
+    }
+    $srcHash = (Get-FileHash -LiteralPath $item.Source -Algorithm SHA256).Hash
+    $dstHash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash
+    if ($srcHash -ne $dstHash) {
+        $script:errors.Add("HASH MISMATCH in $destDir : $($item.Name)  source=$srcHash  deployed=$dstHash")
+    }
+}
+
+foreach ($item in $expected) {
+    Check-File $item $d1
+    Check-File $item $d2
+}
+
+Write-Host "Checked $checked expected deployed file(s) x 2 destinations."
+if ($errors.Count -gt 0) {
+    Write-Host "Deploy parity FAILED with $($errors.Count) error(s):" -ForegroundColor Red
+    foreach ($e in $errors) { Write-Host "  - $e" -ForegroundColor Red }
+    exit 1
+}
+Write-Host "Deploy parity PASSED: all expected deployed files match bin/Release in both destinations." -ForegroundColor Green
+exit 0
