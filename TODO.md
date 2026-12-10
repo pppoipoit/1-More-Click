@@ -1,4 +1,14 @@
 TODO — 1MoreClick
+- [x] R5: encoding gate green + docs union — check-encoding.ps1 exit 0 (83 files), logic purity 0 non-comment diffs vs main 63ee3a4, CHANGELOG/TODO/docs updated (NOT owner-runtime-verified, UAC blocks agent session)
+- [x] R4: b3b360e Pin visual-only + zero-sum removal (A9) — committed (NOT owner-runtime-verified, UAC blocks agent session)
+- [x] R3: ef70774 LayoutStore migration + real order persistence — committed (NOT owner-runtime-verified, UAC blocks agent session)
+- [x] R2: bfe42ba ColumnSeparatorBrush restore + non-throwing lookup — committed (NOT owner-runtime-verified, UAC blocks agent session)
+- [ ] R6: buttons visual truth — pending
+- [ ] R7: Scan Folder cosmetic — pending
+- [ ] R8: owner smoke on integration build — pending (UAC blocks agent session)
+- [ ] R9: release into main — pending
+
+- [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
 
 

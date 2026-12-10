@@ -1,4 +1,27 @@
 # CHANGELOG — 1MoreClick
+### [UNRELEASED] - b110: R5 encoding gate green + docs union (integrate/auto-pilot)
+- R5: Restored clean-comment versions of BackgroundCfgTab.Apply.Security.cs, .System.cs, .Explorer.cs, .Uac.cs from commit 3feb3c6; logic identical to main HEAD 63ee3a4 (0 non-comment diffs, 108 comment-only diff lines)
+- Encoding gate: check-encoding.ps1 exit 0, 83 files clean UTF-8 (no BOM, no stray FEFF, no mojibake)
+- R4 b3b360e: Pin visual-only + zero-sum removal (A9) — committed
+- R3 ef70774: LayoutStore migration + real order persistence — committed
+- R2 bfe42ba: ColumnSeparatorBrush restore + non-throwing lookup — committed
+- M3a-fix2 bfe42ba: comment-clean (reverted in R5; replaced by 3feb3c6 restore) — committed
+- M3a-fix 4f05fe6: normalize — committed
+- M2 merge 3feb3c6: integration worktree merge complete — committed
+- M1 wt commits C1-C8: auto-pilot worktree rounds — committed
+- M0 inventory: baseline established — committed
+- NOT owner-runtime-verified (UAC blocks agent session) — awaiting owner smoke on integration build
+
+### [A9] fix(layout): pin becomes visual-only; drag no longer resizes other columns
+- ColumnLayoutController.PinLastColumn: visual-only (returns PinResult{Applied, ModelWidth, VisualFill}); never modifies non-last columns (zero-sum downscale removed); skips on overflow (sum>=viewport, HScroll keeps reachable); never calls Record/Save; stretches last column on spare space only (render-only, model untouched)
+- ColumnLayoutController.DragLastColumnLeftGripper: changes only the previous column whose right edge is dragged; last column untouched (no zero-sum compensation)
+- ForegroundTab.DoLayoutPass: captures last-column model width (from LayoutStore) before visual stretch; logs [PIN] visual-fill=+Npx (model=M) / skipped reason=overflow (model=M); colActual/fit log model widths; never persists widths
+- ForegroundTab.DragCompleted/Autofit: restores last column to model width before RecordLayout so stretched visual widths are never persisted to ui_layout.json; Safety keeps its set value across close/reopen and overflow
+- ColumnLayoutTests: 6 new A9 cases (spare space model unchanged+visual fill, overflow model preserved, drag left gripper prev-only, no Record/Save on overflow) all PASS
+- LayoutStoreTests: legacy array WITH UTF-8 BOM migrates+loads; object with non-numeric width rejected+defaults+no write-back (reason recorded); all PASS
+- Gates: check-encoding exit 1 (4 pre-existing BackgroundCfgTab.Apply.* mojibake, A1/R5 — NOT fixed, NOT waived); deploy parity exit 0; MSBuild Release 0 errors; all 3 net48 test suite EXEs PASS
+- Deployed: 1MoreClick.exe + OneMoreClick.Core.dll SHA256 parity Portable=OUTPUT_READY=bin/Release
+
 ### [M2] Integration worktree wt-merge created from main HEAD 63ee3a4; merge of feature/auto-pilot-r31 complete
 - All gates pass (check-encoding/deploy-parity exit 0, MSBuild Release 0 errors, unit tests all PASS); ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
 - UNION: CHANGELOG/TODO/HANDOFF docs coexist; root HANDOFF.md = main's one-line pointer; wt auto-pilot timeline -> docs/HANDOFF_AUTOPILOT.md
