@@ -61,64 +61,25 @@ namespace OneMoreClick.Core
 
                 // --- Migration: old schema stored a bare JSON array [...]; current schema
                 // expects an object { "Version": 2, "Columns": [...] }. Detect array and
-                // convert in-place, then write back so subsequent loads are clean. ---
+                // convert in-place: clamp widths to [60,4000], assign sequential order
+                // (0..n-1 per list) for missing/negative/duplicated orders, then write back
+                // so subsequent loads are clean. ---
                 string trimmed = json.TrimStart();
                 LayoutFile file = null;
                 if (trimmed.StartsWith("["))
                 {
-                    try
+                    List<LayoutRecord> records;
+                    string rejectReason;
+                    if (!TryMigrateArray(json, out records, out rejectReason))
                     {
-                        var arr = JArray.Parse(json);
-                        var records = new List<LayoutRecord>();
-                        var seenOrders = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
-                        bool plausible = true;
-                        string rejectReason = null;
-                        foreach (var item in arr)
-                        {
-                            // Infer field names from array order: [ListName, ColumnHeader, Width, Order, Visible]
-                            // If fewer elements, use defaults.
-                            var jArr = item as JArray;
-                            var rec = new LayoutRecord
-                            {
-                                ListName = jArr != null && jArr.Count > 0 ? jArr[0]?.ToString() ?? "SOURCE" : "SOURCE",
-                                ColumnHeader = jArr != null && jArr.Count > 1 ? jArr[1]?.ToString() ?? "" : "",
-                                Width = jArr != null && jArr.Count > 2 ? jArr[2]?.Value<double>() ?? 100.0 : 100.0,
-                                Order = jArr != null && jArr.Count > 3 ? jArr[3]?.Value<int>() ?? 0 : 0,
-                                Visible = jArr != null && jArr.Count > 4 ? jArr[4]?.Value<bool>() ?? true : true
-                            };
-
-                            // Plausibility gate: an implausible record means the whole array is
-                            // untrusted garbage — reject the migration, keep defaults, and do NOT
-                            // write corrupted JSON back to disk.
-                            if (string.IsNullOrWhiteSpace(rec.ColumnHeader))
-                            { plausible = false; rejectReason = "empty header"; break; }
-                            if (rec.Width < ColumnLayoutController.ColumnMinWidth || rec.Width > MaxLayoutWidth)
-                            { plausible = false; rejectReason = $"width {rec.Width} outside [{ColumnLayoutController.ColumnMinWidth},{MaxLayoutWidth}]"; break; }
-                            if (!seenOrders.TryGetValue(rec.ListName, out var orders))
-                            { orders = new HashSet<int>(); seenOrders[rec.ListName] = orders; }
-                            if (!orders.Add(rec.Order))
-                            { plausible = false; rejectReason = $"duplicate order {rec.Order} for list {rec.ListName}"; break; }
-
-                            records.Add(rec);
-                        }
-                        if (!plausible)
-                        {
-                            _log($"[LayoutStore] migration rejected: {rejectReason} — using defaults, no write-back");
-                            _store.Clear();
-                            return;
-                        }
-                        var migrated = new LayoutFile { Version = CurrentLayoutVersion, Columns = records };
-                        string migratedJson = JsonConvert.SerializeObject(migrated, Formatting.Indented);
-                        File.WriteAllText(_filePath, migratedJson, Encoding.UTF8);
-                        _log("[LayoutStore] migrated array→object");
-                        file = migrated; // use the in-memory object directly
-                    }
-                    catch (Exception ex)
-                    {
-                        _log($"[LayoutStore] array migration failed ({ex.Message}) — using defaults");
+                        _log($"[LayoutStore] rejected: {rejectReason} — using defaults, no write-back");
                         _store.Clear();
                         return;
                     }
+                    file = new LayoutFile { Version = CurrentLayoutVersion, Columns = records };
+                    string migratedJson = JsonConvert.SerializeObject(file, Formatting.Indented);
+                    File.WriteAllText(_filePath, migratedJson, Encoding.UTF8);
+                    _log($"[LayoutStore] migrated array→object ({records.Count} records) — write-back done");
                 }
 
                 if (file == null)
@@ -148,8 +109,23 @@ namespace OneMoreClick.Core
                 {
                     if (string.IsNullOrWhiteSpace(rec.ColumnHeader)) continue;
 
-                    // Sanitize persisted widths on load: clamp absurd values into a sane range.
+                    // Reject ONLY genuinely invalid data: unknown list name or non-numeric width.
+                    if (!IsKnownList(rec.ListName))
+                    {
+                        _log($"[LayoutStore] rejected: unknown list name '{rec.ListName}' — using defaults, no write-back");
+                        _store.Clear();
+                        return;
+                    }
+
+                    // Sanitize persisted widths on load: reject non-numeric widths, clamp
+                    // absurd values into a sane range.
                     double w = rec.Width;
+                    if (double.IsNaN(w) || double.IsInfinity(w))
+                    {
+                        _log($"[LayoutStore] rejected: non-numeric width for list '{rec.ListName}' col '{rec.ColumnHeader}' — using defaults, no write-back");
+                        _store.Clear();
+                        return;
+                    }
                     if (w < ColumnLayoutController.ColumnMinWidth) w = ColumnLayoutController.ColumnMinWidth;
                     if (w > MaxLayoutWidth) w = MaxLayoutWidth;
 
@@ -168,12 +144,125 @@ namespace OneMoreClick.Core
                     loaded++;
                 }
 
+                // Assign sequential order (0..n-1 per list) to any record whose order is
+                // missing (-1), negative, or duplicated. Valid unique orders are kept as-is.
+                NormalizeOrders();
+
                 _log($"[LayoutStore] loaded {loaded} records from {_filePath}");
             }
             catch (Exception ex)
             {
-                _log($"[LayoutStore] corrupt ({ex.Message}) — using defaults");
+                _log($"[LayoutStore] rejected: unreadable JSON — using defaults, no write-back ({ex.Message})");
                 _store.Clear();
+            }
+        }
+
+        private static readonly HashSet<string> KnownLists =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SOURCE", "PLIST" };
+
+        private static bool IsKnownList(string listName)
+            => !string.IsNullOrWhiteSpace(listName) && KnownLists.Contains(listName);
+
+        /// <summary>Try to convert a legacy bare JSON array into LayoutRecords.
+        /// Returns false (with rejectReason) only on genuinely invalid data: non-numeric
+        /// width or unknown list name. Out-of-range widths are clamped (not rejected);
+        /// missing/negative/duplicated orders are left as-is and fixed by NormalizeOrders.</summary>
+        private bool TryMigrateArray(string json, out List<LayoutRecord> records, out string rejectReason)
+        {
+            records = null;
+            rejectReason = null;
+            try
+            {
+                var arr = JArray.Parse(json);
+                records = new List<LayoutRecord>();
+                foreach (var item in arr)
+                {
+                    var jArr = item as JArray;
+                    string listName = jArr != null && jArr.Count > 0 ? (jArr[0]?.ToString() ?? "SOURCE") : "SOURCE";
+                    string header = jArr != null && jArr.Count > 1 ? (jArr[1]?.ToString() ?? "") : "";
+
+                    double width = 100.0;
+                    if (jArr != null && jArr.Count > 2 && jArr[2] != null)
+                    {
+                        try { width = jArr[2].Value<double>(); }
+                        catch { rejectReason = "non-numeric width"; return false; }
+                    }
+
+                    // Missing order defaults to -1 so NormalizeOrders renumbers it.
+                    int order = -1;
+                    if (jArr != null && jArr.Count > 3 && jArr[3] != null)
+                    {
+                        if (!int.TryParse(jArr[3]?.ToString(), out order)) order = -1;
+                    }
+
+                    bool visible = true;
+                    if (jArr != null && jArr.Count > 4 && jArr[4] != null)
+                    {
+                        if (!bool.TryParse(jArr[4]?.ToString(), out visible)) visible = true;
+                    }
+
+                    if (!IsKnownList(listName))
+                    {
+                        rejectReason = "unknown list name";
+                        return false;
+                    }
+                    if (string.IsNullOrWhiteSpace(header)) continue; // headerless rows are skipped
+
+                    // Migration rule: clamp widths to [60,4000], never reject on range.
+                    if (width < ColumnLayoutController.ColumnMinWidth) width = ColumnLayoutController.ColumnMinWidth;
+                    if (width > MaxLayoutWidth) width = MaxLayoutWidth;
+
+                    records.Add(new LayoutRecord
+                    {
+                        ListName = listName,
+                        ColumnHeader = header,
+                        Width = width,
+                        Order = order,
+                        Visible = visible
+                    });
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                rejectReason = "unreadable JSON (" + ex.Message + ")";
+                return false;
+            }
+        }
+
+        /// <summary>For each list, keep valid unique non-negative orders and renumber any
+        /// missing (-1), negative, or duplicated order to the next free sequential index,
+        /// so every list ends with dense ordering and nothing below 0 can ever be persisted.</summary>
+        private void NormalizeOrders()
+        {
+            foreach (var kvp in _store)
+            {
+                var cols = kvp.Value;
+                if (cols.Count == 0) continue;
+
+                var ordered = cols
+                    .Select(kv => new { Entry = kv.Value, SortKey = kv.Value.Order >= 0 ? kv.Value.Order : int.MaxValue, kv.Key })
+                    .OrderBy(x => x.SortKey)
+                    .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                var seen = new HashSet<int>();
+                int next = 0;
+                foreach (var item in ordered)
+                {
+                    int o = item.Entry.Order;
+                    if (o >= 0 && !seen.Contains(o))
+                    {
+                        seen.Add(o); // keep valid unique order
+                    }
+                    else
+                    {
+                        while (seen.Contains(next)) next++;
+                        item.Entry.Order = next;
+                        seen.Add(next);
+                        next++;
+                    }
+                }
             }
         }
 
@@ -242,6 +331,10 @@ namespace OneMoreClick.Core
             try
             {
                 if (!_dirty) return;
+
+                // Guarantee every persisted order is a real per-list index (0..n-1) and
+                // nothing below 0 is ever written to disk.
+                NormalizeOrders();
 
                 var records = _store
                     .SelectMany(kvp => kvp.Value.Select(inner =>
