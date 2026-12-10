@@ -7,6 +7,7 @@
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FF475569"/>
     <SolidColorBrush x:Key="TextMutedBrush"     Color="#FF94A3B8"/>
     <SolidColorBrush x:Key="BorderBrush"    Color="#CCFFFFff"/>
+    <SolidColorBrush x:Key="ColumnSeparatorBrush" Color="#FF6E7785"/>
     <Color x:Key="ShadowDarkColor">#1F000000</Color>
     <Color x:Key="ShadowLightColor">#F2FFFFFF</Color>
     <SolidColorBrush x:Key="TerminalBgBrush" Color="#FF0F172A"/>

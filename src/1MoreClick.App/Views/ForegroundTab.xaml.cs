@@ -315,7 +315,7 @@ namespace OneMoreClick.Views
         private void EnsureColumnSeparatorBrush()
         {
             const string key = "ColumnSeparatorBrush";
-            var resource = Application.Current.FindResource(key) as Brush;
+            var resource = Application.Current.TryFindResource(key) as Brush;
             var solid = resource as SolidColorBrush;
             byte alpha = 0;
             string hex = "null";
@@ -329,7 +329,7 @@ namespace OneMoreClick.Views
             {
                 Log("[LAYOUT][WARN] separator invisible - using fallback");
                 ApplySeparatorFallback();
-                var fb = Application.Current.FindResource(key) as SolidColorBrush;
+                var fb = Application.Current.TryFindResource(key) as SolidColorBrush;
                 if (fb != null) { alpha = fb.Color.A; hex = $"#{fb.Color.A:X2}{fb.Color.R:X2}{fb.Color.G:X2}{fb.Color.B:X2}"; }
             }
 
@@ -348,7 +348,7 @@ namespace OneMoreClick.Views
         private void LogSeparatorValue()
         {
             const string key = "ColumnSeparatorBrush";
-            var fb = Application.Current.FindResource(key) as SolidColorBrush;
+            var fb = Application.Current.TryFindResource(key) as SolidColorBrush;
             if (fb == null) { Log("[LAYOUT] separator=null alpha=0"); return; }
             Log($"[LAYOUT] separator=#{fb.Color.A:X2}{fb.Color.R:X2}{fb.Color.G:X2}{fb.Color.B:X2} alpha={fb.Color.A}");
         }
