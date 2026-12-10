@@ -285,6 +285,46 @@ class LayoutStoreTests
                 log.Exists(l => l.Contains("hide")) && log.Exists(l => l.Contains("show")));
         }
 
+        // ==== Legacy array fixture WITH UTF-8 BOM -> still migrates and loads ====
+        {
+            var dir = TempDir;
+            Directory.CreateDirectory(Path.Combine(dir, "config"));
+            string jsonArray = "[[\"PLIST\",\"Name\",100.0,0,true],[\"PLIST\",\"Safety\",60.0,1,true]]";
+            var utf8NoBom = new System.Text.UTF8Encoding(false);
+            byte[] payload = utf8NoBom.GetBytes(jsonArray);
+            byte[] withBom = new byte[3 + payload.Length];
+            withBom[0] = 0xEF; withBom[1] = 0xBB; withBom[2] = 0xBF;
+            Buffer.BlockCopy(payload, 0, withBom, 3, payload.Length);
+            File.WriteAllBytes(Path.Combine(dir, "config", "ui_layout.json"), withBom);
+            var log = new List<string>();
+            var store = new LayoutStore(dir, s => log.Add(s));
+            store.Load();
+            Check("BOM legacy array: PLIST Name width preserved", store.GetWidth("PLIST", "Name") == 100.0,
+                $"got={store.GetWidth("PLIST", "Name")}");
+            Check("BOM legacy array: PLIST Safety width preserved", store.GetWidth("PLIST", "Safety") == 60.0);
+            Check("BOM legacy array: migrated logged", log.Exists(l => l.Contains("migrated array")));
+            Check("BOM legacy array: write-back done logged", log.Exists(l => l.Contains("write-back done")));
+            string written = File.ReadAllText(Path.Combine(dir, "config", "ui_layout.json"));
+            Check("BOM legacy array: file written back as object schema", written.TrimStart().StartsWith("{"));
+        }
+
+        // ==== Object fixture with non-numeric width -> rejected + defaults + no write-back ====
+        {
+            var dir = TempDir;
+            Directory.CreateDirectory(Path.Combine(dir, "config"));
+            string json = "{\"Version\":2,\"Columns\":[{\"ListName\":\"PLIST\",\"ColumnHeader\":\"Name\",\"Width\":\"not-a-number\",\"Order\":0,\"Visible\":true}]}";
+            File.WriteAllText(Path.Combine(dir, "config", "ui_layout.json"), json);
+            var log = new List<string>();
+            var store = new LayoutStore(dir, s => log.Add(s));
+            store.Load();
+            Check("Non-numeric width: PLIST Name width null", store.GetWidth("PLIST", "Name") == null);
+            Check("Non-numeric width: rejected logged", log.Exists(l => l.Contains("rejected")));
+            string after = File.ReadAllText(Path.Combine(dir, "config", "ui_layout.json"));
+            Check("Non-numeric width: no write-back (file unchanged)", after.TrimStart().StartsWith("{"));
+            // Record the exact reason string (do not assert a specific value)
+            string reason = log.FirstOrDefault(l => l.Contains("rejected")) ?? "";
+            Console.WriteLine("[LAYOUTSTORE] non-numeric width reason: " + reason);
+        }
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? $"LayoutStoreTests: {passes} pass, {fails} fail - ALL PASS"

@@ -263,112 +263,91 @@ namespace OneMoreClick.Core
         #endregion
 
         /// <summary>
-        /// Pin <paramref name="lastColumn"/> so that the sum of all visible column widths
-        /// equals the ListView inner viewport width.
+        /// Result of <see cref="PinLastColumn"/>: whether a visual stretch was applied
+        /// (spare space) or skipped (overflow), plus the model width and visual fill.
+        /// </summary>
+        public struct PinResult
+        {
+            /// <summary>True when the last column was visually stretched to fill spare space.</summary>
+            public bool Applied;
+            /// <summary>The last column's model width before any visual stretch. This value is
+            /// never modified by PinLastColumn on overflow and is never persisted by this method.</summary>
+            public double ModelWidth;
+            /// <summary>viewport - sum(others), i.e. the extra pixels available to fill visually
+            /// (when Applied). Zero when skipped.</summary>
+            public double VisualFill;
+        }
+
+        /// <summary>
+        /// A9: Visual-only pin of the last visible column.
+        ///
+        /// The last column may be stretched at RENDER time to fill spare space so its right
+        /// edge tracks the ListView inner right edge, but this method:
+        ///   * NEVER modifies non-last columns (zero-sum redistribution removed),
+        ///   * NEVER modifies the last column when sum(visible) &gt;= viewport (overflow — HScroll keeps it reachable),
+        ///   * NEVER calls Record/Save (the visual stretch is not persisted),
+        ///   * does not run at all when sum &gt;= viewport.
+        ///
+        /// The model width (the width persisted in LayoutStore) is reported via
+        /// PinResult.ModelWidth and is left untouched on overflow.
         /// </summary>
         /// <param name="listView">owner ListView.</param>
         /// <param name="lastColumn">last visible column (right edge pinned).</param>
         /// <param name="otherVisibleColumns">all other visible columns (left of last).</param>
-        /// <param name="minLast">minimum width for the last column.</param>
-        /// <param name="maxLast">maximum width for the last column.</param>
-        public static void PinLastColumn(ListView listView, GridViewColumn lastColumn,
+        /// <param name="minLast">minimum width for the last column (signature compatibility only).</param>
+        /// <param name="maxLast">maximum width for the last column (signature compatibility only).</param>
+        /// <param name="allowDownscaleOthers">signature compatibility only; no downscale is performed.</param>
+        public static PinResult PinLastColumn(ListView listView, GridViewColumn lastColumn,
             IEnumerable<GridViewColumn> otherVisibleColumns,
             double minLast = DefaultMinLast, double maxLast = DefaultMaxLast,
             bool allowDownscaleOthers = true)
         {
-            if (listView == null || lastColumn == null) return;
+            var result = new PinResult { ModelWidth = lastColumn.Width };
+            if (listView == null || lastColumn == null) return result;
 
-            // maxLast is kept for signature compatibility but is NOT enforced as a hard
-            // ceiling: clamping the last column would leave sum(visible widths) < viewport
-            // (a gap after the last column) or push its right edge off-screen. The policy
-            // is sum(visible widths) == viewportInnerWidth exactly, last column >= minLast.
-            // allowDownscaleOthers=false is used when persisted widths must be respected
-            // (a valid LayoutStore exists): non-last columns are never shrunk, and the last
-            // column is simply clamped at minLast while the scrollbar keeps the overflow
-            // reachable.
-            Action pin = () =>
+            double viewport = ViewportInnerWidth(listView);
+            var others = (otherVisibleColumns ?? Enumerable.Empty<GridViewColumn>())
+                .Where(c => c.Width > 0)
+                .ToList();
+
+            double sumOthers = others.Sum(c => c.Width);
+            double sumAll = sumOthers + lastColumn.Width;
+
+            // Overflow (or exactly at capacity): keep the last column's model width exactly.
+            // Horizontal scrolling handles reachability. Never stretch on overflow.
+            if (sumAll >= viewport)
             {
-                double viewport = ViewportInnerWidth(listView);
-                var others = (otherVisibleColumns ?? Enumerable.Empty<GridViewColumn>())
-                    .Where(c => c.Width > 0)
-                    .ToList();
+                result.Applied = false;
+                result.VisualFill = 0.0;
+                return result;
+            }
 
-                // Floor every non-last column at ColumnMinWidth.
-                foreach (var c in others)
-                    if (c.Width < ColumnMinWidth) c.Width = ColumnMinWidth;
+            // Spare space: stretch the last column visually to fill the viewport.
+            // Render-only — the model width is unchanged and nothing is persisted.
+            double room = viewport - sumOthers;
+            if (Math.Abs(room - lastColumn.Width) > 0.5)
+                lastColumn.Width = room;
 
-                double sumOthers = others.Sum(c => c.Width);
-                double room = viewport - sumOthers;
-
-                if (allowDownscaleOthers && room < minLast && others.Count > 0 && sumOthers > 0)
-                {
-                    // Persisted widths overflow the viewport: scale non-last columns down
-                    // proportionally (water-filling, floored at ColumnMinWidth) so the last
-                    // column keeps at least minLast and sum(visible widths) == viewport
-                    // exactly whenever the minimums fit. If the minimums alone exceed the
-                    // budget (degenerate), columns stay at min and last is clamped to
-                    // minLast — never shrunk below it.
-                    double target = Math.Max(0.0, viewport - minLast);
-                    double[] orig = others.Select(c => c.Width).ToArray();
-                    bool[] fixedFlag = new bool[others.Count];
-                    double remaining = target;
-                    int fixedCount = 0;
-                    while (fixedCount < others.Count)
-                    {
-                        double sumUnfixed = 0.0;
-                        for (int i = 0; i < others.Count; i++)
-                            if (!fixedFlag[i]) sumUnfixed += orig[i];
-                        if (sumUnfixed <= 0.0) break;
-
-                        bool anyFixed = false;
-                        for (int i = 0; i < others.Count; i++)
-                        {
-                            if (fixedFlag[i]) continue;
-                            double w = orig[i] / sumUnfixed * remaining;
-                            if (w < ColumnMinWidth)
-                            {
-                                w = ColumnMinWidth;
-                                fixedFlag[i] = true;
-                                fixedCount++;
-                                remaining -= w;
-                                anyFixed = true;
-                            }
-                            others[i].Width = w;
-                        }
-                        if (!anyFixed) break;
-                    }
-                    sumOthers = others.Sum(c => c.Width);
-                    room = viewport - sumOthers;
-                }
-
-                double finalLast = Math.Max(minLast, room);
-                if (finalLast < ColumnMinWidth) finalLast = ColumnMinWidth; // degenerate: too many min-width columns to fit
-
-                // Write only if |new-old| > 0.5px to avoid redundant layout passes / oscillation.
-                if (Math.Abs(finalLast - lastColumn.Width) > 0.5)
-                    lastColumn.Width = finalLast;
-            };
-
-            Pin(listView, pin);
+            result.Applied = true;
+            result.VisualFill = room;
+            return result;
         }
-
         /// <summary>
         /// Left-gripper drag on the LAST column: translate <paramref name="delta"/> into the
-        /// previous visible column (prev.Width += delta; last.Width -= delta) so the sum of
-        /// visible widths stays constant and the last column's right edge never moves. Both
-        /// columns are clamped to ColumnMinWidth.
+        /// previous visible column only (prev.Width += delta). The last column is NOT touched —
+        /// zero-sum redistribution removed per A9. The layout pass (PinLastColumn) will visually
+        /// stretch the last column to fill spare space, or HScroll handles reachability on overflow.
+        /// The previous column is clamped to [ColumnMinWidth, ColumnMaxWidth].
         /// </summary>
         public static void DragLastColumnLeftGripper(ListView listView, GridViewColumn lastColumn,
             GridViewColumn prevColumn, double delta)
         {
             if (listView == null || lastColumn == null || prevColumn == null) return;
 
-            double newPrev = Math.Max(ColumnMinWidth, Math.Min(ColumnMaxWidth, prevColumn.Width + delta));
-            double actualDelta = newPrev - prevColumn.Width;
-            double newLast = Math.Max(ColumnMinWidth, lastColumn.Width - actualDelta);
-
-            prevColumn.Width = newPrev;
-            lastColumn.Width = newLast;
+            // A9: change ONLY the previous column whose right edge is being dragged.
+            // Do NOT touch lastColumn — no zero-sum compensation.
+            prevColumn.Width = Math.Max(ColumnMinWidth,
+                Math.Min(ColumnMaxWidth, prevColumn.Width + delta));
         }
 
         /// <summary>

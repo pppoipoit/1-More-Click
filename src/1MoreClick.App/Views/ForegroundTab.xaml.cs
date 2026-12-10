@@ -163,6 +163,13 @@ namespace OneMoreClick.Views
         // NOT reset column widths (scrollbar visibility only) — stored widths win over defaults.
         private readonly Dictionary<string, bool> _storeApplied =
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        // A9: model width of the last column before any visual stretch by PinLastColumn,
+        // captured from the LayoutStore (not the stretched visual width) so RecordLayout
+        // (user-initiated) persists model widths and Safety keeps its set value across
+        // close/reopen and across overflow.
+        private readonly Dictionary<string, double> _lastModelWidth =
+            new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         // D5: last observed inner viewport width per list, used to suppress oscillation passes.
         private readonly Dictionary<string, double> _lastViewport =
             new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
@@ -544,13 +551,19 @@ namespace OneMoreClick.Views
                 // right edge is locked to the ListView inner right edge and
                 // sum(visible widths) == viewport exactly. Only the flexing last column is
                 // rewritten; persisted widths of other columns are never reset here.
-                bool allowDownscaleOthers = !storeApplied; // respect persisted widths when a store exists
-                ColumnLayoutController.PinLastColumn(listView, last, others,
+                string lastHeader = last.Header as string ?? last.DisplayMemberBinding?.ToString() ?? "?";
+                double modelLast = _layoutStore.GetWidth(listName ?? "list", lastHeader) ?? last.Width;
+                _lastModelWidth[listName ?? "list"] = modelLast;
+
+                bool allowDownscaleOthers = !storeApplied; // signature compatibility only; no downscale is performed
+                var pin = ColumnLayoutController.PinLastColumn(listView, last, others,
                     ColumnLayoutController.ColumnMinWidth, 400.0, allowDownscaleOthers);
                 viewport = ColumnLayoutController.ViewportInnerWidth(listView);
-                sum = cols.Sum(c => c.Width); // post-pin: sum == viewport exactly (or clamped at minLast)
-                string lastHeader = last.Header as string ?? last.DisplayMemberBinding?.ToString() ?? "?";
-                Log($"[PIN] list={listName ?? "list"} last={lastHeader} locked to right edge");
+                double sumPost = cols.Sum(c => c.Width); // post-pin sum varies (spare space fills / overflow keeps model); NOT constant viewport
+                if (pin.Applied)
+                Log($"[PIN] list={listName ?? "list"} last={lastHeader} visual-fill=+{pin.VisualFill:F0}px (model={pin.ModelWidth:F0}");
+                    else
+                        Log($"[PIN] list={listName ?? "list"} last={lastHeader} skipped reason=overflow (model={pin.ModelWidth:F0}");
 
                 // When a valid store exists, column widths are left exactly as persisted
                 // (never reset). Overflow keeps extent > viewport so the scrollbar appears
@@ -560,8 +573,14 @@ namespace OneMoreClick.Views
                 bool fitLogAllowed = listName == "PLIST" ? !_fitLoggedPlist : !_fitLoggedSource;
                 if (fitLogAllowed)
                 {
-                    string fitWidths = string.Join(",", cols.Select(c => c.Header + ":" + c.Width.ToString("F0")));
-                    Log("[LAYOUT] fit list=" + (listName ?? "list") + " viewport=" + viewport.ToString("F0") + " sum=" + sum.ToString("F0") + " widths=" + fitWidths);
+                    // Log MODEL widths (pre-visual-stretch), not the stretched last column.
+                    string fitWidths = string.Join(",", cols.Select(c =>
+                    {
+                        string h = c.Header as string ?? c.DisplayMemberBinding?.ToString() ?? "?";
+                        double w = ReferenceEquals(c, last) && _lastModelWidth.TryGetValue(listName ?? "list", out double mw) ? mw : c.Width;
+                        return h + ":" + w.ToString("F0");
+                    }));
+                    Log("[LAYOUT] fit list=" + (listName ?? "list") + " viewport=" + viewport.ToString("F0") + " sum=" + sumPost.ToString("F0") + " widths=" + fitWidths);
                     if (listName == "PLIST") _fitLoggedPlist = true;
                     else if (listName == "SOURCE") _fitLoggedSource = true;
                 }
@@ -578,7 +597,7 @@ namespace OneMoreClick.Views
                     ? templateSv.HorizontalScrollBarVisibility.ToString()
                     : "Unknown";
 
-                Log("[SCROLL] list=" + (listName ?? "list") + " viewport=" + tvp.ToString("F0") + " extent=" + tev.ToString("F0") + " scrollable=" + tsc.ToString("F0") + " computed=" + computed + " colActual=" + string.Join(",", cols.Select(c => c.Header + ":" + c.Width.ToString("F0"))));
+                Log("[SCROLL] list=" + (listName ?? "list") + " viewport=" + tvp.ToString("F0") + " extent=" + tev.ToString("F0") + " scrollable=" + tsc.ToString("F0") + " computed=" + computed + " colActual=" + string.Join(",", cols.Select(c => { string h = c.Header as string ?? c.DisplayMemberBinding?.ToString() ?? "?"; double w = ReferenceEquals(c, last) && _lastModelWidth.TryGetValue(listName ?? "list", out double mw) ? mw : c.Width; return h + ":" + w.ToString("F0"); })));
 
                 // Visible (not Auto) so the bar paints even with zero rows — Auto never
                 // paints when ExtentWidth <= ViewportWidth on an empty list.
@@ -596,7 +615,7 @@ namespace OneMoreClick.Views
 
                 if (scrollbarVisible)
                 {
-                    Log("[LAYOUT] fit list=" + (listName ?? "list") + " min-sum=" + minSum.ToString("F0") + " sum=" + sum.ToString("F0") + " > viewport=" + viewport.ToString("F0") + " -> HScroll=Visible (overflow reachable even when empty)");
+                    Log("[LAYOUT] fit list=" + (listName ?? "list") + " min-sum=" + minSum.ToString("F0") + " sum=" + sumPost.ToString("F0") + " > viewport=" + viewport.ToString("F0") + " -> HScroll=Visible (overflow reachable even when empty)");
                 }
             }
             finally
@@ -2042,16 +2061,28 @@ namespace OneMoreClick.Views
 
             string listName = owner == PlistFileList ? "PLIST" : "SOURCE";
 
+            var gv = owner.View as GridView;
+            var visible = gv.Columns.Cast<GridViewColumn>().Where(c => c.Width > 0).ToList();
+            int index = visible.IndexOf(column);
+
+            // A9: restore last column to model width if a prior layout pass visually stretched it,
+            // so RecordLayout persists model widths (not stretched visual widths) and Safety keeps
+            // its set value across close/reopen and across overflow.
+            if (visible.Count >= 2)
+            {
+                var last = visible[visible.Count - 1];
+                string lastHeader = last.Header as string ?? last.DisplayMemberBinding?.ToString() ?? "";
+                if (_lastModelWidth.TryGetValue(listName, out double modelLast) &&
+                    Math.Abs(last.Width - modelLast) > 0.5)
+                    last.Width = modelLast;
+            }
+
             // Persist the user-initiated resize (reason=user-drag). Identical payloads
             // are skipped by LayoutStore, so a no-change release is a no-op save.
             RecordLayout(listName, "user-drag");
 
             // Width changes do not raise SizeChanged, so re-pin the last column now
-            // to keep sum(visible widths) == viewport exactly.
-            var gv = owner.View as GridView;
-            var visible = gv.Columns.Cast<GridViewColumn>().Where(c => c.Width > 0).ToList();
-            int index = visible.IndexOf(column);
-            double sum = visible.Sum(c => c.Width);
+            // to visually fill spare space (or skip on overflow — HScroll handles reachability).
             if (visible.Count >= 2)
             {
                 var last = visible[visible.Count - 1];
@@ -2060,7 +2091,7 @@ namespace OneMoreClick.Views
                     ColumnLayoutController.ColumnMinWidth, 400.0);
             }
 
-            sum = visible.Sum(c => c.Width);
+            double sum = visible.Sum(c => c.Width); // post-pin sum varies; NOT constant viewport
             Log($"[GRIP] done col={index} w={column.Width:F0} sum={sum:F0}");
 
             // Flush the debounced save immediately so close/reopen keeps the dragged width.
@@ -2089,9 +2120,22 @@ namespace OneMoreClick.Views
                                 Math.Min(ColumnLayoutController.ColumnMaxWidth, fitWidth));
             double oldWidth = column.Width;
             column.Width = fitWidth;
-            RecordLayout(listName, "autofit");
+
             var gv = owner.View as GridView;
             var visible = gv.Columns.Cast<GridViewColumn>().Where(c => c.Width > 0).ToList();
+
+            // A9: restore last column to model width if a prior layout pass visually stretched it,
+            // so RecordLayout persists model widths (not stretched visual widths).
+            if (visible.Count >= 2)
+            {
+                var last = visible[visible.Count - 1];
+                string lastHeader = last.Header as string ?? last.DisplayMemberBinding?.ToString() ?? "";
+                if (_lastModelWidth.TryGetValue(listName, out double modelLast) &&
+                    Math.Abs(last.Width - modelLast) > 0.5)
+                    last.Width = modelLast;
+            }
+
+            RecordLayout(listName, "autofit");
             if (visible.Count >= 2)
             {
                 var last = visible[visible.Count - 1];
