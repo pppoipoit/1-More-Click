@@ -275,8 +275,8 @@
                     <Button x:Name="ImportPlistBtn" Content="import_plist"
                             Style="{StaticResource NeoBtn}" Padding="16,8" FontSize="12"
                             Click="ImportPlist_Click"/>
-                    <Button x:Name="ScanFolderBtn" Content="๐“  Scan Folder"
-                            Style="{StaticResource NeoBtn}" Padding="12,6" FontSize="11"
+                    <Button x:Name="ScanFolderBtn" Content="Scan Folder"
+                            Style="{StaticResource NeoBtn}" Padding="16,8" FontSize="12"
                             Margin="8,0,0,0" VerticalAlignment="Center"
                             Click="ScanFolder_Click"/>
                 </StackPanel>
@@ -716,7 +716,7 @@
                     <Button Grid.Column="0" x:Name="AddBtn" Content="▶  ADD"
                             Style="{StaticResource NeoBtn}" FontSize="13" FontWeight="Bold"
                             Padding="0,12" Click="Add_Click"/>
-                    <Button Grid.Column="1" x:Name="RemoveBtn" Content="▶  REMOVE"
+                    <Button Grid.Column="1" x:Name="RemoveBtn" Content="◀  REMOVE"
                             Style="{StaticResource NeoBtn}" FontSize="13" FontWeight="Bold"
                             Padding="0,12" Margin="4,0,0,0" Click="Remove_Click"/>
                     <Button Grid.Column="2" x:Name="SaveBtn" Content="▶  SAVE"

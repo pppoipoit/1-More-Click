@@ -59,15 +59,21 @@
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45"/>
-                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-                            <Setter Property="Cursor" Value="No"/>
-                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <!-- IsEnabled=False on the Button itself (not the templated Border): Cursor is not
+                 inherited, so setting it in ControlTemplate.Triggers never reached the mouse hit
+                 area over the faded button. Opacity/Foreground move along so disabled state
+                 lives in a single trigger instead of being split across Style/Template triggers. -->
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                <Setter Property="Cursor" Value="No"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- AccentBtn: accent-colored button -->

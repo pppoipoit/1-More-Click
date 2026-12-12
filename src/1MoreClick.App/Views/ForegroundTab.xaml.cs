@@ -566,9 +566,9 @@ namespace OneMoreClick.Views
                 viewport = ColumnLayoutController.ViewportInnerWidth(listView);
                 double sumPost = cols.Sum(c => c.Width); // post-pin sum varies (spare space fills / overflow keeps model); NOT constant viewport
                 if (pin.Applied)
-                Log($"[PIN] list={listName ?? "list"} last={lastHeader} visual-fill=+{pin.VisualFill:F0}px (model={pin.ModelWidth:F0}");
+                Log($"[PIN] list={listName ?? "list"} last={lastHeader} visual-fill=+{pin.VisualFill:F0}px (model={pin.ModelWidth:F0})");
                     else
-                        Log($"[PIN] list={listName ?? "list"} last={lastHeader} skipped reason=overflow (model={pin.ModelWidth:F0}");
+                        Log($"[PIN] list={listName ?? "list"} last={lastHeader} skipped reason=overflow (model={pin.ModelWidth:F0})");
 
                 // When a valid store exists, column widths are left exactly as persisted
                 // (never reset). Overflow keeps extent > viewport so the scrollbar appears
@@ -2016,6 +2016,11 @@ namespace OneMoreClick.Views
         {
             Application.Current.Dispatcher.Invoke(() =>
             {
+                // FAIL entries from the run engine are written here. A preceding Log(...) never
+                // ends with '\n', so append without a leading newline would glue [FAIL] onto the
+                // previous line. Guarantee every entry starts on its own line.
+                if (LogText.Text.Length > 0 && !LogText.Text.EndsWith("\n"))
+                    LogText.Text += "\n";
                 LogText.Text += message + "\n";
                 LogScroll.ScrollToBottom();
             });
