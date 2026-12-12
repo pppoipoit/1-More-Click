@@ -185,6 +185,11 @@ namespace OneMoreClick.Views
         private LayoutStore _layoutStore;
 
         private bool _isRunning;
+
+        // R6: last emitted action-bar button 5-tuple; [BTN] log fires only on actual change.
+        private bool _btnAdd, _btnRemove, _btnSave, _btnRabbit, _btnSnail;
+        private bool _btnLogged;
+
         private bool _builderMode = true;   // true = Screen 2 (builder) by default (owner directive); false = Screen 1 (empty)
         private SessionState _state = SessionState.NewUnsaved;
         private string _sourcePath;         // bound plist file path; null if none
@@ -798,25 +803,46 @@ namespace OneMoreClick.Views
 
         /// <summary>
         /// Button lock table per Flow v2 spec (applied when not running).
-        /// SetRunState(true) overrides everything to disabled during a run.
+        /// All five action-bar buttons are enabled ONLY from ButtonStateMatrix.Compute;
+        /// the running flag forces all five to false during a run.
+        /// Logs [BTN] only when the 5-tuple actually changes.
         /// </summary>
         private void RefreshButtonStates()
         {
-            if (_isRunning) return;
+            bool dirty  = _state == SessionState.Dirty;
+            bool saved  = _state == SessionState.SavedClean;
 
-            bool srcSel = SourceFileList.SelectedItems.Count > 0;
-            bool plistSel = PlistFileList.SelectedItems.Count > 0;
-            bool hasPlist = _plist.Count > 0;
-            bool runnable = hasPlist && _state == SessionState.SavedClean;
+            var m = ButtonStateMatrix.Compute(
+                SourceFileList.SelectedItems.Count,
+                PlistFileList.SelectedItems.Count,
+                _plist.Count,
+                dirty,
+                saved,
+                _isRunning);
 
-            AddBtn.IsEnabled       = srcSel;
-            RemoveBtn.IsEnabled    = plistSel;
-            SaveBtn.IsEnabled      = hasPlist;
-            ExportPlistBtn.IsEnabled = hasPlist;
-            RabbitRunBtn.IsEnabled = runnable;
-            SnailTurboBtn.IsEnabled = runnable;
-            CreatePlistBtn.IsEnabled = true;
-            ImportPlistBtn.IsEnabled = true;
+            bool changed = !_btnLogged ||
+                _btnAdd != m.Add || _btnRemove != m.Remove || _btnSave != m.Save ||
+                _btnRabbit != m.Rabbit || _btnSnail != m.Snail;
+
+            AddBtn.IsEnabled       = m.Add;
+            RemoveBtn.IsEnabled    = m.Remove;
+            SaveBtn.IsEnabled      = m.Save;
+            RabbitRunBtn.IsEnabled = m.Rabbit;
+            SnailTurboBtn.IsEnabled = m.Snail;
+
+            if (!_isRunning) ExportPlistBtn.IsEnabled = _plist.Count > 0;
+
+            if (changed)
+            {
+                _btnAdd  = m.Add;  _btnRemove = m.Remove; _btnSave  = m.Save;
+                _btnRabbit = m.Rabbit; _btnSnail = m.Snail;
+                _btnLogged = true;
+                Log("[BTN] ADD="  + (_btnAdd  ? "t" : "f") +
+                    " REMOVE=" + (_btnRemove ? "t" : "f") +
+                    " SAVE="   + (_btnSave   ? "t" : "f") +
+                    " RABBIT=" + (_btnRabbit ? "t" : "f") +
+                    " SNAIL=" + (_btnSnail  ? "t" : "f"));
+            }
         }
 
         private void EnterBuilder()
@@ -831,21 +857,20 @@ namespace OneMoreClick.Views
             _isRunning = running;
             if (running)
             {
-                AddBtn.IsEnabled         = false;
-                RemoveBtn.IsEnabled      = false;
-                SaveBtn.IsEnabled        = false;
-                RabbitRunBtn.IsEnabled   = false;
-                SnailTurboBtn.IsEnabled  = false;
                 EmptyStartBtn.IsEnabled  = false;
                 CreatePlistBtn.IsEnabled = false;
                 ExportPlistBtn.IsEnabled = false;
                 ImportPlistBtn.IsEnabled = false;
+                // Add/Remove/Save/Rabbit/Snail are refreshed below via the running flag.
             }
             else
             {
-                EmptyStartBtn.IsEnabled = _plist.Count > 0;
-                RefreshButtonStates();
+                EmptyStartBtn.IsEnabled  = _plist.Count > 0;
+                CreatePlistBtn.IsEnabled = true;
+                ExportPlistBtn.IsEnabled = _plist.Count > 0;
+                ImportPlistBtn.IsEnabled = true;
             }
+            RefreshButtonStates();
         }
         // ---------------------- SOURCE tree (This PC -> drives -> folders, lazy) ----------------------
         private void InitSourceTree()
@@ -1255,6 +1280,7 @@ namespace OneMoreClick.Views
             }
             Log(string.Format("[DISCOVERY] family candidates: inno={0} nsis={1} msi={2} installshield={3} other={4} unknown={5}",
                 famInno, famNsis, famMsi, famInstallShield, famOther, famUnknown));
+            RefreshButtonStates();
         }
 
         // ----------------------------------------------------------------------------------

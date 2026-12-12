@@ -244,6 +244,55 @@ class ColumnLayoutTests
             Check("A9 no Record/Save on overflow: pin not applied", !pin.Applied);
         }
 
+        // ---- BSM (Round A5): ButtonStateMatrix.Compute truth table ----
+        static void Bsm(string name, ButtonStateMatrix.ButtonStates s,
+            bool add, bool remove, bool save, bool rabbit, bool snail)
+        {
+            Check(name + " ADD",    s.Add    == add,    s.Add.ToString());
+            Check(name + " REMOVE", s.Remove == remove, s.Remove.ToString());
+            Check(name + " SAVE",   s.Save   == save,   s.Save.ToString());
+            Check(name + " RABBIT", s.Rabbit == rabbit, s.Rabbit.ToString());
+            Check(name + " SNAIL",  s.Snail  == snail,  s.Snail.ToString());
+        }
+
+        {
+            // 1 empty queue, NewUnsaved, not running -> nothing enabled
+            Bsm("BSM empty NewUnsaved",
+                ButtonStateMatrix.Compute(0, 0, 0, false, false, false),
+                false, false, false, false, false);
+            // 2 empty queue, SavedClean, not running -> nothing enabled (plCount == 0)
+            Bsm("BSM empty SavedClean",
+                ButtonStateMatrix.Compute(0, 0, 0, false, true, false),
+                false, false, false, false, false);
+            // 3 SOURCE selection only, empty PLIST -> ADD only
+            Bsm("BSM srcSel only",
+                ButtonStateMatrix.Compute(1, 0, 0, false, false, false),
+                true, false, false, false, false);
+            // 4 PLIST selection + Dirty, plCount=2 -> REMOVE + SAVE only
+            Bsm("BSM plSel Dirty",
+                ButtonStateMatrix.Compute(0, 1, 2, true, false, false),
+                false, true, true, false, false);
+            // 5 SavedClean, plCount=2, no selection -> RABBIT + SNAIL only
+            Bsm("BSM SavedClean hasPlist",
+                ButtonStateMatrix.Compute(0, 0, 2, false, true, false),
+                false, false, false, true, true);
+            // 6 Dirty, plCount=2, both selections -> ADD + REMOVE + SAVE only
+            Bsm("BSM Dirty both sel",
+                ButtonStateMatrix.Compute(2, 2, 2, true, false, false),
+                true, true, true, false, false);
+            // 7 running=true -> all five false regardless of other conditions
+            Bsm("BSM running saved+sel",
+                ButtonStateMatrix.Compute(2, 2, 2, false, true, true),
+                false, false, false, false, false);
+            Bsm("BSM running dirty+sel",
+                ButtonStateMatrix.Compute(2, 2, 2, true, false, true),
+                false, false, false, false, false);
+            // 8 NewUnsaved, plCount=2 -> SAVE off (not dirty), RABBIT/SNAIL off (not saved)
+            Bsm("BSM NewUnsaved hasPlist",
+                ButtonStateMatrix.Compute(0, 0, 2, false, false, false),
+                false, false, false, false, false);
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0 ? "ColumnLayoutTests: ALL PASS" : fails + " FAILURES");
         return fails == 0 ? 0 : 1;
