@@ -25,4 +25,7 @@ dotnet test tests/unit/
 
 ## Status
 
-All pending, not yet created.
+Three net48 unit suites exist under `tests/unit/` and are run directly as executables
+(`dotnet test` is not used for these net48 suites): `ColumnLayoutTests`, `LayoutStoreTests`,
+`InstallerSafetyTests`. Build each with `dotnet build -c Release`, then run the produced
+`bin\Release\net48\*.exe`.

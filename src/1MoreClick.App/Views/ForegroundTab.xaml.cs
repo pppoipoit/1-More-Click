@@ -1946,8 +1946,8 @@ namespace OneMoreClick.Views
         private void Log(string text)
         {
             var ts = DateTime.Now.ToString("HH:mm:ss");
-            LogText.Text += $"\n[{ts}] {text}";
-            LogScroll.ScrollToBottom();
+            LogText.AppendText($"\n[{ts}] {text}");
+            if (LogText.SelectionLength == 0) LogText.ScrollToEnd();
         }
 
         // ========== REAL PROCESS LAUNCHER ==========
@@ -2020,9 +2020,9 @@ namespace OneMoreClick.Views
                 // ends with '\n', so append without a leading newline would glue [FAIL] onto the
                 // previous line. Guarantee every entry starts on its own line.
                 if (LogText.Text.Length > 0 && !LogText.Text.EndsWith("\n"))
-                    LogText.Text += "\n";
-                LogText.Text += message + "\n";
-                LogScroll.ScrollToBottom();
+                    LogText.AppendText("\n");
+                LogText.AppendText(message + "\n");
+                if (LogText.SelectionLength == 0) LogText.ScrollToEnd();
             });
         }
 

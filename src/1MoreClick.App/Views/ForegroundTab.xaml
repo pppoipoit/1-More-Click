@@ -768,9 +768,20 @@
                 <!-- log panel (tall, empty until first log line) -->
                 <ScrollViewer Grid.Row="1" x:Name="LogScroll"
                               Style="{StaticResource TerminalBox}"
-                              VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="LogText" Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <TextBox x:Name="LogText"
+                             IsReadOnly="True"
+                             IsReadOnlyCaretVisible="False"
+                             IsUndoEnabled="False"
+                             BorderThickness="0"
+                             Background="{DynamicResource BgLogBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontFamily="Consolas"
+                             FontSize="11"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"/>
                 </ScrollViewer>
 
                 <!-- hint card -->
