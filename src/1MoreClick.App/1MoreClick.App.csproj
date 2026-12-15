@@ -51,8 +51,25 @@
           DestinationFolder="$(OutputReadyDir)"
           SkipUnchangedFiles="false" />
 
+    <!-- T3: Deploy silent-switch library data files next to the exe at BOTH destinations. -->
+    <ItemGroup Condition="Exists('$(ProjectDir)Data\')">
+      <SwitchDbFiles Include="$(ProjectDir)Data\*.json" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(SwitchDbFiles)"
+          DestinationFolder="$(PortableDir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(ProjectDir)Data\')" />
+
+    <Copy SourceFiles="@(SwitchDbFiles)"
+          DestinationFolder="$(OutputReadyDir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(ProjectDir)Data\')" />
+
     <Message Importance="high" Text="Copied version.json to Portable: $(PortableDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
     <Message Importance="high" Text="Copied version.json to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(ProjectDir)..\..\version.json')" />
+    <Message Importance="high" Text="Copied switch DB files to Portable: $(PortableDir)" Condition="Exists('$(ProjectDir)Data\')" />
+    <Message Importance="high" Text="Copied switch DB files to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(ProjectDir)Data\')" />
 
     <Message Importance="high" Text="Copied full output set to Portable: $(PortableDir)" Condition="Exists('$(OutputDir)')" />
     <Message Importance="high" Text="Copied full output set to OUTPUT_READY: $(OutputReadyDir)" Condition="Exists('$(OutputDir)')" />

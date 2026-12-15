@@ -42,6 +42,62 @@ namespace OneMoreClick.Core
     }
 
     /// <summary>
+    /// Single local-learned scan entry from LocalLearned.json.
+    /// </summary>
+    public class LocalLearnedEntry
+    {
+        public string FileName { get; set; }
+        public string FullPath { get; set; }
+        public string Family { get; set; }
+        public string ReadStatus { get; set; }
+        public bool Verified { get; set; }
+        public string CandidateSwitch { get; set; }
+        public string Evidence { get; set; }
+        public string Confidence { get; set; }
+        public bool IsInstallerCandidate { get; set; }
+        public string Source { get; set; }
+        public string DbMatch { get; set; }
+        public long SizeBytes { get; set; }
+        public string VolumeLabel { get; set; }
+        public string VolumeSerial { get; set; }
+
+        public LocalLearnedEntry()
+        {
+            FileName = string.Empty;
+            FullPath = string.Empty;
+            Family = string.Empty;
+            ReadStatus = string.Empty;
+            Verified = false;
+            CandidateSwitch = string.Empty;
+            Evidence = string.Empty;
+            Confidence = string.Empty;
+            IsInstallerCandidate = false;
+            Source = string.Empty;
+            DbMatch = string.Empty;
+            SizeBytes = 0;
+            VolumeLabel = string.Empty;
+            VolumeSerial = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// LocalLearned database loaded from JSON: { "SchemaVersion": N, "Entries": [ ... ] }.
+    /// </summary>
+    public class LocalLearnedDB
+    {
+        public int SchemaVersion { get; set; }
+        public List<string> ExcludedRoots { get; set; }
+        public List<LocalLearnedEntry> Entries { get; set; }
+
+        public LocalLearnedDB()
+        {
+            SchemaVersion = 0;
+            ExcludedRoots = new List<string>();
+            Entries = new List<LocalLearnedEntry>();
+        }
+    }
+
+    /// <summary>
     /// One installer discovered by InstallerDiscovery.ScanFolder.
     /// </summary>
     public class DiscoveredInstaller
@@ -318,6 +374,86 @@ namespace OneMoreClick.Core
             catch (Exception)
             {
                 // Best-effort save; this library never throws.
+            }
+        }
+
+        /// <summary>
+        /// Load a LocalLearnedDB from JSON. Missing/invalid file -> empty DB, no exception.
+        /// </summary>
+        public static LocalLearnedDB LoadLocalLearnedDB(string jsonPath)
+        {
+            var empty = new LocalLearnedDB();
+            try
+            {
+                if (string.IsNullOrEmpty(jsonPath)) return empty;
+                if (!File.Exists(jsonPath)) return empty;
+
+                string json;
+                try
+                {
+                    json = File.ReadAllText(jsonPath, Encoding.UTF8);
+                }
+                catch (Exception)
+                {
+                    return empty;
+                }
+                if (string.IsNullOrEmpty(json)) return empty;
+
+                LocalLearnedDB parsed;
+                try
+                {
+                    parsed = JsonConvert.DeserializeObject<LocalLearnedDB>(json);
+                }
+                catch (Exception)
+                {
+                    return empty;
+                }
+                if (parsed == null || parsed.Entries == null) return empty;
+                return parsed;
+            }
+            catch (Exception)
+            {
+                return empty;
+            }
+        }
+
+        /// <summary>
+        /// Load a ChocolateySwitchDB from JSON. Missing/invalid file -> empty DB, no exception.
+        /// </summary>
+        public static ChocolateySwitchDB LoadChocolateyDB(string jsonPath)
+        {
+            var empty = new ChocolateySwitchDB();
+            try
+            {
+                if (string.IsNullOrEmpty(jsonPath)) return empty;
+                if (!File.Exists(jsonPath)) return empty;
+
+                string json;
+                try
+                {
+                    json = File.ReadAllText(jsonPath, Encoding.UTF8);
+                }
+                catch (Exception)
+                {
+                    return empty;
+                }
+                if (string.IsNullOrEmpty(json)) return empty;
+
+                ChocolateySwitchDB parsed;
+                try
+                {
+                    parsed = JsonConvert.DeserializeObject<ChocolateySwitchDB>(json);
+                }
+                catch (Exception)
+                {
+                    return empty;
+                }
+                if (parsed == null || parsed.Entries == null) return empty;
+                return parsed;
+            }
+            catch (Exception)
+            {
+                return empty;
             }
         }
 

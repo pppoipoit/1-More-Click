@@ -40,6 +40,16 @@ if (Test-Path -LiteralPath $t2MapSourceDir) {
     Write-Host "[WARN] t2_map source directory not found: $t2MapSourceDir" -ForegroundColor Yellow
 }
 
+# Silent-switch library data files: expected next to the exe at BOTH destinations (Portable\\ and OUTPUT_READY\\Portable\).
+$dataDir = Join-Path $repoRoot "src\\1MoreClick.App\\Data"
+if (Test-Path -LiteralPath $dataDir) {
+    Get-ChildItem -LiteralPath $dataDir -File -Filter "*.json" | ForEach-Object {
+        $expected.Add([pscustomobject]@{ Name = $_.Name; Source = $_.FullName })
+    }
+} else {
+    Write-Host "[WARN] Data directory not found: $dataDir" -ForegroundColor Yellow
+}
+
 $errors = New-Object System.Collections.Generic.List[string]
 $checked = 0
 

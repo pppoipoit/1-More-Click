@@ -1,0 +1,11 @@
+{
+  "Entries": [
+    { "FileName": "chrome.exe", "SilentSwitch": "/silent /install", "Notes": "Google Chrome (offline installer)" },
+    { "FileName": "firefox.exe", "SilentSwitch": "-ms", "Notes": "Mozilla Firefox" },
+    { "FileName": "vscode.exe", "SilentSwitch": "/verysilent /mergetasks=!runcode", "Notes": "Visual Studio Code" },
+    { "FileName": "7z.exe", "SilentSwitch": "/S", "Notes": "7-Zip" },
+    { "FileName": "notepad++.exe", "SilentSwitch": "/S", "Notes": "Notepad++" },
+    { "FileName": "vlc.exe", "SilentSwitch": "/S", "Notes": "VLC Media Player" },
+    { "FileName": "git.exe", "SilentSwitch": "/verysilent /norestart", "Notes": "Git for Windows" }
+  ]
+}

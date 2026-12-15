@@ -186,6 +186,9 @@ namespace OneMoreClick.Views
 
         private bool _isRunning;
 
+        // T4: switch DB context loaded at startup from the app's Data folder.
+        private SwitchDbContext _switchDb;
+
         // R6: last emitted action-bar button 5-tuple; [BTN] log fires only on actual change.
         private bool _btnAdd, _btnRemove, _btnSave, _btnRabbit, _btnSnail;
         private bool _btnLogged;
@@ -212,6 +215,30 @@ namespace OneMoreClick.Views
             // D3: LayoutStore — load BEFORE first populate so persisted widths apply.
             _layoutStore = new LayoutStore(AppDomain.CurrentDomain.BaseDirectory, s => Dispatcher.BeginInvoke(new Action(() => Log(s))));
             _layoutStore.Load();
+
+            // T4: load silent-switch databases from the app's Data folder at startup.
+            // Convention: AppDomain.CurrentDomain.BaseDirectory\Data\<file>.json (same pattern as LayoutStore base dir).
+            string dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+            _switchDb = SwitchResolver.Load(dataDir);
+            int ssCount = _switchDb?.SilentSwitchDb?.Entries?.Count ?? 0;
+            int chocoCount = _switchDb?.ChocolateyDb?.Entries?.Count ?? 0;
+            int learnedCount = _switchDb?.LocalLearnedDb?.Entries?.Count ?? 0;
+            Log(string.Format("[SWITCHDB] loaded silent={0} choco={1} learned={2} from {3}", ssCount, chocoCount, learnedCount, dataDir));
+            if (!Directory.Exists(dataDir))
+            {
+                Log("[SWITCHDB] missing Data folder — continuing with empty databases.");
+            }
+            else
+            {
+                foreach (string dbFile in new string[] { "SilentSwitchDB.json", "LocalLearned.json", "ChocolateySwitchDB.json" })
+                {
+                    string dbPath = Path.Combine(dataDir, dbFile);
+                    if (!File.Exists(dbPath))
+                    {
+                        Log("[SWITCHDB] missing " + dbFile + " — continuing with the others.");
+                    }
+                }
+            }
 
             // Close save: persist any user-initiated layout changes on exit (reason=close).
             this.Unloaded += (s, e) => { try { _layoutStore.Save("close"); } catch { } };
@@ -1043,14 +1070,13 @@ namespace OneMoreClick.Views
                 }
 
                 var doc = result.Document;
-                var dbs = LoadSwitchDbs();
                 string anchorRoot = ComposeAnchorRoot(doc);
 
                 _plist.Clear();
                 if (doc.MainAuto != null)
                 {
                     foreach (var entry in doc.MainAuto)
-                        _plist.Add(EntryToVm(entry, anchorRoot, dbs));
+                        _plist.Add(EntryToVm(entry, anchorRoot));
                 }
 
                 _sourcePath = file;
@@ -1098,59 +1124,22 @@ namespace OneMoreClick.Views
             Log("[UI] create_plist -> builder (no dialog)");
         }
 
-        // silent-switch DB lookup (local-learned first, then builtin-db)
-        private sealed class SwitchDbPair
+        // T4: silent-switch DB lookup via SwitchResolver (P3: SilentSwitchDB > LocalLearned Verified > LocalLearned Candidate).
+        // Exact filename match only (P1), case-insensitive, after trimming. No fuzzy matching.
+
+        // T4: resolve switch + family for a file name at ADD time. Returns match source, switch value, family.
+        private void ResolveSwitch(string fileName, out string matchSource, out string switchValue, out string family)
         {
-            public SilentSwitchDB Builtin;
-            public SilentSwitchDB Local;
-        }
+            matchSource = "none";
+            switchValue = string.Empty;
+            family = string.Empty;
 
-        private SwitchDbPair LoadSwitchDbs()
-        {
-            var pair = new SwitchDbPair { Builtin = new SilentSwitchDB(), Local = new SilentSwitchDB() };
-            try
-            {
-                string kbDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KnowledgeBase");
-                pair.Builtin = InstallerDiscovery.LoadDB(Path.Combine(kbDir, "SilentSwitchDB.json"));
-                pair.Local = InstallerDiscovery.LoadDB(Path.Combine(kbDir, "LocalLearned.json"));
-            }
-            catch
-            {
-                // best-effort: empty DBs -> every entry shows Status=unknown / Switch=""
-            }
-            return pair;
-        }
+            if (_switchDb == null) return;
 
-        private static SilentSwitchEntry FindSwitchEntry(SilentSwitchDB db, string fileName)
-        {
-            if (db == null || db.Entries == null || string.IsNullOrEmpty(fileName)) return null;
-            foreach (var entry in db.Entries)
-                if (entry != null && string.Equals(entry.FileName, fileName, StringComparison.OrdinalIgnoreCase))
-                    return entry;
-            return null;
-        }
-
-        // local-learned first (priority), then builtin-db -> Status known/no-switch/unknown
-        private void LookupSwitch(string fileName, SwitchDbPair dbs, out string status, out string dbSwitch, out string dbSource)
-        {
-            status = "unknown";
-            dbSwitch = string.Empty;
-            dbSource = "none";
-
-            var match = FindSwitchEntry(dbs.Local, fileName);
-            if (match == null)
-            {
-                match = FindSwitchEntry(dbs.Builtin, fileName);
-                if (match != null) dbSource = "builtin-db";
-            }
-            else
-            {
-                dbSource = "local-learned";
-            }
-
-            if (match == null) return;
-            dbSwitch = match.SilentSwitch ?? string.Empty;
-            status = string.IsNullOrEmpty(match.SilentSwitch) ? "no-switch" : "known";
+            var result = SwitchResolver.Lookup(fileName, _switchDb);
+            matchSource = result.MatchSource;
+            switchValue = result.Switch ?? string.Empty;
+            family = result.Family ?? string.Empty;
         }
 
         private static bool IsTurboCompatibleFile(string fileName)
@@ -1173,7 +1162,7 @@ namespace OneMoreClick.Views
             return root;
         }
 
-        private FgFileVm EntryToVm(PlistEntry entry, string anchorRoot, SwitchDbPair dbs)
+        private FgFileVm EntryToVm(PlistEntry entry, string anchorRoot)
         {
             string relative = entry.RelativePath ?? string.Empty;
             string fullPath;
@@ -1189,8 +1178,10 @@ namespace OneMoreClick.Views
                 : entry.AppName;
             if (string.IsNullOrEmpty(lookupName)) lookupName = entry.AppName ?? string.Empty;
 
-            string status, dbSwitch, dbSource;
-            LookupSwitch(lookupName, dbs, out status, out dbSwitch, out dbSource);
+            // T4: resolve switch per P1/P3 using _switchDb (loaded at startup).
+            string matchSource, dbSwitch, family;
+            ResolveSwitch(lookupName, out matchSource, out dbSwitch, out family);
+            string status = (matchSource == "none") ? "unknown" : "known";
 
             var vm = CreateRowVm(fullPath);
             vm.FullPath = fullPath;
@@ -1200,7 +1191,8 @@ namespace OneMoreClick.Views
             // Status column stays independent — DB value only. "unknown" stays "unknown".
             // Truth is enforced by the execution gate, not by column cosmetics.
             vm.Status = status;
-            vm.Switch = !string.IsNullOrEmpty(entry.Switch) ? entry.Switch : (dbSwitch ?? string.Empty);
+            // Prefer the entry's own Switch (from .1mt file), fall back to DB-resolved switch.
+            vm.Switch = !string.IsNullOrEmpty(entry.Switch) ? entry.Switch : dbSwitch;
             vm.TurboCompatible = IsTurboCompatibleFile(relative);
             return vm;
         }
@@ -1492,7 +1484,6 @@ namespace OneMoreClick.Views
                 _originalDrive = string.IsNullOrEmpty(drive) ? string.Empty : drive.TrimEnd('\\');
             }
 
-            var dbs = LoadSwitchDbs();
             int added = 0, dup = 0;
             foreach (var item in selected)
             {
@@ -1523,12 +1514,17 @@ namespace OneMoreClick.Views
                     continue; // skip adding to PLIST
                 }
 
+                // T4: resolve switch per P1/P3 and write into PLIST row's Switch column.
+                string matchSource, switchValue, family;
+                ResolveSwitch(item.Name, out matchSource, out switchValue, out family);
+                vm.Switch = switchValue;
                 // Status column stays independent — DB value only. "unknown" stays "unknown".
                 // Truth is enforced by the execution gate, not by column cosmetics.
-                string plistStatus = LookupStatusOnly(item.Name, dbs);
-                vm.Status = plistStatus;
-                vm.Switch = LookupSwitchOnly(item.Name, dbs);
+                vm.Status = (matchSource == "none") ? "unknown" : "known";
                 vm.TurboCompatible = IsTurboCompatibleFile(item.Name);
+                string switchDisplay = string.IsNullOrEmpty(switchValue) ? "-" : switchValue;
+                string familyDisplay = string.IsNullOrEmpty(family) ? "-" : family;
+                Log("[SWITCH] file=" + item.Name + " match=" + matchSource + " switch=" + switchDisplay + " family=" + familyDisplay);
                 // preserve source badge (same file → same bucket)
                 vm.SafetyLabel = item.SafetyLabel;
                 vm.SafetyColor = item.SafetyColor;
@@ -1560,20 +1556,6 @@ namespace OneMoreClick.Views
             UpdateScreen();
             RefreshButtonStates();
             Log(string.Format(">> REMOVE: -{0} โ’ PLIST {1} items", selected.Count, _plist.Count));
-        }
-
-        private string LookupStatusOnly(string fileName, SwitchDbPair dbs)
-        {
-            string status, dbSwitch, dbSource;
-            LookupSwitch(fileName, dbs, out status, out dbSwitch, out dbSource);
-            return status;
-        }
-
-        private string LookupSwitchOnly(string fileName, SwitchDbPair dbs)
-        {
-            string status, dbSwitch, dbSource;
-            LookupSwitch(fileName, dbs, out status, out dbSwitch, out dbSource);
-            return dbSwitch;
         }
 
         private static string MakeRelative(string root, string path)
@@ -1731,10 +1713,42 @@ namespace OneMoreClick.Views
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
 
+            // T5 Rule A: partition into runnable (Switch non-empty) and skipped.
+            var runnableSet = execSet.Where(vm => !string.IsNullOrEmpty(vm.Switch)).ToList();
+            var skippedSet = execSet.Where(vm => string.IsNullOrEmpty(vm.Switch)).ToList();
+
+            foreach (var vm in skippedSet)
+            {
+                vm.Status = "Skip";
+                Log("[RUN] skip reason=no-silent-switch file=" + vm.Name);
+            }
+
+            if (skippedSet.Count > 0)
+            {
+                string skippedNames = string.Join(", ", skippedSet.Select(vm => vm.Name));
+                MessageBox.Show(
+                    "รายการต่อไปนี้ข้ามการรันเนื่องจากไม่มี silent switch:\\n" + skippedNames,
+                    "ข้ามการรัน",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+
+            if (runnableSet.Count == 0)
+            {
+                Log("[RUN] nothing runnable (0 of " + execSet.Count + ")");
+                MessageBox.Show(
+                    "ไม่มีรายการใดที่สามารถรันได้ (ทุกแถวไม่มี silent switch)",
+                    "ไม่มีรายการที่รันได้",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                SetRunState(false);
+                return;
+            }
+
             SetRunState(true);
             _ = Task.Run(() =>
             {
-                var doc = BuildPlistDocumentFromUI(execSet);
+                var doc = BuildPlistDocumentFromUI(runnableSet);
                 var root = _anchorRoot ?? "C:\\";
                 var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.RabbitRun, new RealProcessLauncher(), (entry) =>
                 {
@@ -1750,8 +1764,8 @@ namespace OneMoreClick.Views
                     {
                         MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
-                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary);
-                    Log("[SAFETY] RUN execution set=" + execSet.Count + " item(s)");
+                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
+                    Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
                     SetRunState(false);
                 });
             });
@@ -1792,10 +1806,42 @@ namespace OneMoreClick.Views
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
 
+            // T5 Rule A: partition into runnable (Switch non-empty) and skipped.
+            var runnableSet = execSet.Where(vm => !string.IsNullOrEmpty(vm.Switch)).ToList();
+            var skippedSet = execSet.Where(vm => string.IsNullOrEmpty(vm.Switch)).ToList();
+
+            foreach (var vm in skippedSet)
+            {
+                vm.Status = "Skip";
+                Log("[RUN] skip reason=no-silent-switch file=" + vm.Name);
+            }
+
+            if (skippedSet.Count > 0)
+            {
+                string skippedNames = string.Join(", ", skippedSet.Select(vm => vm.Name));
+                MessageBox.Show(
+                    "รายการต่อไปนี้ข้ามการรันเนื่องจากไม่มี silent switch:\\n" + skippedNames,
+                    "ข้ามการรัน",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+
+            if (runnableSet.Count == 0)
+            {
+                Log("[RUN] nothing runnable (0 of " + execSet.Count + ")");
+                MessageBox.Show(
+                    "ไม่มีรายการใดที่สามารถรันได้ (ทุกแถวไม่มี silent switch)",
+                    "ไม่มีรายการที่รันได้",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                SetRunState(false);
+                return;
+            }
+
             SetRunState(true);
             _ = Task.Run(() =>
             {
-                var doc = BuildPlistDocumentFromUI(execSet);
+                var doc = BuildPlistDocumentFromUI(runnableSet);
                 var root = _anchorRoot ?? "C:\\";
                 var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.SnailTurbo, new RealProcessLauncher(), (entry) =>
                 {
@@ -1811,8 +1857,8 @@ namespace OneMoreClick.Views
                     {
                         MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
-                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary);
-                    Log("[SAFETY] RUN execution set=" + execSet.Count + " item(s)");
+                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
+                    Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
                     SetRunState(false);
                 });
             });
