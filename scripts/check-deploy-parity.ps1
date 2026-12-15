@@ -42,9 +42,10 @@ if (Test-Path -LiteralPath $t2MapSourceDir) {
 
 # Silent-switch library data files: expected next to the exe at BOTH destinations (Portable\\ and OUTPUT_READY\\Portable\).
 $dataDir = Join-Path $repoRoot "src\\1MoreClick.App\\Data"
+$flatDbNames = @("SilentSwitchDB.json","LocalLearned.json","ChocolateySwitchDB.json")
 if (Test-Path -LiteralPath $dataDir) {
     Get-ChildItem -LiteralPath $dataDir -File -Filter "*.json" | ForEach-Object {
-        $expected.Add([pscustomobject]@{ Name = $_.Name; Source = $_.FullName })
+        $expected.Add([pscustomobject]@{ Name = "Data\" + $_.Name; Source = $_.FullName })
     }
 } else {
     Write-Host "[WARN] Data directory not found: $dataDir" -ForegroundColor Yellow
@@ -70,6 +71,22 @@ function Check-File([object]$item, [string]$destDir) {
 foreach ($item in $expected) {
     Check-File $item $d1
     Check-File $item $d2
+}
+
+# --- Regression guard: no flat switch-DB JSON at either Portable root ---------------------------
+# Any flat copy (Portable\<json> or OUTPUT_READY\Portable\<json>) is a redeployment of the old
+# buggy location and must fail the gate. The 3 JSONs belong under Data\ only.
+$flatDbGuardErrors = New-Object System.Collections.Generic.List[string]
+foreach ($destDir in @($d1, $d2)) {
+    foreach ($name in $flatDbNames) {
+        $flatPath = Join-Path -Path $destDir -ChildPath $name
+        if (Test-Path -LiteralPath $flatPath) {
+            $flatDbGuardErrors.Add('FLAT COPY FORBIDDEN in ' + $destDir + ' : ' + $name + '  (expected under Data\, not at the Portable root)')
+        }
+    }
+}
+if ($flatDbGuardErrors.Count -gt 0) {
+    $script:errors.AddRange($flatDbGuardErrors)
 }
 
 Write-Host "Checked $checked expected deployed file(s) x 2 destinations."
