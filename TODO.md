@@ -3,10 +3,11 @@ TODO — 1MoreClick
 - [x] R4: b3b360e Pin visual-only + zero-sum removal (A9) — committed (NOT owner-runtime-verified, UAC blocks agent session)
 - [x] R3: ef70774 LayoutStore migration + real order persistence — committed (NOT owner-runtime-verified, UAC blocks agent session)
 - [x] R2: bfe42ba ColumnSeparatorBrush restore + non-throwing lookup — committed (NOT owner-runtime-verified, UAC blocks agent session)
-- [ ] R6: buttons visual truth — pending
-- [ ] R7: Scan Folder cosmetic — pending
-- [ ] R8: owner smoke on integration build — pending (UAC blocks agent session)
-- [ ] R9: release into main — pending
+- [x] R6: buttons visual truth — 007169d committed
+- [x] R7: toolbar parity, disabled cursor, REMOVE arrow direction, log formats — 17e338a committed
+- [x] R8: selectable foreground log; drop cancelled disabled-cursor setter — 2a6281f committed
+- [x] R9: silent-switch library shipped + exact-name lookup + rule A — c02e791 committed
+- [x] R9b: Data subfolder deploy + parity guard — e2875e4 committed
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
@@ -938,4 +939,9 @@ TODO — 1MoreClick
 - [x] Recover source code (C# WPF)
 - [x] Separate OneMoreClick.Core as library
 - [x] Set up Git repository
+
+## Open
+- [ ] Library backend rework: hash key, module split, rules-as-data, import/export/clear/create (L1)
+- [ ] UIAuto: PowerShell recipes for UI automation
+- [ ] Verification mode
 - [x] Update project documentation

@@ -1,4 +1,12 @@
 # CHANGELOG — 1MoreClick
+### [UNRELEASED] - Merge-branch commits since R5 + current round (integrate/auto-pilot)
+- 007169d fix(ui): button enabled-state visual truth + state matrix log (A5)
+- 17e338a fix(ui): toolbar parity, disabled cursor, REMOVE arrow direction, log line formats (A6/A10/A12/A13)
+- 2a6281f fix(ui): selectable foreground log; drop cancelled disabled-cursor setter (A14/A10)
+- c02e791 feat(switch): ship silent-switch library + exact-name lookup at ADD + rule A skip
+- e2875e4 fix(switch): deploy library into Data subfolder matching loader path; compute SwitchDB counts
+- fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (this round)
+
 ### [UNRELEASED] - b110: R5 encoding gate green + docs union (integrate/auto-pilot)
 - R5: Restored clean-comment versions of BackgroundCfgTab.Apply.Security.cs, .System.cs, .Explorer.cs, .Uac.cs from commit 3feb3c6; logic identical to main HEAD 63ee3a4 (0 non-comment diffs, 108 comment-only diff lines)
 - Encoding gate: check-encoding.ps1 exit 0, 83 files clean UTF-8 (no BOM, no stray FEFF, no mojibake)

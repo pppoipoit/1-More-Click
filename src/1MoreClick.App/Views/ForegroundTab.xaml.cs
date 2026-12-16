@@ -1717,6 +1717,11 @@ namespace OneMoreClick.Views
             var runnableSet = execSet.Where(vm => !string.IsNullOrEmpty(vm.Switch)).ToList();
             var skippedSet = execSet.Where(vm => string.IsNullOrEmpty(vm.Switch)).ToList();
 
+            // A11: lock the action bar before the first process launches so ADD/REMOVE/SAVE/
+            // RABBIT/SNAIL cannot be clicked while a run is in flight. SetRunState also
+            // refreshes button states and emits the [BTN] log line.
+            SetRunState(true);
+
             foreach (var vm in skippedSet)
             {
                 vm.Status = "Skip";
@@ -1745,29 +1750,34 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            SetRunState(true);
             _ = Task.Run(() =>
             {
-                var doc = BuildPlistDocumentFromUI(runnableSet);
-                var root = _anchorRoot ?? "C:\\";
-                var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.RabbitRun, new RealProcessLauncher(), (entry) =>
+                try
                 {
+                    var doc = BuildPlistDocumentFromUI(runnableSet);
+                    var root = _anchorRoot ?? "C:\\";
+                    var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.RabbitRun, new RealProcessLauncher(), (entry) =>
+                    {
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            AppendLog(string.Format("[{0}] {1} (ExitCode: {2}) - {3}", entry.Status, entry.AppName, entry.ExitCode, entry.Arguments));
+                            if (entry.Status == "WAIT") AppendLog("[SYSTEM] Reboot required. Queue halted.");
+                        });
+                    });
                     Application.Current.Dispatcher.Invoke(() =>
                     {
-                        AppendLog(string.Format("[{0}] {1} (ExitCode: {2}) - {3}", entry.Status, entry.AppName, entry.ExitCode, entry.Arguments));
-                        if (entry.Status == "WAIT") AppendLog("[SYSTEM] Reboot required. Queue halted.");
+                        if (result.RebootPending)
+                        {
+                            MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        }
+                        AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
+                        Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
                     });
-                });
-                Application.Current.Dispatcher.Invoke(() =>
+                }
+                finally
                 {
-                    if (result.RebootPending)
-                    {
-                        MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    }
-                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
-                    Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
-                    SetRunState(false);
-                });
+                    Application.Current.Dispatcher.Invoke(() => SetRunState(false));
+                }
             });
         }
 
@@ -1810,6 +1820,11 @@ namespace OneMoreClick.Views
             var runnableSet = execSet.Where(vm => !string.IsNullOrEmpty(vm.Switch)).ToList();
             var skippedSet = execSet.Where(vm => string.IsNullOrEmpty(vm.Switch)).ToList();
 
+            // A11: lock the action bar before the first process launches so ADD/REMOVE/SAVE/
+            // RABBIT/SNAIL cannot be clicked while a run is in flight. SetRunState also
+            // refreshes button states and emits the [BTN] log line.
+            SetRunState(true);
+
             foreach (var vm in skippedSet)
             {
                 vm.Status = "Skip";
@@ -1838,29 +1853,34 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            SetRunState(true);
             _ = Task.Run(() =>
             {
-                var doc = BuildPlistDocumentFromUI(runnableSet);
-                var root = _anchorRoot ?? "C:\\";
-                var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.SnailTurbo, new RealProcessLauncher(), (entry) =>
+                try
                 {
+                    var doc = BuildPlistDocumentFromUI(runnableSet);
+                    var root = _anchorRoot ?? "C:\\";
+                    var result = ExecutionEngine.RunQueue(doc, root, ExecutionMode.SnailTurbo, new RealProcessLauncher(), (entry) =>
+                    {
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            AppendLog(string.Format("[{0}] {1} (ExitCode: {2}) - {3}", entry.Status, entry.AppName, entry.ExitCode, entry.Arguments));
+                            if (entry.Status == "WAIT") AppendLog("[SYSTEM] Reboot required. Queue halted.");
+                        });
+                    });
                     Application.Current.Dispatcher.Invoke(() =>
                     {
-                        AppendLog(string.Format("[{0}] {1} (ExitCode: {2}) - {3}", entry.Status, entry.AppName, entry.ExitCode, entry.Arguments));
-                        if (entry.Status == "WAIT") AppendLog("[SYSTEM] Reboot required. Queue halted.");
+                        if (result.RebootPending)
+                        {
+                            MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        }
+                        AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
+                        Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
                     });
-                });
-                Application.Current.Dispatcher.Invoke(() =>
+                }
+                finally
                 {
-                    if (result.RebootPending)
-                    {
-                        MessageBox.Show("ต้องรีบูตเครื่อง คำสั่งบางรายการในคิวต้องการรีบูตเพื่อให้การตั้งค่ามีผล โปรดรีบูตแล้วรันคิวใหม่", "Reboot Required", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    }
-                    AppendLog("[SYSTEM] Queue finished. Summary: " + result.Summary + ", Skipped(no-switch): " + skippedSet.Count);
-                    Log("[SAFETY] RUN execution set=" + runnableSet.Count + " item(s), skipped=" + skippedSet.Count + " item(s)");
-                    SetRunState(false);
-                });
+                    Application.Current.Dispatcher.Invoke(() => SetRunState(false));
+                }
             });
         }
 

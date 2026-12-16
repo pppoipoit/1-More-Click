@@ -68,6 +68,7 @@ function Check-File([object]$item, [string]$destDir) {
     }
 }
 
+$itemCount = $expected.Count
 foreach ($item in $expected) {
     Check-File $item $d1
     Check-File $item $d2
@@ -89,7 +90,7 @@ if ($flatDbGuardErrors.Count -gt 0) {
     $script:errors.AddRange($flatDbGuardErrors)
 }
 
-Write-Host "Checked $checked expected deployed file(s) x 2 destinations."
+Write-Host "Checked $itemCount expected deployed file(s) x 2 destinations = $checked checks."
 if ($errors.Count -gt 0) {
     Write-Host "Deploy parity FAILED with $($errors.Count) error(s):" -ForegroundColor Red
     foreach ($e in $errors) { Write-Host "  - $e" -ForegroundColor Red }
