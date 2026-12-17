@@ -319,45 +319,7 @@ namespace OneMoreClick.Core
             }
         }
 
-        /// <summary>
-        /// Load a SilentSwitchDB from JSON. Missing/invalid file -> empty DB, no exception.
-        /// </summary>
-        public static SilentSwitchDB LoadDB(string jsonPath)
-        {
-            var empty = new SilentSwitchDB();
-            try
-            {
-                if (string.IsNullOrEmpty(jsonPath)) return empty;
-                if (!File.Exists(jsonPath)) return empty;
 
-                string json;
-                try
-                {
-                    json = File.ReadAllText(jsonPath, Encoding.UTF8);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (string.IsNullOrEmpty(json)) return empty;
-
-                SilentSwitchDB parsed;
-                try
-                {
-                    parsed = JsonConvert.DeserializeObject<SilentSwitchDB>(json);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (parsed == null || parsed.Entries == null) return empty;
-                return parsed;
-            }
-            catch (Exception)
-            {
-                return empty;
-            }
-        }
 
         /// <summary>
         /// Save a SilentSwitchDB to JSON with Formatting.Indented.
@@ -377,85 +339,7 @@ namespace OneMoreClick.Core
             }
         }
 
-        /// <summary>
-        /// Load a LocalLearnedDB from JSON. Missing/invalid file -> empty DB, no exception.
-        /// </summary>
-        public static LocalLearnedDB LoadLocalLearnedDB(string jsonPath)
-        {
-            var empty = new LocalLearnedDB();
-            try
-            {
-                if (string.IsNullOrEmpty(jsonPath)) return empty;
-                if (!File.Exists(jsonPath)) return empty;
 
-                string json;
-                try
-                {
-                    json = File.ReadAllText(jsonPath, Encoding.UTF8);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (string.IsNullOrEmpty(json)) return empty;
-
-                LocalLearnedDB parsed;
-                try
-                {
-                    parsed = JsonConvert.DeserializeObject<LocalLearnedDB>(json);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (parsed == null || parsed.Entries == null) return empty;
-                return parsed;
-            }
-            catch (Exception)
-            {
-                return empty;
-            }
-        }
-
-        /// <summary>
-        /// Load a ChocolateySwitchDB from JSON. Missing/invalid file -> empty DB, no exception.
-        /// </summary>
-        public static ChocolateySwitchDB LoadChocolateyDB(string jsonPath)
-        {
-            var empty = new ChocolateySwitchDB();
-            try
-            {
-                if (string.IsNullOrEmpty(jsonPath)) return empty;
-                if (!File.Exists(jsonPath)) return empty;
-
-                string json;
-                try
-                {
-                    json = File.ReadAllText(jsonPath, Encoding.UTF8);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (string.IsNullOrEmpty(json)) return empty;
-
-                ChocolateySwitchDB parsed;
-                try
-                {
-                    parsed = JsonConvert.DeserializeObject<ChocolateySwitchDB>(json);
-                }
-                catch (Exception)
-                {
-                    return empty;
-                }
-                if (parsed == null || parsed.Entries == null) return empty;
-                return parsed;
-            }
-            catch (Exception)
-            {
-                return empty;
-            }
-        }
 
         private static bool IsInstallerExtension(string ext)
         {

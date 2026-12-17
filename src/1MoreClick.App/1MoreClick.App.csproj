@@ -103,7 +103,9 @@
        One-time warning log when map not found is emitted by SafetyRules at runtime. -->
   <Target Name="PostBuildCopyT2Map" AfterTargets="PostBuildCopyUcrtDlls">
     <PropertyGroup>
-      <T2MapSourceDir>$(ProjectDir)..\..\env\t2_map</T2MapSourceDir>
+      <!-- T1: source of truth relocated into the source tree at Data\t2_map\;
+           deployed destinations (env\t2_map\) and runtime reference path unchanged. -->
+      <T2MapSourceDir>$(ProjectDir)Data\t2_map</T2MapSourceDir>
       <PortableT2Dir>$(PortableDir)\env\t2_map</PortableT2Dir>
       <OutputReadyT2Dir>$(OutputReadyDir)\env\t2_map</OutputReadyT2Dir>
     </PropertyGroup>

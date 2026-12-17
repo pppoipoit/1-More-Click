@@ -31,7 +31,9 @@ if (Test-Path -LiteralPath $versionJson) {
 }
 
 # t2_map csv files: expected next to the exe at BOTH destinations (Portable\env\t2_map\ and OUTPUT_READY\Portable\env\t2_map\).
-$t2MapSourceDir = Join-Path $repoRoot "env\\t2_map"
+# T1: t2_map source of truth relocated to src\1MoreClick.App\Data\t2_map\;
+# destination layout (Portable\env\t2_map\ and OUTPUT_READY\Portable\env\t2_map\) unchanged.
+$t2MapSourceDir = Join-Path $repoRoot "src\\1MoreClick.App\\Data\\t2_map"
 if (Test-Path -LiteralPath $t2MapSourceDir) {
     Get-ChildItem -LiteralPath $t2MapSourceDir -File -Filter "*.csv" | ForEach-Object {
         $expected.Add([pscustomobject]@{ Name = "env\\t2_map\\" + $_.Name; Source = $_.FullName })

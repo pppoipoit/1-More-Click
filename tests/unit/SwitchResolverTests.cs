@@ -3,8 +3,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using OneMoreClick.Core;
+using OneMoreClick.Core.Services.SwitchLibrary;
 
 class SwitchResolverTests
 {
@@ -240,10 +244,265 @@ class SwitchResolverTests
             Check("Rule A all-runnable: skipped count=0", skipped.Count == 0, "count=" + skipped.Count);
         }
 
+// msix blockmap pass
+        {
+            var zip = BuildPackageZip(new List<byte[]> { new byte[] { 1, 2, 3, 4 }, new byte[] { 5, 6 } }, null);
+            Check("msix blockmap pass", AppxBlockMapVerifier.VerifyBlockMap(zip));
+        }
+        // msix blockmap fail (corrupt hash)
+        {
+            var zip = BuildPackageZip(new List<byte[]> { new byte[] { 1, 2, 3, 4 } }, new List<string> { "AAAA" });
+            Check("msix blockmap fail", !AppxBlockMapVerifier.VerifyBlockMap(zip));
+        }
+        // msix missing/empty blockmap -> not runnable
+        {
+            var zip = BuildPackageZip(new List<byte[]> { }, null);
+            Check("msix empty blockmap -> false", !AppxBlockMapVerifier.VerifyBlockMap(zip));
+        }
+        // Resolve msix pass through file path
+        {
+            string tempPath = Path.Combine(Path.GetTempPath(), "SwitchResolverTest_msix_pass.appx");
+            try
+            {
+                var zip = BuildPackageZip(new List<byte[]> { new byte[] { 9, 9 } }, null);
+                File.WriteAllBytes(tempPath, zip.ToArray());
+                var ctx = RulesCtx();
+                var rules = MakeRules(("msix", "Add-AppxPackage"));
+                rules.TierRules["APP"] = "conditional";
+                var r = SwitchResolver.Resolve("x.appx", "APP", "msix", null, tempPath, null, ctx, rules);
+                Check("Resolve msix pass -> Add-AppxPackage", r.MatchSource == "rules" && r.Switch == "Add-AppxPackage",
+                    "src=" + r.MatchSource + " sw=" + r.Switch + " reason=" + r.Reason);
+            }
+            finally { try { File.Delete(Path.Combine(Path.GetTempPath(), "SwitchResolverTest_msix_pass.appx")); } catch { } }
+        }
+
+// curated SilentSwitchDB override beats rules (curated > rules > none)
+        {
+            var ss = MakeSsDb(("setup.exe", "/verysilent", "curated"));
+            var ctx = RulesCtx(ss);
+            var rules = MakeRules(("nsis", "/S"));
+            rules.TierRules["APP"] = "conditional";
+            var r = SwitchResolver.Resolve("setup.exe", "APP", "nsis", null, null, null, ctx, rules);
+            Check("curated beats rules", r.MatchSource == "ss" && r.Switch == "/verysilent", "src=" + r.MatchSource + " sw=" + r.Switch);
+        }
+        // tier gate wins over curated override
+        {
+            var ss = MakeSsDb(("format_flashdrive.exe", "/S", "curated"));
+            var ctx = RulesCtx(ss);
+            var rules = MakeRules(("nsis", "/S"));
+            rules.TierRules["DANGER"] = "blocked";
+            var r = SwitchResolver.Resolve("format_flashdrive.exe", "DANGER", "nsis", null, null, null, ctx, rules);
+            Check("tier gate beats curated", r.MatchSource == "none" && r.Switch == null && r.Reason != null && r.Reason.Contains("risk-blocked tier=DANGER"),
+                "src=" + r.MatchSource + " sw=" + r.Switch + " reason=" + r.Reason);
+        }
+        // installshield ISSELFREG -> /s
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules();
+            rules.TierRules["APP"] = "conditional";
+            CheckResolve("installshield selfreg -> /s", "setup.exe", "APP", "installshield", null, null, "selfreg", ctx, rules, "rules", "/s");
+        }
+        // installshield msi-evidence -> /s /v"/qn"
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules();
+            rules.TierRules["APP"] = "conditional";
+            CheckResolve("installshield msi-evidence -> /s /v\"/qn\"", "setup.exe", "APP", "installshield", null, null, "msi-evidence", ctx, rules, "rules", "/s /v\"/qn\"");
+        }
+        // installshield unknown -> null
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules();
+            rules.TierRules["APP"] = "conditional";
+            CheckResolve("installshield unknown -> null", "setup.exe", "APP", "installshield", null, null, "unknown", ctx, rules, "none", null);
+        }
+
+// SFX-EXTRACT repack override -> inner family switch
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules(("nsis", "/S"));
+            rules.TierRules["SFX-EXTRACT"] = "blocked-unless-repack";
+            rules.SfxRepackAppKeys.Add("myrepack");
+            CheckResolve("SFX-EXTRACT repack runs inner /S", "pkg.exe", "SFX-EXTRACT", "nsis", "myrepack", null, null, ctx, rules, "rules", "/S");
+        }
+        // APP + nsis -> /S from rules
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules(("nsis", "/S"), ("inno", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-"));
+            rules.TierRules["APP"] = "conditional";
+            CheckResolve("APP+nsis yields /S", "setup.exe", "APP", "nsis", null, null, null, ctx, rules, "rules", "/S");
+        }
+        // family missing from rules -> null
+        {
+            var ctx = RulesCtx();
+            var rules = MakeRules(("nsis", "/S"));
+            rules.TierRules["APP"] = "conditional";
+            CheckResolve("unknown family yields null", "setup.exe", "APP", "weirdfam", null, null, null, ctx, rules, "none", null);
+        }
+
+// ============================================================
+// T4: risk-tier enforcement + SwitchRules.json + block-map gate
+// ============================================================
+
+static SwitchDbContext RulesCtx(SilentSwitchDB ss = null)
+{
+    return new SwitchDbContext
+    {
+        SilentSwitchDb = ss ?? new SilentSwitchDB(),
+        LocalLearnedDb = new LocalLearnedDB(),
+        ChocolateyDb = new ChocolateySwitchDB(),
+        DataFolder = string.Empty
+    };
+}
+
+static SwitchRules MakeRules(params (string family, string sw)[] switches)
+{
+    var r = new SwitchRules();
+    if (switches != null)
+        foreach (var s in switches) r.FamilySwitches[s.family] = s.sw;
+    return r;
+}
+
+static void CheckResolve(string name, string fileName, string bucket, string family, string appKey,
+    string filePath, string installShieldSubtype, SwitchDbContext ctx, SwitchRules rules,
+    string expectedSource, string expectedSwitch, string expectedReasonPart = null)
+{
+    var r = SwitchResolver.Resolve(fileName, bucket, family, appKey, filePath, installShieldSubtype, ctx, rules);
+    bool ok = string.Equals(r.MatchSource, expectedSource, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(r.Switch, expectedSwitch, StringComparison.Ordinal);
+    if (expectedReasonPart != null)
+        ok = ok && r.Reason != null && r.Reason.Contains(expectedReasonPart);
+    Check("Resolve " + name, ok,
+        "src=" + r.MatchSource + " sw=" + r.Switch + " tier=" + r.Tier + " reason=" + r.Reason);
+}
+
+// ---- each tier blocks ----
+{
+    var ctx = RulesCtx();
+    var rules = MakeRules();
+    rules.TierRules["DANGER"] = "blocked";
+    CheckResolve("DANGER blocks nsis", "setup.exe", "DANGER", "nsis", null, null, null, ctx, rules, "none", null, "risk-blocked tier=DANGER");
+}
+{
+    var ctx = RulesCtx();
+    var rules = MakeRules();
+    rules.TierRules["RISK-TOOL"] = "blocked";
+    CheckResolve("RISK-TOOL blocks", "x.exe", "RISK-TOOL", "nsis", null, null, null, ctx, rules, "none", null, "risk-blocked tier=RISK-TOOL");
+}
+{
+    var ctx = RulesCtx();
+    var rules = MakeRules();
+    rules.TierRules["REVIEW"] = "blocked";
+    CheckResolve("REVIEW blocks", "x.exe", "REVIEW", "nsis", null, null, null, ctx, rules, "none", null, "risk-blocked tier=REVIEW");
+}
+{
+    var ctx = RulesCtx();
+    var rules = MakeRules();
+    rules.TierRules["SKIP-SUSPECT"] = "blocked";
+    CheckResolve("SKIP-SUSPECT blocks", "x.exe", "SKIP-SUSPECT", "nsis", null, null, null, ctx, rules, "none", null, "risk-blocked tier=SKIP-SUSPECT");
+}
+{
+    var ctx = RulesCtx();
+    var rules = MakeRules();
+    rules.TierRules["SFX-EXTRACT"] = "blocked-unless-repack";
+    CheckResolve("SFX-EXTRACT blocked", "x.exe", "SFX-EXTRACT", "7zsfx", null, null, null, ctx, rules, "none", null, "risk-blocked tier=SFX-EXTRACT");
+}
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"
             : "SwitchResolverTests: " + fails + " FAILURES");
         return fails == 0 ? 0 : 1;
+    }
+
+    // ---- Helper: builds an in-memory ZIP stream for AppxBlockMapVerifier tests ----
+    // Layout: [raw block data at offset 0][local header + AppxBlockMap.xml][central directory][EOCD]
+    // The verifier reads blocks sequentially from offset 0 and locates the block map via the ZIP structure.
+    static MemoryStream BuildPackageZip(List<byte[]> blocks, List<string> blockHashOverrides)
+    {
+        var ms = new MemoryStream();
+        var bw = new BinaryWriter(ms);
+
+        // Raw block data at offset 0 (what the block-map hashes)
+        var blockEntries = new List<(long Size, string Hash)>();
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            var block = blocks[i];
+            bw.Write(block);
+            string hash;
+            if (blockHashOverrides != null && i < blockHashOverrides.Count && !string.IsNullOrEmpty(blockHashOverrides[i]))
+                hash = blockHashOverrides[i];
+            else
+            {
+                using (var sha = SHA256.Create())
+                    hash = Convert.ToBase64String(sha.ComputeHash(block));
+            }
+            blockEntries.Add((block.Length, hash));
+        }
+
+        // AppxBlockMap.xml
+        var sb = new StringBuilder();
+        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?><BlockMap>");
+        foreach (var be in blockEntries)
+            sb.AppendFormat("<Block Size=\"{0}\" Hash=\"{1}\" />", be.Size, be.Hash);
+        sb.Append("</BlockMap>");
+        byte[] blockMapXml = Encoding.UTF8.GetBytes(sb.ToString());
+        string entryName = "AppxBlockMap.xml";
+        byte[] nameBytes = Encoding.UTF8.GetBytes(entryName);
+        ushort nameLen = (ushort)nameBytes.Length;
+
+        long localHeaderOffset = ms.Position;
+
+        // Local file header (PK\x03\x04), method 0 = stored
+        bw.Write(new byte[] { 0x50, 0x4B, 0x03, 0x04 });
+        bw.Write((ushort)20);   // version needed
+        bw.Write((ushort)0);    // flags
+        bw.Write((ushort)0);    // method = stored
+        bw.Write((ushort)0);    // mod time
+        bw.Write((ushort)0);    // mod date
+        bw.Write((uint)0);      // crc32 (not checked by verifier)
+        bw.Write((uint)blockMapXml.Length);
+        bw.Write((uint)blockMapXml.Length);
+        bw.Write(nameLen);
+        bw.Write((ushort)0);    // extra length
+        bw.Write(nameBytes);
+        bw.Write(blockMapXml);
+
+        // Central directory (PK\x01\x02)
+        long cdOffset = ms.Position;
+        bw.Write(new byte[] { 0x50, 0x4B, 0x01, 0x02 });
+        bw.Write((ushort)20);   // version made by
+        bw.Write((ushort)20);   // version needed
+        bw.Write((ushort)0);    // flags
+        bw.Write((ushort)0);    // method
+        bw.Write((ushort)0);    // mod time
+        bw.Write((ushort)0);    // mod date
+        bw.Write((uint)0);      // crc32
+        bw.Write((uint)blockMapXml.Length);
+        bw.Write((uint)blockMapXml.Length);
+        bw.Write(nameLen);
+        bw.Write((ushort)0);    // extra length
+        bw.Write((ushort)0);    // comment length
+        bw.Write((ushort)0);    // disk start
+        bw.Write((ushort)0);    // internal attributes
+        bw.Write((uint)0);      // external attributes (4 bytes)
+        bw.Write((uint)localHeaderOffset);
+        bw.Write(nameBytes);
+
+        uint centralSize = (uint)(ms.Position - cdOffset);
+        uint centralOffset = (uint)cdOffset;
+
+        // EOCD (PK\x05\x06)
+        bw.Write(new byte[] { 0x50, 0x4B, 0x05, 0x06 });
+        bw.Write((ushort)0);    // disk
+        bw.Write((ushort)0);    // cd disk
+        bw.Write((ushort)1);    // entries on disk
+        bw.Write((ushort)1);    // total entries
+        bw.Write(centralSize);
+        bw.Write(centralOffset);
+        bw.Write((ushort)0);    // comment length
+
+        ms.Position = 0;
+        return ms;
     }
 }

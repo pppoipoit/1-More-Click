@@ -1,0 +1,37 @@
+{
+  "SchemaVersion": 6,
+  "FamilySwitches": {
+    "nsis": "/S",
+    "inno": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+    "msi": "/qn /norestart",
+    "msp": "/qn /norestart",
+    "msu": "(wusa) /quiet /norestart",
+    "wix": "/quiet /norestart",
+    "setupfactory": "/S",
+    "advinstaller": "/exenoui /qn",
+    "squirrel": "--silent",
+    "installshield": null,
+    "msix": "Add-AppxPackage",
+    "msixbundle": "Add-AppxPackage",
+    "appx": "Add-AppxPackage",
+    "7zsfx": null,
+    "winrarsfx": null
+  },
+  "TierRules": {
+    "DANGER": "blocked",
+    "RISK-TOOL": "blocked",
+    "REVIEW": "blocked",
+    "SKIP-SUSPECT": "blocked",
+    "SFX-EXTRACT": "blocked-unless-repack",
+    "APP": "conditional",
+    "COMPONENT": "conditional",
+    "OTHER": "conditional"
+  },
+  "SfxRepackAppKeys": [],
+  "InstallShieldPolicy": {
+    "IsSelfRegMarker": "ISSELFREG",
+    "SelfRegSwitch": "/s",
+    "MsiEvidenceSwitch": "/s /v\"/qn\",
+    "UnknownSwitch": null
+  }
+}

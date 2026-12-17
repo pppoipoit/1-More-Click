@@ -20,6 +20,7 @@ using System.Windows.Data;
 using System.Globalization;
 using Microsoft.Win32;
 using OneMoreClick.Core;
+using OneMoreClick.Core.Services.SwitchLibrary;
 
 namespace OneMoreClick.Views
 {
@@ -188,6 +189,8 @@ namespace OneMoreClick.Views
 
         // T4: switch DB context loaded at startup from the app's Data folder.
         private SwitchDbContext _switchDb;
+        // T3: owner-editable switch rules (Data\\SwitchRules.json).
+        private SwitchRules _switchRules;
 
         // R6: last emitted action-bar button 5-tuple; [BTN] log fires only on actual change.
         private bool _btnAdd, _btnRemove, _btnSave, _btnRabbit, _btnSnail;
@@ -224,6 +227,16 @@ namespace OneMoreClick.Views
             int chocoCount = _switchDb?.ChocolateyDb?.Entries?.Count ?? 0;
             int learnedCount = _switchDb?.LocalLearnedDb?.Entries?.Count ?? 0;
             Log(string.Format("[SWITCHDB] loaded silent={0} choco={1} learned={2} from {3}", ssCount, chocoCount, learnedCount, dataDir));
+
+            // T3: load owner-editable switch rules from Data\SwitchRules.json.
+            string rulesPath = Path.Combine(dataDir, "SwitchRules.json");
+            _switchRules = SwitchRulesLoader.Load(rulesPath);
+            SwitchRulesLoader.Log = s => Log(s);
+            int famCount = _switchRules?.FamilySwitches?.Count ?? 0;
+            int tierCount = _switchRules?.TierRules?.Count ?? 0;
+            int repackCount = _switchRules?.SfxRepackAppKeys?.Count ?? 0;
+            Log(string.Format("[RULES] families={0} tiers={1} repackOverrides={2}", famCount, tierCount, repackCount));
+
             if (!Directory.Exists(dataDir))
             {
                 Log("[SWITCHDB] missing Data folder — continuing with empty databases.");
@@ -1214,12 +1227,12 @@ namespace OneMoreClick.Views
             string localDbPath = Path.Combine(kbDir, "LocalLearned.json");
             string chocoDbPath = Path.Combine(kbDir, "ChocolateySwitchDB.json");
 
-            var builtinDB = InstallerDiscovery.LoadDB(builtinDbPath);
-            var localDB = InstallerDiscovery.LoadDB(localDbPath);
+            var builtinDB = SwitchResolver.LoadSilentSwitchDB(builtinDbPath);
+            var localLearnedDB = SwitchResolver.LoadLocalLearnedDB(localDbPath);
             var chocoDB = ChocolateyHarvester.LoadDB(chocoDbPath);
 
             int builtinCount = (builtinDB == null || builtinDB.Entries == null) ? 0 : builtinDB.Entries.Count;
-            int localCount = (localDB == null || localDB.Entries == null) ? 0 : localDB.Entries.Count;
+            int localCount = (localLearnedDB == null || localLearnedDB.Entries == null) ? 0 : localLearnedDB.Entries.Count;
             int chocoCount = (chocoDB == null || chocoDB.Entries == null) ? 0 : chocoDB.Entries.Count;
 
             Log(string.Format("[DISCOVERY] KB loaded: builtin={0} chocolatey={1} learned={2}", builtinCount, chocoCount, localCount));
@@ -1228,8 +1241,11 @@ namespace OneMoreClick.Views
             if (!File.Exists(localDbPath)) Log(string.Format("[DISCOVERY][WARN] KB missing: {0}", localDbPath));
             if (!File.Exists(chocoDbPath)) Log(string.Format("[DISCOVERY][WARN] KB missing: {0}", chocoDbPath));
 
-            // Scan folder (read-only: enumerate + classify, no install execution)
-            var result = InstallerDiscovery.ScanFolder(folderPath, builtinDB, localDB, chocoDB);
+            // Scan folder (read-only: enumerate + classify, no install execution).
+            // LocalLearned.json carries CandidateSwitch, not SilentSwitchDB switches (original LoadDB deserialization
+            // yielded none), so pass an empty SilentSwitchDB for identical scan results.
+            var localSwitchDB = new SilentSwitchDB();
+            var result = InstallerDiscovery.ScanFolder(folderPath, builtinDB, localSwitchDB, chocoDB);
             if (!result.Success)
             {
                 Log("[DISCOVERY] scan failed: " + string.Join(" | ", result.Errors));
