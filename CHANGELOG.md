@@ -6,6 +6,9 @@
 - c02e791 feat(switch): ship silent-switch library + exact-name lookup at ADD + rule A skip
 - e2875e4 fix(switch): deploy library into Data subfolder matching loader path; compute SwitchDB counts
 - fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (this round)
+- a94d880 fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11)
+- (pending commit) feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to the L-plan session
+- Note: L-plan (L1 closure, L2 hash-keyed learn loop, L3 db management) continues in a separate session; R-track closed at R10.
 
 ### [UNRELEASED] - b110: R5 encoding gate green + docs union (integrate/auto-pilot)
 - R5: Restored clean-comment versions of BackgroundCfgTab.Apply.Security.cs, .System.cs, .Explorer.cs, .Uac.cs from commit 3feb3c6; logic identical to main HEAD 63ee3a4 (0 non-comment diffs, 108 comment-only diff lines)

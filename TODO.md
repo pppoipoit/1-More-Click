@@ -9,6 +9,16 @@ TODO — 1MoreClick
 - [x] R9: silent-switch library shipped + exact-name lookup + rule A — c02e791 committed
 - [x] R9b: Data subfolder deploy + parity guard — e2875e4 committed
 
+- [x] R10: fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11) — a94d880 committed
+
+- [ ] L1: t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to L-plan session
+  - [ ] run 4 suites and paste counts
+  - [ ] run encoding+parity gates
+  - [ ] paste SHA256+LastWriteTime
+  - [ ] commit L1
+- [ ] L2: hash-keyed learn loop
+- [ ] L3: db management
+
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
 
