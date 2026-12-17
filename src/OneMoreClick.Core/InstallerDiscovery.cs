@@ -52,6 +52,8 @@ namespace OneMoreClick.Core
         public string ReadStatus { get; set; }
         public bool Verified { get; set; }
         public string CandidateSwitch { get; set; }
+        /// <summary>SHA256 of the full installer file (empty until computed at ADD).</summary>
+        public string Hash { get; set; }
         public string Evidence { get; set; }
         public string Confidence { get; set; }
         public bool IsInstallerCandidate { get; set; }
@@ -60,6 +62,15 @@ namespace OneMoreClick.Core
         public long SizeBytes { get; set; }
         public string VolumeLabel { get; set; }
         public string VolumeSerial { get; set; }
+        public string AppKey { get; set; }
+        public string Bucket { get; set; }
+        public string RiskTier { get; set; }
+        public string AutoUiScript { get; set; }
+        public string InstallShieldSubtype { get; set; }
+        public string Hits { get; set; }
+        public string VolumeLettersSeen { get; set; }
+        public string SourceCsv { get; set; }
+        public string SfxKind { get; set; }
 
         public LocalLearnedEntry()
         {
@@ -69,6 +80,7 @@ namespace OneMoreClick.Core
             ReadStatus = string.Empty;
             Verified = false;
             CandidateSwitch = string.Empty;
+            Hash = string.Empty;
             Evidence = string.Empty;
             Confidence = string.Empty;
             IsInstallerCandidate = false;
@@ -77,6 +89,15 @@ namespace OneMoreClick.Core
             SizeBytes = 0;
             VolumeLabel = string.Empty;
             VolumeSerial = string.Empty;
+            AppKey = string.Empty;
+            Bucket = string.Empty;
+            RiskTier = string.Empty;
+            AutoUiScript = string.Empty;
+            InstallShieldSubtype = string.Empty;
+            Hits = string.Empty;
+            VolumeLettersSeen = string.Empty;
+            SourceCsv = string.Empty;
+            SfxKind = string.Empty;
         }
     }
 

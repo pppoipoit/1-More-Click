@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using OneMoreClick.Core;
 using Newtonsoft.Json;
 
@@ -455,6 +456,266 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
         catch (Exception)
         {
             return empty;
+        }
+    }
+
+    // ========================================================================================
+    // D2: Lookup order with strict 6-step priority + atomic write-back
+    // ========================================================================================
+
+    public static async Task<SwitchLookupResult> ResolveWithHashAsync(
+        string fileName,
+        string filePath,
+        string appKey,
+        string bucket,
+        SwitchDbContext ctx,
+        SwitchRules rules,
+        string localLearnedJsonPath,
+        Action<string> log = null)
+    {
+        var result = new SwitchLookupResult();
+        if (string.IsNullOrEmpty(fileName)) return result;
+        if (ctx == null) ctx = new SwitchDbContext();
+        if (rules == null) rules = new SwitchRules();
+
+        string trimmed = fileName.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return result;
+
+        log?.Invoke("[RESOLVE] start file=" + trimmed);
+
+        // Tier gate (P1) — runs before any lookup
+        if (!string.IsNullOrEmpty(bucket) && rules.TierRules != null)
+        {
+            string tierRule = rules.TierRules.ContainsKey(bucket) ? rules.TierRules[bucket] : null;
+            if (tierRule != null && string.Equals(tierRule, "blocked", StringComparison.OrdinalIgnoreCase))
+            {
+                result.MatchSource = "none";
+                result.Switch = null;
+                result.Family = null;
+                result.Tier = bucket;
+                result.Reason = "risk-blocked tier=" + bucket;
+                log?.Invoke("[RESOLVE] tier-gate blocked tier=" + bucket);
+                return result;
+            }
+        }
+
+        // Step 1: Hash match in LocalLearned.json (exact SHA256, Verified=true)
+        if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath) && ctx.LocalLearnedDb != null && ctx.LocalLearnedDb.Entries != null)
+        {
+            string fileHash = await SwitchHashCache.GetHashAsync(filePath).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(fileHash))
+            {
+                foreach (var entry in ctx.LocalLearnedDb.Entries)
+                {
+                    if (entry == null) continue;
+                    if (!entry.Verified) continue;
+                    if (!string.Equals(entry.Hash, fileHash, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(entry.ReadStatus, "Ok", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.Equals(entry.Family, "Unknown", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.IsNullOrEmpty(entry.CandidateSwitch)) continue;
+
+                    result.MatchSource = "hash";
+                    result.Switch = entry.CandidateSwitch;
+                    result.Family = entry.Family;
+                    result.Tier = bucket;
+                    log?.Invoke("[RESOLVE] step1 hash-match switch=" + entry.CandidateSwitch + " family=" + entry.Family);
+                    return result;
+                }
+            }
+        }
+
+        // Step 2: Curated SilentSwitchDB exact name match
+        var curated = CuratedSwitch(trimmed, ctx);
+        if (!string.IsNullOrEmpty(curated.Switch))
+        {
+            result.MatchSource = "ss";
+            result.Switch = curated.Switch;
+            result.Family = null;
+            result.Tier = bucket;
+            log?.Invoke("[RESOLVE] step2 curated switch=" + curated.Switch);
+            return result;
+        }
+
+        // Step 3: LocalLearned name match (ignoring hash)
+        if (ctx.LocalLearnedDb != null && ctx.LocalLearnedDb.Entries != null)
+        {
+            foreach (var entry in ctx.LocalLearnedDb.Entries)
+            {
+                if (entry == null) continue;
+                string entryName = entry.FileName == null ? string.Empty : entry.FileName.Trim();
+                if (!string.Equals(entryName, trimmed, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(entry.ReadStatus, "Ok", StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(entry.Family, "Unknown", StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.IsNullOrEmpty(entry.CandidateSwitch)) continue;
+
+                result.MatchSource = "learned";
+                result.Switch = entry.CandidateSwitch;
+                result.Family = entry.Family;
+                result.Tier = bucket;
+                log?.Invoke("[RESOLVE] step3 learned-name switch=" + entry.CandidateSwitch + " family=" + entry.Family);
+                return result;
+            }
+        }
+
+        // Step 4: Runtime family detect (PureBinaryFamilyDetector)
+        string detectedFamily = null;
+        if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+        {
+            var famResult = PureBinaryFamilyDetector.Detect(filePath);
+            detectedFamily = famResult.Family;
+            if (detectedFamily != null)
+                log?.Invoke("[RESOLVE] step4 runtime-detect family=" + detectedFamily + " evidence=" + famResult.Evidence);
+        }
+
+        // Step 5: SwitchRules family switch
+        string ruleSwitch = null;
+        if (detectedFamily != null && rules.FamilySwitches != null)
+            rules.FamilySwitches.TryGetValue(detectedFamily, out ruleSwitch);
+
+        if (!string.IsNullOrEmpty(bucket) && rules.TierRules != null)
+        {
+            string tierRule = rules.TierRules.ContainsKey(bucket) ? rules.TierRules[bucket] : null;
+            if (tierRule != null && string.Equals(tierRule, "blocked", StringComparison.OrdinalIgnoreCase))
+            {
+                result.MatchSource = "none";
+                result.Switch = null;
+                result.Family = null;
+                result.Tier = bucket;
+                result.Reason = "risk-blocked tier=" + bucket;
+                log?.Invoke("[RESOLVE] tier-gate blocked tier=" + bucket);
+                return result;
+            }
+        }
+
+        if (!string.IsNullOrEmpty(ruleSwitch))
+        {
+            result.MatchSource = "rules";
+            result.Switch = ruleSwitch;
+            result.Family = detectedFamily;
+            result.Tier = bucket;
+            log?.Invoke("[RESOLVE] step5 rules switch=" + ruleSwitch + " family=" + detectedFamily);
+            return result;
+        }
+
+        // Step 6: Write-back new entry to LocalLearned.json with Verified=false
+        if (!string.IsNullOrEmpty(localLearnedJsonPath) && !string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+        {
+            string fileHash = await SwitchHashCache.GetHashAsync(filePath).ConfigureAwait(false);
+            var newEntry = new LocalLearnedEntry
+            {
+                FileName = trimmed,
+                FullPath = filePath,
+                Family = detectedFamily ?? "Unknown",
+                ReadStatus = "Ok",
+                Verified = false,
+                CandidateSwitch = string.Empty,
+                Hash = fileHash ?? string.Empty,
+                SizeBytes = 0,
+                AppKey = appKey ?? string.Empty,
+                Source = "learn",
+                Bucket = bucket ?? string.Empty,
+                RiskTier = bucket ?? string.Empty,
+                Evidence = detectedFamily != null ? "runtime-detect:" + detectedFamily : "no-signature",
+                DbMatch = "none",
+                Confidence = string.Empty,
+                IsInstallerCandidate = true,
+                AutoUiScript = string.Empty,
+                InstallShieldSubtype = string.Empty,
+                Hits = string.Empty,
+                VolumeLettersSeen = string.Empty,
+                SourceCsv = string.Empty,
+                SfxKind = string.Empty
+            };
+
+            bool written = LearnedDbWriter.AppendEntry(localLearnedJsonPath, newEntry, log);
+            if (written)
+            {
+                ctx.LocalLearnedDb.Entries.Add(newEntry);
+            }
+
+            result.MatchSource = "learned";
+            result.Switch = null;
+            result.Family = detectedFamily ?? "Unknown";
+            result.Tier = bucket;
+            result.Reason = "written-back unverified";
+            log?.Invoke("[RESOLVE] step6 write-back Verified=false family=" + (detectedFamily ?? "Unknown"));
+        }
+        else
+        {
+            result.MatchSource = "none";
+            result.Switch = null;
+            result.Family = null;
+            result.Tier = bucket;
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Atomic write-back helper for LocalLearned.json.
+    /// Writes to .tmp file first, then replaces the target (never partial writes).
+    /// </summary>
+    public static class LearnedDbWriter
+    {
+        /// <summary>
+        /// Append a new entry to LocalLearned.json atomically.
+        /// Returns true on success.
+        /// </summary>
+        public static bool AppendEntry(string jsonPath, LocalLearnedEntry entry, Action<string> log = null)
+        {
+            if (string.IsNullOrEmpty(jsonPath)) return false;
+
+            LocalLearnedDB db;
+            try
+            {
+                db = LoadLocalLearnedDB(jsonPath);
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke("[WRITEBACK] failed to load existing DB: " + ex.Message);
+                db = new LocalLearnedDB();
+            }
+
+            if (db.Entries == null) db.Entries = new List<LocalLearnedEntry>();
+            db.Entries.Add(entry);
+
+            string json;
+            try
+            {
+                json = Newtonsoft.Json.JsonConvert.SerializeObject(db, Newtonsoft.Json.Formatting.Indented);
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke("[WRITEBACK] failed to serialize: " + ex.Message);
+                return false;
+            }
+
+            string tmpPath = jsonPath + ".tmp";
+            string bakPath = jsonPath + ".bak";
+            try
+            {
+                // Write to .tmp first
+                File.WriteAllText(tmpPath, json, Encoding.UTF8);
+
+                // Replace target atomically: keep a backup, then move .tmp over target
+                if (File.Exists(jsonPath))
+                {
+                    try { File.Move(jsonPath, bakPath); } catch { /* best effort */ }
+                }
+                File.Move(tmpPath, jsonPath);
+
+                // Remove backup on success
+                try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
+
+                log?.Invoke("[WRITEBACK] atomic write-back ok: " + jsonPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke("[WRITEBACK] atomic move failed: " + ex.Message);
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
+                return false;
+            }
         }
     }
 }}
