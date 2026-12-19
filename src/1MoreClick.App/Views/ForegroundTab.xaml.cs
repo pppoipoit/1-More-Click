@@ -1221,11 +1221,15 @@ namespace OneMoreClick.Views
             string folderPath = dlg.SelectedPath;
             if (string.IsNullOrWhiteSpace(folderPath)) return;
 
-            // Load silent-switch databases (missing/invalid JSON -> empty DB, no exception)
-            string kbDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KnowledgeBase");
-            string builtinDbPath = Path.Combine(kbDir, "SilentSwitchDB.json");
-            string localDbPath = Path.Combine(kbDir, "LocalLearned.json");
-            string chocoDbPath = Path.Combine(kbDir, "ChocolateySwitchDB.json");
+            // Load silent-switch databases (missing/invalid JSON -> empty DB, no exception).
+            // Authoritative location is the app's Data folder (deployed to Portable\Data\ by the
+            // csproj PostBuildCopyPortable target and read by SwitchResolver.Load). The L2
+            // KnowledgeBase\ location is not deployed; LocalLearned.json there was a duplicate
+            // of Data\LocalLearned.json (L1 authoritative). All three DBs now load from Data\.
+            string dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+            string builtinDbPath = Path.Combine(dataDir, "SilentSwitchDB.json");
+            string localDbPath = Path.Combine(dataDir, "LocalLearned.json");
+            string chocoDbPath = Path.Combine(dataDir, "ChocolateySwitchDB.json");
 
             var builtinDB = SwitchResolver.LoadSilentSwitchDB(builtinDbPath);
             var localLearnedDB = SwitchResolver.LoadLocalLearnedDB(localDbPath);
@@ -1235,11 +1239,11 @@ namespace OneMoreClick.Views
             int localCount = (localLearnedDB == null || localLearnedDB.Entries == null) ? 0 : localLearnedDB.Entries.Count;
             int chocoCount = (chocoDB == null || chocoDB.Entries == null) ? 0 : chocoDB.Entries.Count;
 
-            Log(string.Format("[DISCOVERY] KB loaded: builtin={0} chocolatey={1} learned={2}", builtinCount, chocoCount, localCount));
+            Log(string.Format("[DISCOVERY] Data loaded: builtin={0} chocolatey={1} learned={2}", builtinCount, chocoCount, localCount));
 
-            if (!File.Exists(builtinDbPath)) Log(string.Format("[DISCOVERY][WARN] KB missing: {0}", builtinDbPath));
-            if (!File.Exists(localDbPath)) Log(string.Format("[DISCOVERY][WARN] KB missing: {0}", localDbPath));
-            if (!File.Exists(chocoDbPath)) Log(string.Format("[DISCOVERY][WARN] KB missing: {0}", chocoDbPath));
+            if (!File.Exists(builtinDbPath)) Log(string.Format("[DISCOVERY][WARN] Data missing: {0}", builtinDbPath));
+            if (!File.Exists(localDbPath)) Log(string.Format("[DISCOVERY][WARN] Data missing: {0}", localDbPath));
+            if (!File.Exists(chocoDbPath)) Log(string.Format("[DISCOVERY][WARN] Data missing: {0}", chocoDbPath));
 
             // Scan folder (read-only: enumerate + classify, no install execution).
             // LocalLearned.json carries CandidateSwitch, not SilentSwitchDB switches (original LoadDB deserialization
