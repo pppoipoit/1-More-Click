@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using OneMoreClick.Core;
 using OneMoreClick.Core.Services.SwitchLibrary;
 
 class SwitchResolverTests

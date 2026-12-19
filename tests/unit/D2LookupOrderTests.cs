@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using OneMoreClick.Core;
 using OneMoreClick.Core.Services.SwitchLibrary;
 
 class D2LookupOrderTests

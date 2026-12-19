@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using OneMoreClick.Core;
 using OneMoreClick.Core.Services.SwitchLibrary;
 
 class LearnedDbWriterTests
