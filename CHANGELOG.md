@@ -8,7 +8,7 @@
 - e2875e4 fix(switch): deploy library into Data subfolder matching loader path; compute SwitchDB counts
 - fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (this round)
 - a94d880 fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11)
-- e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471 feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to the L-plan session
+- e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471 feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement
 - Note: L-plan (L1 closure, L2 hash-keyed learn loop, L3 db management) continues in a separate session; R-track closed at R10.
 
 ### [UNRELEASED] - b110: R5 encoding gate green + docs union (integrate/auto-pilot)
@@ -2243,12 +2243,28 @@ Follow-up `086bb9b8592df92c9bdc16a015ad23e8b2fa9042` fix(lib): remove stale Swit
 
 **L3-fix** `da05ff64712158f1d43c5cb55432b52025ae7b71` fix(lib): resolve test assembly load mismatch; restore all 6 net48 suites green — 3 files, 3 insertions(+): `using OneMoreClick.Core;` added to `tests/unit/SwitchResolverTests.cs`, `tests/unit/D2LookupOrderTests.cs`, `tests/unit/LearnedDbWriterTests.cs` (all three declare no enclosing namespace, so unqualified `SilentSwitchDB`/`LocalLearnedDB`/`LocalLearnedEntry` from `OneMoreClick.Core` could not resolve without it).
 Root cause: missing `using` → compile failure (CS0246) → EXEs never rebuilt → stale `tests\unit\bin\Release\net48\OneMoreClick.Core.dll` overwritten by a different build → runtime `TypeLoadException`.
-**INVALID PRIOR GATE:** the L2 report claimed `SwitchResolverTests` = 40 tests at `5d16152`; after a true rebuild the suite reports the count captured in Step 2 / L3-fix (42). The L2 gate ran a stale EXE and is therefore not valid evidence.
+**INVALID PRIOR GATE:** the L2 report claimed `SwitchResolverTests` = 40 tests at `5d16152`; after a true rebuild the suite reports 42. The L2 gate ran a stale EXE and is therefore not valid evidence.
 
-**Final verified state at `da05ff64712158f1d43c5cb55432b52025ae7b71`**: all 6 net48 suites pass; verified in this round — `ColumnLayoutTests.exe`: 87 PASS, exit 0; `InstallerSafetyTests.exe`: 59 PASS, exit 0 (re-run once for numeric evidence; no state change since da05ff6). Gates: `check-encoding.ps1 -TargetDir src` exit 0 (91 files); `-TargetDir tests/unit` exit 0 (9 files); `check-deploy-parity.ps1` exit 0 (13 expected × 2 = 26 checks). `1MoreClick.exe` SHA256 `E93D2208…` (3,028,992 B) and `OneMoreClick.Core.dll` SHA256 `66BD4350…` (131,584 B) byte-identical across `Portable\`, `OUTPUT_READY\Portable\`, App `bin\Release` output.
-**True warning state:** Release `--no-incremental` build = 6 Warning(s) / 0 Error(s) — 3 unique warnings (CS0618 `FormattedText` ctor `ForegroundTab.xaml.cs:2422`; CS0414 `_isCustom` `BackgroundCfgTab.xaml.cs:95`; CS0414 `_hasAppliedHEADSHOT` `BackgroundCfgTab.Apply.Wu.cs:109`), each reported twice (main csproj + WPF temp proj). The earlier `0 Warning(s)` was an incremental no-op build (warnings not re-emitted), not a real warning fix; warnings were NOT fixed.
+**Hash provenance (corrected):** the hashes `449F89A3…` / `E5CB1B10…` were real measured values pasted by the L3-fix report — NOT placeholders. A rebuild regenerates the assembly, so SHA256 changes even when byte length is unchanged and no source changed. Three distinct build events:
+- **Set A — binaries the six suites ran against at `da05ff6`:** `1MoreClick.exe` 449F89A39C5D89AFBF5EF561775468346239A6173AF8E8A682CCE3A59AF7C9C7 (3,028,992 B); `OneMoreClick.Core.dll` E5CB1B10E5B0DB1449E05724DF8B30BD00666C438A202CC986A16DCB7FB34F97 (131,584 B).
+- **Set B — produced by the Gap C `--no-incremental` rebuild during the docs round (`f65b3e2`):** `1MoreClick.exe` E93D2208DCE13972C86128D0B2F139ACA3DC6C64120ED343BC1C9114E9EC9476; `OneMoreClick.Core.dll` 66BD4350C57DC29AC365AA81944D4A2CC4546D41F1F1E678E41171B77F19C974. These were NOT the binaries the suites ran against; do not pair Set B with "final verified state at `da05ff6`".
+- **Set C — PINNED release candidate from this round:** `1MoreClick.exe` 20FE76A35A9342AC33891CFE2EC71D6F1594300C39AC28A7B960AE5EB047DE73 (3,029,504 B); `OneMoreClick.Core.dll` D89068414355E1C7930903C6FA17B26F301E1FA5FB1BF901F3904166E6CD413B (131,584 B). All six suites were run against exactly this build, and `OneMoreClick.Core.dll` is byte-identical across all five locations (`tests\unit\bin\Release\net48\`, Core `bin\Release`, App `bin\Release`, `Portable\`, `OUTPUT_READY\Portable\`). Any later rebuild invalidates Set C — R12 must re-pin after the final build.
+
+**Stale-EXE gate (expanded):** the L2 report's existing-suite counts came from stale EXEs. Measured after a true rebuild:
+| Suite | L2 report at 5d16152 | Measured after true rebuild |
+| SwitchResolverTests | 40 | 42 |
+| ColumnLayoutTests | 64 | 87 |
+| InstallerSafetyTests | 40 | 59 |
+| LayoutStoreTests | 63 | 63 (matched) |
+3 of the 4 existing-suite counts in the L2 report came from stale EXEs, so the L2 gate result is not valid evidence; the first valid full-suite evidence is the L3-fix rebuild, now superseded by Set C in this round.
+
+**True warning state:** Release `--no-incremental` build = 7 Warning(s) / 0 Error(s) across the 8 Step-3b builds: 6 lines from the App build (3 unique warnings — CS0618 `FormattedText` ctor `ForegroundTab.xaml.cs:2422`; CS0414 `_isCustom` `BackgroundCfgTab.xaml.cs:95`; CS0414 `_hasAppliedHEADSHOT` `BackgroundCfgTab.Apply.Wu.cs:109` — each reported twice, main csproj + WPF temp proj) plus 1 CS0219 `DefaultMinLast` in `ColumnLayoutTests.cs:24`. The earlier `0 Warning(s)` was an incremental no-op build (warnings not re-emitted), not a real warning fix; warnings were NOT fixed.
+
 **Known risk:** all test projects share `tests\unit\bin\Release\net48\`; building one project can overwrite `OneMoreClick.Core.dll` used by the others — always build all six and verify identical `OneMoreClick.Core.dll` SHA256 before running EXEs.
+
 **Deferred:** L4 (verification-run mode) and L5 (UIAuto pwsh) not started; R11 owner smoke + R12 release not run (owner unavailable).
+**Gate script:** `scripts/run-test-gates.ps1` (commit `9676eac43892d0f3432fca863d95c682bb712735`) enforces V2 Core.dll hash agreement across the five locations, V3 stale-EXE guard (every test EXE newer than the relevant .cs sources under tests\unit\ and src\OneMoreClick.Core\, excluding \obj\ and \bin\), and V4 running all six net48 suites directly, failing closed on any non-zero exit. It deliberately does NOT build — builds remain an explicit prior step.
+
 
 **Process lessons learned (this round):**
 - Never trust a test EXE whose timestamp is older than the current `OneMoreClick.Core.dll`; incremental builds can skip re-emitting warnings and can leave stale DLLs in the shared output folder.
