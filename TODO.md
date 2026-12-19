@@ -11,13 +11,34 @@ TODO — 1MoreClick
 
 - [x] R10: fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11) — a94d880 committed
 
-- [ ] L1: t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to L-plan session
-  - [ ] run 4 suites and paste counts
-  - [ ] run encoding+parity gates
-  - [ ] paste SHA256+LastWriteTime
-  - [ ] commit L1
-- [ ] L2: hash-keyed learn loop
-- [ ] L3: db management
+- [x] L1: t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to L-plan session — e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471
+  - [x] run 4 suites and paste counts
+  - [x] run encoding+parity gates
+  - [x] paste SHA256+LastWriteTime
+  - [x] commit L1 — e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471
+- [x] L2: hash-keyed learn loop — 5d161526a338858e1edfe0d1780437e101798bcc
+- [x] L3: db management — 7d388c3eb9999ec9fc74549ad034284af0a908c6
+- [x] L3-fix: restore all 6 net48 suites green — da05ff64712158f1d43c5cb55432b52025ae7b71 (3 insertions)
+
+## TEST GATE PROCEDURE (mandatory, learned at L3-fix)
+
+1. Build the App project Release (`MSBuild src\1MoreClick.App\1MoreClick.App.csproj /p:Configuration=Release /t:Rebuild`).
+2. Build ALL SIX test projects (SwitchResolverTests, ColumnLayoutTests, InstallerSafetyTests, LayoutStoreTests, D2LearnLoopTests, SwitchDbManagerTests) — never only one.
+3. Verify `OneMoreClick.Core.dll` SHA256 is identical in `tests\unit\bin\Release\net48\`, App `bin\Release` output, `Portable\`, `OUTPUT_READY\Portable\`.
+4. Only then run the six EXEs directly; paste numeric counts + exit codes.
+5. Never trust an EXE whose timestamp is older than the current Core.dll.
+6. Gates must be green BEFORE `git commit`.
+
+## OWNER MANUAL TEST QUEUE (blocked — owner unavailable)
+
+- [ ] R11-a: launch `Portable\1MoreClick.exe` elevated; confirm no crash.log; confirm OS detection line.
+- [ ] R11-b: Auto_Pilot tab — verify the 4 new buttons render without overlapping existing toolbar buttons (CreatePlistBtn / ExportPlistBtn / ImportPlistBtn / ScanFolderBtn) at 1280x720 and maximized.
+- [ ] R11-c: Import — pick a JSON and a CSV; confirm the merge popup shows added/overwritten/skipped/total.
+- [ ] R11-d: Export — JSON (indented + schema doc) and CSV (header + rows openable in Excel).
+- [ ] R11-e: Clear — confirmation dialog appears; entries removed; SchemaVersion=6 header preserved.
+- [ ] R11-f: Rebuild Hash Cache — "Hash cache cleared" popup; next ADD recomputes SHA256.
+- [ ] R11-g: regression — uac_off and actctr_off toggle -> APPLY ALL still work (DeferredQueue).
+- [ ] R12: release/version bump — ONLY after R11 passes.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)

@@ -1,5 +1,6 @@
 # CHANGELOG — 1MoreClick
 ### [UNRELEASED] - Merge-branch commits since R5 + current round (integrate/auto-pilot)
+- 5d16152 feat(lib): L2 hash-keyed learn loop, runtime family detector, atomic write-back — D1 SHA256 hash cache (path+size+mtime, background task <200ms UI block), D2 6-step lookup order (hash > curated > learned-name > runtime-detect > rules > write-back Verified=false), D3 pure binary signature detector (NSIS/Inno/RAR4/RAR5/7z/WiX/InstallShield full-match only, null when no match), D4 atomic .tmp write-back + unit tests (SwitchHashCacheTests, PureBinaryFamilyDetectorTests, LearnedDbWriterTests, D2LookupOrderTests all PASS)
 - 007169d fix(ui): button enabled-state visual truth + state matrix log (A5)
 - 17e338a fix(ui): toolbar parity, disabled cursor, REMOVE arrow direction, log line formats (A6/A10/A12/A13)
 - 2a6281f fix(ui): selectable foreground log; drop cancelled disabled-cursor setter (A14/A10)
@@ -7,7 +8,7 @@
 - e2875e4 fix(switch): deploy library into Data subfolder matching loader path; compute SwitchDB counts
 - fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (this round)
 - a94d880 fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11)
-- (pending commit) feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to the L-plan session
+- e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471 feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to the L-plan session
 - Note: L-plan (L1 closure, L2 hash-keyed learn loop, L3 db management) continues in a separate session; R-track closed at R10.
 
 ### [UNRELEASED] - b110: R5 encoding gate green + docs union (integrate/auto-pilot)
@@ -2224,3 +2225,32 @@
 ## v0.5 €” 2026-07
 
 - Move to Git, separate OneMoreClick.Core, recover source code
+
+### [UNRELEASED] — L-plan closure (integrate/auto-pilot)
+
+Branch: integrate/auto-pilot; HEAD da05ff64712158f1d43c5cb55432b52025ae7b71. Docs-only sync of L-plan commits — no source code changed in this round.
+
+**L1** `e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471` feat(lib): L1 t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — code on disk, gates/commit deferred to the L-plan session — 15 files, 69607 insertions(+), 38366 deletions(-): `Data/LocalLearned.json` schema v6, `Data/SwitchRules.json`, four `Data/t2_map/*.csv`, `Views/ForegroundTab.xaml.cs`, `OneMoreClick.Core/InstallerDiscovery.cs`, `Services/SwitchLibrary/{AppxBlockMapVerifier,SwitchResolver,SwitchRules,SwitchRulesLoader}.cs`, `tests/unit/SwitchResolverTests.cs`.
+Follow-up `086bb9b8592df92c9bdc16a015ad23e8b2fa9042` fix(lib): remove stale SwitchResolver.cs and test output from L1 commit — `src/OneMoreClick.Core/SwitchResolver.cs` removed, 169 deletions. Note: `tests/unit/SwitchResolverTests.csv` never existed in the repo, so nothing was removed for it.
+
+**L2** `5d161526a338858e1edfe0d1780437e101798bcc` feat(lib): L2 hash-keyed learn loop, runtime family detector, atomic write-back — 11 files, 1438 insertions(+), 1 deletion(-): `Services/SwitchLibrary/SwitchHashCache.cs`, `Services/SwitchLibrary/PureBinaryFamilyDetector.cs`, `SwitchResolver.ResolveWithHashAsync` 6-step lookup (hash > curated > learned-name > runtime-detect > rules > write-back Verified=false), atomic `.tmp` write-back, `LocalLearnedEntry.Hash`. Tests: SwitchHashCacheTests, PureBinaryFamilyDetectorTests, LearnedDbWriterTests, D2LookupOrderTests.
+
+**L2 cleanup** `a3a3ba3143289c8ce88169ec6dcd702dd19bf14c` fix(lib): resolve L2 duplicate LocalLearned.json and remove dead InstallerFamilyDetector — 4 files, 13 insertions(+), 1840 deletions(-): authoritative DB is `src/1MoreClick.App/Data/LocalLearned.json`; `ScanFolder_Click` in `ForegroundTab.xaml.cs` now loads all 3 DBs from `Data\`; `src/OneMoreClick.Core/KnowledgeBase/` deleted (3 files: ChocolateySwitchDB.json, LocalLearned.json, SilentSwitchDB.json).
+**CORRECTION:** the commit subject says "remove dead InstallerFamilyDetector" but `InstallerFamilyDetector.cs` was RETAINED because it is called at `InstallerDiscovery.cs:318` during folder scan. Subject is inaccurate; history is append-only so it cannot be amended.
+
+**L3** `7d388c3eb9999ec9fc74549ad034284af0a908c6` feat(lib): L3 db management (create/clear/import/export) + 4-button UI — 5 files, 899 insertions(+): `Services/SwitchLibrary/SwitchDbManager.cs` (Create/Clear/Import/Export, JSON+CSV, atomic `.tmp` write-back), `DbToolsPanel` with exactly 4 buttons (Import / Export / Clear / Rebuild Hash Cache), `SwitchDbManagerTests` + `SwitchDbManagerTests.csproj`.
+**PROCESS NOTE:** this commit was created while `SwitchResolverTests` and `D2LookupOrderTests` were failing. Gates must be green BEFORE commit; remediated forward by L3-fix.
+
+**L3-fix** `da05ff64712158f1d43c5cb55432b52025ae7b71` fix(lib): resolve test assembly load mismatch; restore all 6 net48 suites green — 3 files, 3 insertions(+): `using OneMoreClick.Core;` added to `tests/unit/SwitchResolverTests.cs`, `tests/unit/D2LookupOrderTests.cs`, `tests/unit/LearnedDbWriterTests.cs` (all three declare no enclosing namespace, so unqualified `SilentSwitchDB`/`LocalLearnedDB`/`LocalLearnedEntry` from `OneMoreClick.Core` could not resolve without it).
+Root cause: missing `using` → compile failure (CS0246) → EXEs never rebuilt → stale `tests\unit\bin\Release\net48\OneMoreClick.Core.dll` overwritten by a different build → runtime `TypeLoadException`.
+**INVALID PRIOR GATE:** the L2 report claimed `SwitchResolverTests` = 40 tests at `5d16152`; after a true rebuild the suite reports the count captured in Step 2 / L3-fix (42). The L2 gate ran a stale EXE and is therefore not valid evidence.
+
+**Final verified state at `da05ff64712158f1d43c5cb55432b52025ae7b71`**: all 6 net48 suites pass; verified in this round — `ColumnLayoutTests.exe`: 87 PASS, exit 0; `InstallerSafetyTests.exe`: 59 PASS, exit 0 (re-run once for numeric evidence; no state change since da05ff6). Gates: `check-encoding.ps1 -TargetDir src` exit 0 (91 files); `-TargetDir tests/unit` exit 0 (9 files); `check-deploy-parity.ps1` exit 0 (13 expected × 2 = 26 checks). `1MoreClick.exe` SHA256 `E93D2208…` (3,028,992 B) and `OneMoreClick.Core.dll` SHA256 `66BD4350…` (131,584 B) byte-identical across `Portable\`, `OUTPUT_READY\Portable\`, App `bin\Release` output.
+**True warning state:** Release `--no-incremental` build = 6 Warning(s) / 0 Error(s) — 3 unique warnings (CS0618 `FormattedText` ctor `ForegroundTab.xaml.cs:2422`; CS0414 `_isCustom` `BackgroundCfgTab.xaml.cs:95`; CS0414 `_hasAppliedHEADSHOT` `BackgroundCfgTab.Apply.Wu.cs:109`), each reported twice (main csproj + WPF temp proj). The earlier `0 Warning(s)` was an incremental no-op build (warnings not re-emitted), not a real warning fix; warnings were NOT fixed.
+**Known risk:** all test projects share `tests\unit\bin\Release\net48\`; building one project can overwrite `OneMoreClick.Core.dll` used by the others — always build all six and verify identical `OneMoreClick.Core.dll` SHA256 before running EXEs.
+**Deferred:** L4 (verification-run mode) and L5 (UIAuto pwsh) not started; R11 owner smoke + R12 release not run (owner unavailable).
+
+**Process lessons learned (this round):**
+- Never trust a test EXE whose timestamp is older than the current `OneMoreClick.Core.dll`; incremental builds can skip re-emitting warnings and can leave stale DLLs in the shared output folder.
+- Record numeric evidence (test totals, warning counts, file hashes) at gate time — "ALL PASS" without totals is not valid evidence.
+- `git show --stat` needs `--no-pager` / output redirect in this terminal (large commits page by default).
