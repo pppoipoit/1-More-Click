@@ -35,6 +35,12 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
         /// <summary>
         /// Builds a launch spec for fullPath and silentSwitch.
         /// Only constructs a command; never launches a process or performs I/O.
+        /// </para>
+        /// <para>msiexec /i handling: if the caller-supplied switch already contains a
+        /// whitespace-delimited "/i" token, the whole switch is treated as a complete
+        /// msiexec command line and passed through verbatim — no extra /i or quoted path
+        /// is injected. This is a correctness fix for imported/hand-written switches;
+        /// locked SwitchRules.json values (e.g. "/qn /norestart") never hit this branch.</para>
         /// </summary>
         public static LaunchSpec Build(string fullPath, string silentSwitch)
         {
@@ -48,9 +54,16 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                 || string.Equals(ext, ".msp", StringComparison.OrdinalIgnoreCase))
             {
                 spec.FileName = MsiHost;
+                // If the switch already contains an /i token, pass it through verbatim
+                // (caller supplied a complete msiexec command line). Do not inject another
+                // /i or another quoted path.
+                if (HasItoken(sw))
+                {
+                    spec.Arguments = sw;
+                    return spec;
+                }
                 var args = new StringBuilder();
-                bool hasI = sw.IndexOf("/i", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (!hasI) args.Append("/i ");
+                args.Append("/i ");
                 args.Append("\"");
                 args.Append(fullPath);
                 args.Append("\"");
@@ -98,7 +111,7 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                     cmd.Append(" ");
                     cmd.Append(sw);
                 }
-                cmd.Append("'\"");
+                cmd.Append("\"");
                 spec.Arguments = cmd.ToString();
                 return spec;
             }
@@ -107,6 +120,21 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
             spec.FileName = fullPath ?? string.Empty;
             spec.Arguments = sw;
             return spec;
+        }
+
+        /// <summary>
+        /// Returns true when <paramref name="sw"/> contains a whitespace-delimited token
+        /// equal to "/i" (ordinal, case-insensitive). Substring matches inside longer
+        /// tokens (e.g. "/install", "/quiet") do NOT count.
+        /// </summary>
+        private static bool HasItoken(string sw)
+        {
+            if (string.IsNullOrEmpty(sw)) return false;
+            foreach (var token in sw.Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (string.Equals(token, "/i", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
     }
 }

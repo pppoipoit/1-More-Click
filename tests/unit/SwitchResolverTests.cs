@@ -513,6 +513,89 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
                 && s.UseShellExecute == false);
         }
 
+        // ============================================================
+        // L7-fix-a2: InstallerLaunchRouter quoting /i correctness
+        // ============================================================
+        {
+            LaunchSpec s;
+            string msiPath = @"C:\Installers\setup.msi";
+
+            // 1. .msix + Add-AppxPackage: even ' count, ends with ", no ''", -Path ' exactly once
+            s = InstallerLaunchRouter.Build(@"C:\Installers\app.msix", "Add-AppxPackage");
+            Check("L7-a2 .msix: even apostrophe count",
+                CountOccurrences(s.Arguments, "'") % 2 == 0);
+            Check("L7-a2 .msix: ends with double-quote",
+                s.Arguments.EndsWith("\""));
+            Check("L7-a2 .msix: no ''\" sequence",
+                !s.Arguments.Contains("''\""));
+            Check("L7-a2 .msix: -Path ' exactly once",
+                CountOccurrences(s.Arguments, "-Path '") == 1);
+
+            // 2. .msixbundle and .appx: same three assertions
+            s = InstallerLaunchRouter.Build(@"C:\Installers\bundle.msixbundle", "Add-AppxPackage");
+            Check("L7-a2 .msixbundle: even apostrophe count",
+                CountOccurrences(s.Arguments, "'") % 2 == 0);
+            Check("L7-a2 .msixbundle: ends with double-quote",
+                s.Arguments.EndsWith("\""));
+            Check("L7-a2 .msixbundle: no ''\" sequence",
+                !s.Arguments.Contains("''\""));
+
+            s = InstallerLaunchRouter.Build(@"C:\Installers\app.appx", "Add-AppxPackage");
+            Check("L7-a2 .appx: even apostrophe count",
+                CountOccurrences(s.Arguments, "'") % 2 == 0);
+            Check("L7-a2 .appx: ends with double-quote",
+                s.Arguments.EndsWith("\""));
+            Check("L7-a2 .appx: no ''\" sequence",
+                !s.Arguments.Contains("''\""));
+
+            // 3. .appx with path containing ' (O'Brien.appx): doubled '' AND even total AND ends with "
+            s = InstallerLaunchRouter.Build(@"C:\Installers\O'Brien.appx", "Add-AppxPackage");
+            Check("L7-a2 .appx O'Brien: embedded '' present",
+                s.Arguments.Contains("O''Brien"));
+            Check("L7-a2 .appx O'Brien: even apostrophe count",
+                CountOccurrences(s.Arguments, "'") % 2 == 0);
+            Check("L7-a2 .appx O'Brien: ends with double-quote",
+                s.Arguments.EndsWith("\""));
+
+            // 4. .msix + -Force: -Force inside outer quotes, after closed path; ' count even; ends with "
+            s = InstallerLaunchRouter.Build(@"C:\Installers\app.msix", "-Force");
+            Check("L7-a2 .msix -Force: -Force inside outer quotes",
+                s.Arguments.Contains("-Force") && s.Arguments.IndexOf("-Force") < s.Arguments.LastIndexOf("\""));
+            Check("L7-a2 .msix -Force: even apostrophe count",
+                CountOccurrences(s.Arguments, "'") % 2 == 0);
+            Check("L7-a2 .msix -Force: ends with double-quote",
+                s.Arguments.EndsWith("\""));
+
+            // 5. .msi + /qn /norestart: exactly one /i token; path quoted once
+            s = InstallerLaunchRouter.Build(msiPath, "/qn /norestart");
+            Check("L7-a2 .msi /qn/norestart: exactly one /i token", CountItoken(s.Arguments) == 1);
+            Check("L7-a2 .msi /qn/norestart: path quoted once",
+                CountOccurrences(s.Arguments, "\"" + msiPath + "\"") == 1);
+
+            // 6. .msi + switch with /install (no /i token): /i injected exactly once
+            s = InstallerLaunchRouter.Build(msiPath, "/install /quiet");
+            Check("L7-a2 .msi /install: /i injected exactly once", CountItoken(s.Arguments) == 1);
+            Check("L7-a2 .msi /install: path quoted once",
+                CountOccurrences(s.Arguments, "\"" + msiPath + "\"") == 1);
+
+            // 7. .msi + switch already containing /i "X": no second /i, no second injected path
+            s = InstallerLaunchRouter.Build(msiPath, "/i \"C:\\Other\\pkg.msi\" /qn");
+            Check("L7-a2 .msi switch-has-/i: no second /i token", CountItoken(s.Arguments) == 1);
+            Check("L7-a2 .msi switch-has-/i: switch passed through verbatim",
+                s.Arguments.Contains("/i \"C:\\Other\\pkg.msi\" /qn"));
+        }
+
+        static int CountItoken(string args)
+        {
+            if (string.IsNullOrEmpty(args)) return 0;
+            int count = 0;
+            foreach (var token in args.Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (string.Equals(token, "/i", StringComparison.OrdinalIgnoreCase)) count++;
+            }
+            return count;
+        }
+
         static int CountOccurrences(string haystack, string needle)
         {
             int count = 0;
