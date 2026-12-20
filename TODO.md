@@ -38,7 +38,7 @@ TODO — 1MoreClick
 - [ ] R11-e: Clear — confirmation dialog appears; entries removed; SchemaVersion=6 header preserved.
 - [ ] R11-f: Rebuild Hash Cache — "Hash cache cleared" popup; next ADD recomputes SHA256.
 - [ ] R11-g: regression — uac_off and actctr_off toggle -> APPLY ALL still work (DeferredQueue).
-- [ ] R11 must be run on the pinned Set C build; if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11 must be run on the pinned Set D build (Set C invalidated by the L7-fix-a Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
@@ -932,7 +932,13 @@ TODO — 1MoreClick
 - [x] [SET B-1.5] Apply All Coverage Audit €” Verified all categories/special/cmd items
 - [x] [SET B-1.5] Export €” Full coverage (all items) + appVersion + timestamp
 - [x] [SET B-1.5] Import €” Full coverage + deferred queue + confirmation + counters
-
+- [x] L7-fix-a: route msi/msp/msu/msix through host executables — f854537084c60c391428a8a210b63feab0db9ebf
+  - Defect: RealProcessLauncher.Launch passed installer paths directly as ProcessStartInfo.FileName with UseShellExecute=false; .msi launch threw Win32Exception, ExitCode -1 (observed: Intel Data Center Diagnostic Tool 6.21.msi /qn /norestart).
+  - Fix: new pure helper InstallerLaunchRouter (OneMoreClick.Core.Services.SwitchLibrary; Build constructs command spec only, never launches, no I/O): msi/msp -> msiexec.exe /i "<path>" [switch]; msu -> wusa.exe "<path>" [(wusa) host token stripped]; msix/msixbundle/appx -> powershell.exe Add-AppxPackage -Path '<path>' (single quotes doubled); exe/other pass-through. UseShellExecute=false always; ordinal case-insensitive extension match; paths always double-quoted; duplicate /i suppressed. Wired into RealProcessLauncher.Launch (ForegroundTab.xaml.cs); exit-code contract unchanged.
+  - Tests: SwitchResolverTests +13 command-string checks -> 55 PASS / 0 FAIL (was 42); no Process.Start; no real installer touched.
+  - Deliberately NOT touched: ProcessHelper.RunInstaller (duplicate routing remains; consolidation queued for later round). InstallerFamilyDetector.CandidateArgs vs SwitchRules.json disagreement (7zsfx/winrarsfx/installshield/ghost) flagged for L7-fix-b.
+  - Evidence: 1A string scan (UTF-16LE @0/@1 + Latin-1, case-insensitive): 9/10 target literals found in deployed exe (4 at odd offsets missed earlier); W2-installer-ext in Core.dll -> "exe built from different source state" claim REJECTED. 1B: 102 .cs total under src\, 77 excluding generated obj\ bin\ (25 generated files explain delta); encoding gate's 91 matches neither count.
+  - Set D pinned: exe 5010862780553723E93CB58D04A09BA19DA3F952766B5BDC6AA8552A081C1630 (3,029,504 B); Core.dll 213DA5BE4643DFAAF597D1E9ADAB554637F7B7B389C59BB8BE7BD0FAA7AAEB10 (132,608 B, identical at Portable\, OUTPUT_READY\Portable\, App bin\Release\net48\net48\, Core bin\Release\net48\, tests\unit\bin\Release\net48\). Set C INVALID (Core changed); R11 must run on Set D; any later rebuild invalidates Set D. Builder: C:\Program Files\dotnet\sdk\10.0.401\MSBuild.exe 18.9.11, /p:Configuration=Release /t:Restore;Rebuild. L4/L5/R11/R12 NOT run.
 
 ## Priority 2 €” Infrastructure (Cline)
 
