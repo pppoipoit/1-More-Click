@@ -408,6 +408,124 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
     CheckResolve("SFX-EXTRACT blocked", "x.exe", "SFX-EXTRACT", "7zsfx", null, null, null, ctx, rules, "none", null, "risk-blocked tier=SFX-EXTRACT");
 }
 
+        // ============================================================
+        // L7-fix-a: InstallerLaunchRouter host routing (command strings only,
+        // no process start, no real installer touched)
+        // ============================================================
+        {
+            string msiPath = @"D:\{Inst_App_WinOS}\Intel Data Center Diagnostic Tool 6.21.msi";
+            string msiPath2 = @"C:\Installers\setup.msi";
+            LaunchSpec s;
+
+            // 1. .msi + /qn /norestart -> msiexec.exe /i "path" /qn /norestart
+            s = InstallerLaunchRouter.Build(msiPath2, "/qn /norestart");
+            Check("L7 router .msi+switch -> msiexec.exe",
+                string.Equals(s.FileName, "msiexec.exe", StringComparison.Ordinal)
+                && s.Arguments.Contains("/i \"")
+                && s.Arguments.Contains("\"" + msiPath2 + "\"")
+                && s.Arguments.Contains("/qn /norestart")
+                && s.UseShellExecute == false);
+
+            // 2. .msp -> msiexec.exe, /i present exactly once
+            s = InstallerLaunchRouter.Build(@"C:\Installers\patch.msp", "/qn /norestart");
+            Check("L7 router .msp -> single /i",
+                string.Equals(s.FileName, "msiexec.exe", StringComparison.Ordinal)
+                && CountOccurrences(s.Arguments, "/i") == 1
+                && s.Arguments.Contains("\"" + @"C:\Installers\patch.msp" + "\"")
+                && s.UseShellExecute == false);
+
+            // 3. .msi with spaces and {} in path -> quoted intact
+            s = InstallerLaunchRouter.Build(msiPath, "/qn /norestart");
+            Check("L7 router .msi spaces braces -> quoted intact",
+                string.Equals(s.FileName, "msiexec.exe", StringComparison.Ordinal)
+                && s.Arguments.Contains("\"" + msiPath + "\"")
+                && s.Arguments.Contains("/qn /norestart")
+                && s.UseShellExecute == false);
+
+            // 4. .msu + (wusa) /quiet /norestart -> wusa.exe, host token stripped
+            s = InstallerLaunchRouter.Build(@"C:\Installers\update.msu", "(wusa) /quiet /norestart");
+            Check("L7 router .msu -> wusa.exe, (wusa) stripped",
+                string.Equals(s.FileName, "wusa.exe", StringComparison.Ordinal)
+                && !s.Arguments.Contains("(wusa)")
+                && s.Arguments.Contains("\"" + @"C:\Installers\update.msu" + "\"")
+                && s.Arguments.Contains("/quiet /norestart")
+                && s.UseShellExecute == false);
+
+            // 5. .msix + Add-AppxPackage -> powershell, cmdlet not duplicated
+            s = InstallerLaunchRouter.Build(@"C:\Installers\app.msix", "Add-AppxPackage");
+            Check("L7 router .msix -> powershell Add-AppxPackage -Path, no dup",
+                string.Equals(s.FileName, "powershell.exe", StringComparison.Ordinal)
+                && s.Arguments.Contains("Add-AppxPackage -Path")
+                && s.Arguments.Contains("'C:\\Installers\\app.msix'")
+                && CountOccurrences(s.Arguments, "Add-AppxPackage") == 1
+                && s.UseShellExecute == false);
+        }
+        {
+            string msiPath2 = @"C:\Installers\setup.msi";
+            LaunchSpec s;
+            // 6. .msixbundle and .appx -> same routing as .msix
+            s = InstallerLaunchRouter.Build(@"C:\Installers\bundle.msixbundle", "Add-AppxPackage");
+            Check("L7 router .msixbundle -> powershell",
+                string.Equals(s.FileName, "powershell.exe", StringComparison.Ordinal)
+                && s.Arguments.Contains("Add-AppxPackage -Path")
+                && s.UseShellExecute == false);
+            s = InstallerLaunchRouter.Build(@"C:\Installers\app.appx", "Add-AppxPackage");
+            Check("L7 router .appx -> powershell",
+                string.Equals(s.FileName, "powershell.exe", StringComparison.Ordinal)
+                && s.Arguments.Contains("Add-AppxPackage -Path")
+                && s.UseShellExecute == false);
+
+            // 7. .exe + /S -> pass-through, no host
+            s = InstallerLaunchRouter.Build(@"C:\Installers\setup.exe", "/S");
+            Check("L7 router .exe -> pass-through",
+                string.Equals(s.FileName, @"C:\Installers\setup.exe", StringComparison.Ordinal)
+                && string.Equals(s.Arguments, "/S", StringComparison.Ordinal)
+                && s.UseShellExecute == false);
+
+            // 8. .zip unknown extension -> pass-through, no host substitution
+            s = InstallerLaunchRouter.Build(@"C:\Installers\package.zip", "/S");
+            Check("L7 router .zip -> pass-through",
+                string.Equals(s.FileName, @"C:\Installers\package.zip", StringComparison.Ordinal)
+                && string.Equals(s.Arguments, "/S", StringComparison.Ordinal)
+                && s.UseShellExecute == false);
+
+            // 9. null / empty switch on .msi -> /i "path" only, no trailing junk
+            s = InstallerLaunchRouter.Build(msiPath2, null);
+            Check("L7 router .msi null switch -> /i path only",
+                string.Equals(s.FileName, "msiexec.exe", StringComparison.Ordinal)
+                && string.Equals(s.Arguments, "/i \"" + msiPath2 + "\"", StringComparison.Ordinal)
+                && s.UseShellExecute == false);
+            s = InstallerLaunchRouter.Build(msiPath2, "");
+            Check("L7 router .msi empty switch -> /i path only",
+                string.Equals(s.Arguments, "/i \"" + msiPath2 + "\"", StringComparison.Ordinal)
+                && s.UseShellExecute == false);
+
+            // 10. uppercase .MSI -> still routed to msiexec.exe
+            s = InstallerLaunchRouter.Build(@"C:\Installers\SETUP.MSI", "/qn");
+            Check("L7 router .MSI uppercase -> msiexec.exe",
+                string.Equals(s.FileName, "msiexec.exe", StringComparison.Ordinal)
+                && s.UseShellExecute == false);
+
+            // 11. path with single quote -> PowerShell escaping by doubling ''
+            s = InstallerLaunchRouter.Build(@"C:\Installers\O'Brien.appx", "Add-AppxPackage");
+            Check("L7 router .appx quote path -> doubled ''",
+                s.Arguments.Contains("'C:\\Installers\\O''Brien.appx'")
+                && s.UseShellExecute == false);
+        }
+
+        static int CountOccurrences(string haystack, string needle)
+        {
+            int count = 0;
+            int start = 0;
+            while (true)
+            {
+                int i = haystack.IndexOf(needle, start, StringComparison.Ordinal);
+                if (i < 0) return count;
+                count++;
+                start = i + 1;
+            }
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"

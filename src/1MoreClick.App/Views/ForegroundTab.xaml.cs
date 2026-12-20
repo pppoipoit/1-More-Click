@@ -2046,8 +2046,13 @@ namespace OneMoreClick.Views
                 {
                     using (var process = new Process())
                     {
-                        process.StartInfo.FileName = executablePath;
-                        process.StartInfo.Arguments = arguments ?? string.Empty;
+                        // Route installer extensions to their host executables
+                        // (msiexec.exe /i for .msi/.msp, wusa.exe for .msu,
+                        // powershell.exe Add-AppxPackage for .msix/.msixbundle/.appx).
+                        // .exe and unknown extensions pass through unchanged.
+                        var launchSpec = InstallerLaunchRouter.Build(executablePath, arguments);
+                        process.StartInfo.FileName = launchSpec.FileName;
+                        process.StartInfo.Arguments = launchSpec.Arguments;
                         process.StartInfo.UseShellExecute = false;
                         process.StartInfo.RedirectStandardOutput = true;
                         process.StartInfo.RedirectStandardError = true;
