@@ -82,6 +82,7 @@ namespace OneMoreClick.Views
 
             private string _safetyColor;
             public string SafetyColor { get => _safetyColor; set => Set(ref _safetyColor, value); }    // hex #AARRGGBB badge background
+            public SafetyBucket SafetyBucket;    // safety bucket from CreateRowVm classification; used for tier gate at ADD fallback
 
             public static FgFileVm FromPath(string path, string args = "")
             {
@@ -1141,7 +1142,10 @@ namespace OneMoreClick.Views
         // Exact filename match only (P1), case-insensitive, after trimming. No fuzzy matching.
 
         // T4: resolve switch + family for a file name at ADD time. Returns match source, switch value, family.
-        private void ResolveSwitch(string fileName, out string matchSource, out string switchValue, out string family)
+        // DB lookup (SilentSwitchDB > LocalLearned) runs FIRST and is unchanged.
+        // Only when the DB yields no switch and a full path is available does the
+        // runtime binary-signature fallback (PureBinaryFamilyDetector + SwitchRules) run.
+        private void ResolveSwitch(string fileName, string fullPath, SafetyBucket bucket, out string matchSource, out string switchValue, out string family)
         {
             matchSource = "none";
             switchValue = string.Empty;
@@ -1153,6 +1157,123 @@ namespace OneMoreClick.Views
             matchSource = result.MatchSource;
             switchValue = result.Switch ?? string.Empty;
             family = result.Family ?? string.Empty;
+
+            // Fallback: resolve silent switch from binary signature when DB has no match.
+            // Fail closed: no key, null value, or unmapped name => no switch.
+            if ((matchSource == "none" || string.IsNullOrEmpty(switchValue))
+                && !string.IsNullOrEmpty(fullPath) && _switchRules != null)
+            {
+                // 1. Tier gate (P1) — blocked tiers yield no switch, never bypassed.
+                string tier = BucketToTierKey(bucket);
+                if (!string.IsNullOrEmpty(tier) && _switchRules.TierRules != null)
+                {
+                    string tierRule = _switchRules.TierRules.ContainsKey(tier) ? _switchRules.TierRules[tier] : null;
+                    if (tierRule != null)
+                    {
+                        bool blocked = false;
+                        if (string.Equals(tierRule, "blocked", StringComparison.OrdinalIgnoreCase))
+                            blocked = true;
+                        else if (string.Equals(tierRule, "blocked-unless-repack", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // SFX-EXTRACT: only SfxRepackAppKeys entries may run as repack.
+                            // No appKey is available at the ADD fallback path, so SfxRepackAppKeys
+                            // is effectively empty => blocked.
+                            blocked = true;
+                        }
+                        if (blocked)
+                        {
+                            matchSource = "none";
+                            switchValue = string.Empty;
+                            family = string.Empty;
+                            Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=risk-blocked tier=" + tier);
+                            return;
+                        }
+                    }
+                }
+
+                // 2. Detect family from binary signature (PE header + overlay, ~130 KB max).
+                var detectResult = PureBinaryFamilyDetector.Detect(fullPath);
+                string detectedFamily = detectResult.Family;
+                if (detectedFamily == null)
+                {
+                    matchSource = "none";
+                    switchValue = string.Empty;
+                    family = string.Empty;
+                    Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=no-signature");
+                    return;
+                }
+
+                // 3. Map detector family -> SwitchRules.json key (3B), then read switch.
+                //    FORBIDDEN (3C): never read InstallerFamilyDetector.FamilyTable /
+                //    CandidateArgs / FamilyCandidateArgs. Switch comes from SwitchRules only.
+                string ruleKey = MapDetectorFamilyToRuleKey(detectedFamily);
+                string ruleSwitch = null;
+                if (!string.IsNullOrEmpty(ruleKey) && _switchRules.FamilySwitches != null)
+                    _switchRules.FamilySwitches.TryGetValue(ruleKey, out ruleSwitch);
+
+                // InstallShield: JSON value is null -> use InstallShieldPolicy helper.
+                // At ADD time no subtype evidence is available, so UnknownSwitch (null) applies => no switch.
+                if (!string.IsNullOrEmpty(ruleKey)
+                    && string.Equals(ruleKey, "installshield", StringComparison.OrdinalIgnoreCase))
+                {
+                    ruleSwitch = _switchRules.InstallShieldPolicy != null
+                        ? _switchRules.InstallShieldPolicy.UnknownSwitch
+                        : null;
+                }
+
+                if (!string.IsNullOrEmpty(ruleSwitch))
+                {
+                    matchSource = "runtime";
+                    switchValue = ruleSwitch;
+                    family = ruleKey;
+                    Log("[SWITCH] file=" + fileName + " match=runtime switch=" + ruleSwitch + " family=" + ruleKey);
+                }
+                else
+                {
+                    matchSource = "none";
+                    switchValue = string.Empty;
+                    family = string.Empty;
+                    Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=no-rule-switch detected=" + detectedFamily);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Maps a SafetyBucket to the tier key used by SwitchRules.TierRules.
+        /// Returns null when the bucket has no tier rule (not blocked by tier).
+        /// </summary>
+        private static string BucketToTierKey(SafetyBucket bucket)
+        {
+            switch (bucket)
+            {
+                case SafetyBucket.Danger: return "DANGER";
+                case SafetyBucket.RiskTool: return "RISK-TOOL";
+                case SafetyBucket.SkipSuspect: return "SKIP-SUSPECT";
+                case SafetyBucket.SfxExtract: return "SFX-EXTRACT";
+                case SafetyBucket.App: return "APP";
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// Maps a PureBinaryFamilyDetector family name to the SwitchRules.json family key.
+        /// Detector names do not all match JSON keys (ordinal, case-insensitive on detector name).
+        /// Returns null for unmapped/unknown families (fail closed).
+        /// </summary>
+        private static string MapDetectorFamilyToRuleKey(string detectorFamily)
+        {
+            if (string.IsNullOrEmpty(detectorFamily)) return null;
+            switch (detectorFamily)
+            {
+                case "NSIS": return "nsis";
+                case "Inno": return "inno";
+                case "WiX": return "wix";
+                case "InstallShield": return "installshield";
+                case "7zSFX": return "7zsfx";
+                case "SFX-RAR4": return "winrarsfx";
+                case "SFX-RAR5": return "winrarsfx";
+                default: return null;
+            }
         }
 
         private static bool IsTurboCompatibleFile(string fileName)
@@ -1193,7 +1314,7 @@ namespace OneMoreClick.Views
 
             // T4: resolve switch per P1/P3 using _switchDb (loaded at startup).
             string matchSource, dbSwitch, family;
-            ResolveSwitch(lookupName, out matchSource, out dbSwitch, out family);
+            ResolveSwitch(lookupName, fullPath, SafetyBucket.Unknown, out matchSource, out dbSwitch, out family);
             string status = (matchSource == "none") ? "unknown" : "known";
 
             var vm = CreateRowVm(fullPath);
@@ -1347,6 +1468,7 @@ namespace OneMoreClick.Views
             vm.FullPath = fullPath;
             vm.SafetyLabel = label;
             vm.SafetyColor = color;
+            vm.SafetyBucket = bucket;
 
             // Per-item diagnostic log for EVERY row (truth: no row is silent).
             string ext = System.IO.Path.GetExtension(fullPath)?.ToLowerInvariant() ?? "";
@@ -1536,7 +1658,7 @@ namespace OneMoreClick.Views
 
                 // T4: resolve switch per P1/P3 and write into PLIST row's Switch column.
                 string matchSource, switchValue, family;
-                ResolveSwitch(item.Name, out matchSource, out switchValue, out family);
+                ResolveSwitch(item.Name, item.FullPath, item.SafetyBucket, out matchSource, out switchValue, out family);
                 vm.Switch = switchValue;
                 // Status column stays independent — DB value only. "unknown" stays "unknown".
                 // Truth is enforced by the execution gate, not by column cosmetics.

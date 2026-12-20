@@ -609,6 +609,64 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
             }
         }
 
+        // ============================================================
+        // L7-fix-b: Family mapping + tier gate + DB precedence (SwitchRules only)
+        // ============================================================
+        {
+            // 1. Family mapping: each detector name -> expected SwitchRules outcome
+            var ctx = RulesCtx();
+            var rules = MakeRules(
+                ("nsis", "/S"),
+                ("inno", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-"),
+                ("wix", "/quiet /norestart"),
+                ("installshield", null),
+                ("7zsfx", null),
+                ("winrarsfx", null));
+            rules.TierRules["APP"] = "conditional";
+
+            CheckResolve("map NSIS -> /s", "setup.exe", "APP", "nsis", null, null, null, ctx, rules, "rules", "/S");
+            CheckResolve("map Inno -> /VERYSILENT ...", "setup.exe", "APP", "inno", null, null, null, ctx, rules, "rules", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-");
+            CheckResolve("map WiX -> /quiet /norestart", "setup.exe", "APP", "wix", null, null, null, ctx, rules, "rules", "/quiet /norestart");
+            CheckResolve("map InstallShield -> null (JSON value null)", "setup.exe", "APP", "installshield", null, null, null, ctx, rules, "none", null);
+            CheckResolve("map 7zSFX -> null (JSON value null)", "setup.exe", "APP", "7zsfx", null, null, null, ctx, rules, "none", null);
+            CheckResolve("map SFX-RAR4 -> null (JSON value null)", "setup.exe", "APP", "winrarsfx", null, null, null, ctx, rules, "none", null);
+            CheckResolve("map SFX-RAR5 -> null (JSON value null)", "setup.exe", "APP", "winrarsfx", null, null, null, ctx, rules, "none", null);
+
+            // 2. Unknown / null family => NO switch (fail closed)
+            CheckResolve("unknown family -> null", "setup.exe", "APP", "weirdfam", null, null, null, ctx, rules, "none", null);
+            CheckResolve("null family -> null", "setup.exe", "APP", null, null, null, null, ctx, rules, "none", null);
+
+            // 3. Tier gate: DANGER bucket => NO switch even with valid NSIS signature
+            var rulesDanger = MakeRules(("nsis", "/S"));
+            rulesDanger.TierRules["DANGER"] = "blocked";
+            CheckResolve("tier gate DANGER blocks nsis", "setup.exe", "DANGER", "nsis", null, null, null, ctx, rulesDanger, "none", null, "risk-blocked tier=DANGER");
+
+            // 4. Tier gate: SFX-EXTRACT with empty SfxRepackAppKeys => NO switch
+            var rulesSfx = MakeRules(("nsis", "/S"));
+            rulesSfx.TierRules["SFX-EXTRACT"] = "blocked-unless-repack";
+            // SfxRepackAppKeys is empty => no repack override => blocked
+            CheckResolve("tier gate SFX-EXTRACT blocked (empty repack keys)", "setup.exe", "SFX-EXTRACT", "nsis", null, null, null, ctx, rulesSfx, "none", null, "risk-blocked tier=SFX-EXTRACT");
+
+            // 5. InstallShield: ISSELFREG => /s; msi-evidence => /s /v"/qn""; unknown => NO switch
+            var rulesIS = MakeRules(("installshield", null));
+            rulesIS.TierRules["APP"] = "conditional";
+            rulesIS.InstallShieldPolicy.SelfRegSwitch = "/s";
+            rulesIS.InstallShieldPolicy.MsiEvidenceSwitch = "/s /v\\\"/qn\\\"";
+            rulesIS.InstallShieldPolicy.UnknownSwitch = null;
+            CheckResolve("installshield ISSELFREG => /s", "setup.exe", "APP", "installshield", null, null, "selfreg", ctx, rulesIS, "rules", "/s");
+            CheckResolve("installshield msi-evidence => /s /v\\\"/qn\\\"", "setup.exe", "APP", "installshield", null, null, "msi-evidence", ctx, rulesIS, "rules", "/s /v\\\"/qn\\\"");
+            CheckResolve("installshield unknown => null", "setup.exe", "APP", "installshield", null, null, "unknown", ctx, rulesIS, "none", null);
+
+            // 6. DB match still WINS over runtime fallback (curated/learned precedence unchanged)
+            var ss = MakeSsDb(("setup.exe", "/verysilent", "curated"));
+            var ctxSS = RulesCtx(ss);
+            var rulesNSIS = MakeRules(("nsis", "/S"));
+            rulesNSIS.TierRules["APP"] = "conditional";
+            var r = SwitchResolver.Resolve("setup.exe", "APP", "nsis", null, null, null, ctxSS, rulesNSIS);
+            Check("db match wins over runtime fallback", r.MatchSource == "ss" && r.Switch == "/verysilent",
+                "src=" + r.MatchSource + " sw=" + r.Switch);
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"

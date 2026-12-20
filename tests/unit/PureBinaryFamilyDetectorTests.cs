@@ -135,6 +135,90 @@ class PureBinaryFamilyDetectorTests
                 Check("Detector: null/empty/missing -> null", r1.Family == null && r2.Family == null && r3.Family == null);
             }
 
+            // L7-fix-b: Overlay MAX - section table order need not equal file order.
+            // Builds a two-section PE where section[0] extends farther than section[1]
+            // (PointerToRawData=0x2000+0x1000=0x3000 vs 0x400+0x200=0x600).
+            // overlayStart must be MAX(0x3000, 0x600)=0x3000, not last-in-table 0x600.
+            static byte[] BuildTwoSectionPeNonMonotonic(byte[] overlayAtMaxEnd)
+            {
+                using (var ms = new MemoryStream())
+                using (var bw = new BinaryWriter(ms))
+                {
+                    // MZ header
+                    bw.Write(new byte[] { 0x4D, 0x5A });
+                    bw.Write(new byte[0x3C - 2]);
+                    bw.Write((uint)0x80); // e_lfanew
+                    bw.Write(new byte[0x80 - ms.Position]);
+
+                    // PE signature
+                    bw.Write(new byte[] { 0x50, 0x45, 0x00, 0x00 });
+
+                    // COFF header: 2 sections (20 bytes)
+                    bw.Write((ushort)0x14C);      // Machine
+                    bw.Write((ushort)2);          // NumberOfSections
+                    bw.Write((uint)0);            // TimeDateStamp
+                    bw.Write((uint)0);            // PointerToSymbolTable
+                    bw.Write((uint)0);            // NumberOfSymbols
+                    bw.Write((ushort)0x60);       // SizeOfOptionalHeader
+                    bw.Write((ushort)0);          // Characteristics
+
+                    // Optional header (0x60 bytes)
+                    bw.Write(new byte[0x60]);
+
+                    // Section table offset = 0x80 + 4 + 20 + 0x60 = 0xF8
+                    // Section A (index 0): .text, SizeOfRawData=0x1000, PointerToRawData=0x2000 (ends 0x3000)
+                    bw.Write(System.Text.Encoding.ASCII.GetBytes(".text\0\0\0"));
+                    bw.Write((uint)0x1000);   // VirtualSize
+                    bw.Write((uint)0x1000);   // VirtualAddress
+                    bw.Write((uint)0x1000);   // SizeOfRawData
+                    bw.Write((uint)0x2000);   // PointerToRawData
+                    bw.Write(new byte[16]);   // rest of header (section header = 40 bytes total)
+
+                    // Section B (index 1): .data, SizeOfRawData=0x200, PointerToRawData=0x400 (ends 0x600)
+                    bw.Write(System.Text.Encoding.ASCII.GetBytes(".data\0\0\0"));
+                    bw.Write((uint)0x2000);   // VirtualSize
+                    bw.Write((uint)0x2000);   // VirtualAddress
+                    bw.Write((uint)0x200);    // SizeOfRawData
+                    bw.Write((uint)0x400);    // PointerToRawData
+                    bw.Write(new byte[16]);   // rest of header (section header = 40 bytes total)
+
+                    // Pad to section B raw data (0x400)
+                    while (ms.Position < 0x400) bw.Write((byte)0);
+                    bw.Write(new byte[0x200]);  // section B raw data
+
+                    // Pad to MAX end (0x3000) + extra so fileLength > overlayStart
+                    while (ms.Position < 0x4000) bw.Write((byte)0);
+
+                    // Overlay signature at MAX end (0x3000)
+                    if (overlayAtMaxEnd != null) bw.Write(overlayAtMaxEnd);
+
+                    return ms.ToArray();
+                }
+            }
+
+            // L7-fix-b: NSIS at MAX section end (0x3000) -> detected as overlay
+            {
+                string path = WriteTestFile(tempDir,
+                    BuildTwoSectionPeNonMonotonic(System.Text.Encoding.ASCII.GetBytes("NullsoftInst")));
+                var result = PureBinaryFamilyDetector.Detect(path);
+                Check("Overlay MAX: NSIS at MAX section end -> NSIS",
+                    result.Family == "NSIS", "family=" + result.Family + " evidence=" + result.Evidence);
+            }
+
+            // L7-fix-b: NSIS between last-in-table end (0x600) and MAX end (0x3000)
+            // is section data, NOT overlay -> must NOT be detected.
+            {
+                string path = WriteTestFile(tempDir,
+                    BuildTwoSectionPeNonMonotonic(null));
+                // Append signature at 0x700 (between 0x600 and 0x3000) by rewriting the file
+                var bytes = File.ReadAllBytes(path);
+                Array.Copy(System.Text.Encoding.ASCII.GetBytes("NullsoftInst"), 0, bytes, 0x700, 12);
+                File.WriteAllBytes(path, bytes);
+                var result = PureBinaryFamilyDetector.Detect(path);
+                Check("Overlay MAX: NSIS between section ends -> not overlay (null)",
+                    result.Family == null, "family=" + result.Family + " evidence=" + result.Evidence);
+            }
+
             Console.WriteLine();
             Console.WriteLine(fails == 0
                 ? "PureBinaryFamilyDetectorTests: ALL PASS"

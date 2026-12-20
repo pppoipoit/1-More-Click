@@ -87,8 +87,12 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                     if (ReadFull(fs, numSecBytes, 0, 2) < 2) { result.Family = null; result.Evidence = "failed to read NumberOfSections"; return result; }
                     ushort numberOfSections = BitConverter.ToUInt16(numSecBytes, 0);
                     long sectionTableOffset = peOffset + 4 + 20 + sizeOfOptionalHeader;
-                    long lastSectionPointerToRawData = 0;
-                    long lastSectionSizeOfRawData = 0;
+                    // MAX of (PointerToRawData + SizeOfRawData) across ALL sections.
+                    // Section table order need not equal file order, so tracking the
+                    // last section in table order can miss a section that extends
+                    // farther into the file. Using MAX guarantees overlayStart is the
+                    // true end of the last section in file order.
+                    long maxSectionEnd = 0;
                     bool foundWixSection = false;
                     for (int i = 0; i < numberOfSections; i++)
                     {
@@ -108,8 +112,8 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                         byte[] ptrToRawDataBytes = new byte[4];
                         if (ReadFull(fs, ptrToRawDataBytes, 0, 4) < 4) break;
                         uint pointerToRawData = BitConverter.ToUInt32(ptrToRawDataBytes, 0);
-                        lastSectionPointerToRawData = pointerToRawData;
-                        lastSectionSizeOfRawData = sizeOfRawData;
+                        long sectionEnd = (long)pointerToRawData + (long)sizeOfRawData;
+                        if (sectionEnd > maxSectionEnd) maxSectionEnd = sectionEnd;
                     }
                     if (foundWixSection)
                     {
@@ -118,8 +122,11 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                         return result;
                     }
 
-                    long overlayStart = lastSectionPointerToRawData + lastSectionSizeOfRawData;
-                    if (overlayStart <= 0 || overlayStart >= fs.Length)
+                    // overlayStart is the MAX section end, clamped to [0, fileLength].
+                    long overlayStart = maxSectionEnd;
+                    if (overlayStart < 0) overlayStart = 0;
+                    if (overlayStart > fs.Length) overlayStart = fs.Length;
+                    if (overlayStart == 0 || overlayStart >= fs.Length)
                     {
                         overlayStart = fs.Length > MaxOverlayRead ? fs.Length - MaxOverlayRead : 0;
                     }
