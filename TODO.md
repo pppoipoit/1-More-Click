@@ -43,7 +43,9 @@ TODO — 1MoreClick
           its Switch column must be EMPTY and it must not enter the runnable set
 - [ ] R11-j: confirm no previously-working installer lost its switch unexpectedly
           (fail-closed side effect on NoMarker/TooSmall/ArchIncompatible/OsIncompatible)
-- [ ] R11 must be run on the pinned Set F build (Set E invalidated by the L7-safety-fix Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11-k: verify no blocked-bucket item can be launched from ANY run path (RABBIT_RUN,
+          SNAIL_TURBO, and any legacy START path if present in the UI)
+- [ ] R11 must be run on the pinned Set G build (Set F invalidated by the L7-safety-fix-2 Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
