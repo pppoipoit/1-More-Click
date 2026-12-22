@@ -38,7 +38,12 @@ TODO — 1MoreClick
 - [ ] R11-e: Clear — confirmation dialog appears; entries removed; SchemaVersion=6 header preserved.
 - [ ] R11-f: Rebuild Hash Cache — "Hash cache cleared" popup; next ADD recomputes SHA256.
 - [ ] R11-g: regression — uac_off and actctr_off toggle -> APPLY ALL still work (DeferredQueue).
-- [ ] R11 must be run on the pinned Set D build (Set C invalidated by the L7-fix-a Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11-h: ADD HandBrake-1.11.2-x86_64-Win_GUI.exe -> log [SWITCH] must show family=NSIS switch=/S match=runtime
+- [ ] R11-i: import a .1mt containing a DANGER-classified item that carries a Switch value ->
+          its Switch column must be EMPTY and it must not enter the runnable set
+- [ ] R11-j: confirm no previously-working installer lost its switch unexpectedly
+          (fail-closed side effect on NoMarker/TooSmall/ArchIncompatible/OsIncompatible)
+- [ ] R11 must be run on the pinned Set F build (Set E invalidated by the L7-safety-fix Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
