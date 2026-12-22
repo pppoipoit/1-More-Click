@@ -803,6 +803,62 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
         }
         finally { try { File.Delete(dangerExe); } catch { } }
 
+        // ============================================================
+        // L7-safety-fix-2: SwitchPolicy.IsRunnable predicate (unified exec gate)
+        // IsRunnable(bucket, rules) == !IsBlockedByTier(bucket, rules)
+        // ============================================================
+        {
+            // 1. IsRunnable == !IsBlockedByTier for EVERY SafetyBucket member (13)
+            Check("IsRunnable App == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.App, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.App, tierRules));
+            Check("IsRunnable Danger == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.Danger, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.Danger, tierRules));
+            Check("IsRunnable RiskTool == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.RiskTool, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.RiskTool, tierRules));
+            Check("IsRunnable SkipSuspect == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.SkipSuspect, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.SkipSuspect, tierRules));
+            Check("IsRunnable ArchIncompatible == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.ArchIncompatible, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.ArchIncompatible, tierRules));
+            Check("IsRunnable OsIncompatible == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.OsIncompatible, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.OsIncompatible, tierRules));
+            Check("IsRunnable Component == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.Component, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.Component, tierRules));
+            Check("IsRunnable SfxExtract == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.SfxExtract, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.SfxExtract, tierRules));
+            Check("IsRunnable TooSmall == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.TooSmall, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.TooSmall, tierRules));
+            Check("IsRunnable NoMarker == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.NoMarker, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.NoMarker, tierRules));
+            Check("IsRunnable Suspicious == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.Suspicious, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.Suspicious, tierRules));
+            Check("IsRunnable Unknown == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.Unknown, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.Unknown, tierRules));
+            Check("IsRunnable ScriptUnverified == !blocked", SwitchPolicy.IsRunnable(SafetyBucket.ScriptUnverified, tierRules) == !SwitchPolicy.IsBlockedByTier(SafetyBucket.ScriptUnverified, tierRules));
+
+            // 2. Owner-approved runnable buckets (regression guard)
+            Check("IsRunnable App true", SwitchPolicy.IsRunnable(SafetyBucket.App, tierRules));
+            Check("IsRunnable Component true", SwitchPolicy.IsRunnable(SafetyBucket.Component, tierRules));
+            Check("IsRunnable ScriptUnverified true", SwitchPolicy.IsRunnable(SafetyBucket.ScriptUnverified, tierRules));
+
+            // 3. Blocked risk buckets
+            Check("IsRunnable Danger false", SwitchPolicy.IsRunnable(SafetyBucket.Danger, tierRules) == false);
+            Check("IsRunnable RiskTool false", SwitchPolicy.IsRunnable(SafetyBucket.RiskTool, tierRules) == false);
+            Check("IsRunnable SkipSuspect false", SwitchPolicy.IsRunnable(SafetyBucket.SkipSuspect, tierRules) == false);
+            Check("IsRunnable SfxExtract false", SwitchPolicy.IsRunnable(SafetyBucket.SfxExtract, tierRules) == false);
+
+            // 4. Fall-through / unmapped buckets
+            Check("IsRunnable Unknown false", SwitchPolicy.IsRunnable(SafetyBucket.Unknown, tierRules) == false);
+            Check("IsRunnable NoMarker false", SwitchPolicy.IsRunnable(SafetyBucket.NoMarker, tierRules) == false);
+            Check("IsRunnable TooSmall false", SwitchPolicy.IsRunnable(SafetyBucket.TooSmall, tierRules) == false);
+            Check("IsRunnable ArchIncompatible false", SwitchPolicy.IsRunnable(SafetyBucket.ArchIncompatible, tierRules) == false);
+            Check("IsRunnable OsIncompatible false", SwitchPolicy.IsRunnable(SafetyBucket.OsIncompatible, tierRules) == false);
+            Check("IsRunnable Suspicious false", SwitchPolicy.IsRunnable(SafetyBucket.Suspicious, tierRules) == false);
+
+            // 5. Malformed rules -> fail closed
+            Check("IsRunnable null rules false", SwitchPolicy.IsRunnable(SafetyBucket.App, null) == false);
+            var tEmpty = new SwitchRules();
+            Check("IsRunnable null TierRules false", SwitchPolicy.IsRunnable(SafetyBucket.App, tEmpty) == false);
+            var tNoApp = new SwitchRules();
+            Check("IsRunnable absent key false", SwitchPolicy.IsRunnable(SafetyBucket.App, tNoApp) == false);
+            var tEmptyVal = new SwitchRules();
+            tEmptyVal.TierRules["APP"] = string.Empty;
+            Check("IsRunnable empty value false", SwitchPolicy.IsRunnable(SafetyBucket.App, tEmptyVal) == false);
+            var tGarbage = new SwitchRules();
+            tGarbage.TierRules["APP"] = "garbage";
+            Check("IsRunnable garbage value false", SwitchPolicy.IsRunnable(SafetyBucket.App, tGarbage) == false);
+
+            // 6. Carried switch cannot bypass the gate: DANGER still not runnable
+            Check("IsRunnable Danger carries switch still false", SwitchPolicy.IsRunnable(SafetyBucket.Danger, tierRules) == false);
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"

@@ -77,6 +77,12 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
             return false; // "conditional" => not blocked (runnable)
         }
 
+        /// <summary>True when the item's real safety bucket permits execution. Fail-closed.</summary>
+        public static bool IsRunnable(SafetyBucket bucket, SwitchRules rules, string appKey = null)
+        {
+            return !IsBlockedByTier(bucket, rules, appKey);
+        }
+
         /// <summary>
         /// Maps the detector's family string to a SwitchRules.json family key using
         /// ordinal case-insensitive comparison against the ACTUAL detector output names.

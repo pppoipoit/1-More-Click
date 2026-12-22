@@ -1822,7 +1822,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            var execSet = _plist.Where(vm => !SwitchPolicy.IsBlockedByTier(vm.SafetyBucket, _switchRules)).ToList();
+            var execSet = _plist.Where(vm => SwitchPolicy.IsRunnable(vm.SafetyBucket, _switchRules)).ToList();
             int skippedUnknown = _plist.Count - execSet.Count;
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
@@ -1925,7 +1925,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            var execSet = _plist.Where(vm => !SwitchPolicy.IsBlockedByTier(vm.SafetyBucket, _switchRules)).ToList();
+            var execSet = _plist.Where(vm => SwitchPolicy.IsRunnable(vm.SafetyBucket, _switchRules)).ToList();
             int skippedUnknown = _plist.Count - execSet.Count;
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
@@ -2029,7 +2029,7 @@ namespace OneMoreClick.Views
                     return;
                 }
 
-                var execSet = _plist.Where(vm => vm.SafetyLabel != "? Unknown").ToList();
+                var execSet = _plist.Where(vm => SwitchPolicy.IsRunnable(vm.SafetyBucket, _switchRules)).ToList();
                 int skippedUnknown = _plist.Count - execSet.Count;
                 if (skippedUnknown > 0)
                     Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
