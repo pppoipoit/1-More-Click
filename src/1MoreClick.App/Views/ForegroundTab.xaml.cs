@@ -1151,6 +1151,20 @@ namespace OneMoreClick.Views
             switchValue = string.Empty;
             family = string.Empty;
 
+            // ---- Tier gate (TOP, before DB lookup and fallback) ----
+            // All three switch-resolution paths (DB match / import / runtime fallback)
+            // are gated by the real safety bucket. Fail-closed: an unmapped or blocked
+            // tier yields no switch, never bypassed.
+            string tier = BucketToTierKey(bucket);
+            if (SwitchPolicy.IsBlockedByTier(bucket, _switchRules))
+            {
+                matchSource = "none";
+                switchValue = string.Empty;
+                family = string.Empty;
+                Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=risk-blocked tier=" + (tier ?? string.Empty));
+                return;
+            }
+
             if (_switchDb == null) return;
 
             var result = SwitchResolver.Lookup(fileName, _switchDb);
@@ -1163,34 +1177,6 @@ namespace OneMoreClick.Views
             if ((matchSource == "none" || string.IsNullOrEmpty(switchValue))
                 && !string.IsNullOrEmpty(fullPath) && _switchRules != null)
             {
-                // 1. Tier gate (P1) — blocked tiers yield no switch, never bypassed.
-                string tier = BucketToTierKey(bucket);
-                if (!string.IsNullOrEmpty(tier) && _switchRules.TierRules != null)
-                {
-                    string tierRule = _switchRules.TierRules.ContainsKey(tier) ? _switchRules.TierRules[tier] : null;
-                    if (tierRule != null)
-                    {
-                        bool blocked = false;
-                        if (string.Equals(tierRule, "blocked", StringComparison.OrdinalIgnoreCase))
-                            blocked = true;
-                        else if (string.Equals(tierRule, "blocked-unless-repack", StringComparison.OrdinalIgnoreCase))
-                        {
-                            // SFX-EXTRACT: only SfxRepackAppKeys entries may run as repack.
-                            // No appKey is available at the ADD fallback path, so SfxRepackAppKeys
-                            // is effectively empty => blocked.
-                            blocked = true;
-                        }
-                        if (blocked)
-                        {
-                            matchSource = "none";
-                            switchValue = string.Empty;
-                            family = string.Empty;
-                            Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=risk-blocked tier=" + tier);
-                            return;
-                        }
-                    }
-                }
-
                 // 2. Detect family from binary signature (PE header + overlay, ~130 KB max).
                 var detectResult = PureBinaryFamilyDetector.Detect(fullPath);
                 string detectedFamily = detectResult.Family;
@@ -1244,15 +1230,7 @@ namespace OneMoreClick.Views
         /// </summary>
         private static string BucketToTierKey(SafetyBucket bucket)
         {
-            switch (bucket)
-            {
-                case SafetyBucket.Danger: return "DANGER";
-                case SafetyBucket.RiskTool: return "RISK-TOOL";
-                case SafetyBucket.SkipSuspect: return "SKIP-SUSPECT";
-                case SafetyBucket.SfxExtract: return "SFX-EXTRACT";
-                case SafetyBucket.App: return "APP";
-                default: return null;
-            }
+            return SwitchPolicy.BucketToTierKey(bucket);
         }
 
         /// <summary>
@@ -1262,18 +1240,7 @@ namespace OneMoreClick.Views
         /// </summary>
         private static string MapDetectorFamilyToRuleKey(string detectorFamily)
         {
-            if (string.IsNullOrEmpty(detectorFamily)) return null;
-            switch (detectorFamily)
-            {
-                case "NSIS": return "nsis";
-                case "Inno": return "inno";
-                case "WiX": return "wix";
-                case "InstallShield": return "installshield";
-                case "7zSFX": return "7zsfx";
-                case "SFX-RAR4": return "winrarsfx";
-                case "SFX-RAR5": return "winrarsfx";
-                default: return null;
-            }
+            return SwitchPolicy.MapDetectorFamilyToRuleKey(detectorFamily);
         }
 
         private static bool IsTurboCompatibleFile(string fileName)
@@ -1312,21 +1279,26 @@ namespace OneMoreClick.Views
                 : entry.AppName;
             if (string.IsNullOrEmpty(lookupName)) lookupName = entry.AppName ?? string.Empty;
 
-            // T4: resolve switch per P1/P3 using _switchDb (loaded at startup).
-            string matchSource, dbSwitch, family;
-            ResolveSwitch(lookupName, fullPath, SafetyBucket.Unknown, out matchSource, out dbSwitch, out family);
-            string status = (matchSource == "none") ? "unknown" : "known";
-
+            // Classify FIRST via CreateRowVm (calls SafetyRules.ClassifyForUi) so ResolveSwitch
+            // sees the REAL classified bucket instead of SafetyBucket.Unknown (PATH A closure).
             var vm = CreateRowVm(fullPath);
             vm.FullPath = fullPath;
             vm.RelativePath = relative;
             vm.Name = !string.IsNullOrEmpty(entry.AppName) ? entry.AppName : Path.GetFileName(relative);
             vm.Args = string.Empty;
-            // Status column stays independent — DB value only. "unknown" stays "unknown".
-            // Truth is enforced by the execution gate, not by column cosmetics.
-            vm.Status = status;
-            // Prefer the entry's own Switch (from .1mt file), fall back to DB-resolved switch.
-            vm.Switch = !string.IsNullOrEmpty(entry.Switch) ? entry.Switch : dbSwitch;
+
+            // Resolve switch with the REAL classified bucket so the tier gate applies to all
+            // paths (DB match / import / runtime fallback).
+            string matchSource, dbSwitch, family;
+            ResolveSwitch(lookupName, fullPath, vm.SafetyBucket, out matchSource, out dbSwitch, out family);
+            string status = (matchSource == "none") ? "unknown" : "known";
+
+            // Gate the plist's own switch: an imported .1mt switch is never trusted over
+            // the tier gate.
+            bool blocked = SwitchPolicy.IsBlockedByTier(vm.SafetyBucket, _switchRules);
+            vm.Switch = blocked ? string.Empty : (!string.IsNullOrEmpty(entry.Switch) ? entry.Switch : dbSwitch);
+            vm.Status = blocked ? "unknown" : status;
+
             vm.TurboCompatible = IsTurboCompatibleFile(relative);
             return vm;
         }
@@ -1850,7 +1822,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            var execSet = _plist.Where(vm => vm.SafetyLabel != "? Unknown").ToList();
+            var execSet = _plist.Where(vm => !SwitchPolicy.IsBlockedByTier(vm.SafetyBucket, _switchRules)).ToList();
             int skippedUnknown = _plist.Count - execSet.Count;
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");
@@ -1953,7 +1925,7 @@ namespace OneMoreClick.Views
                 return;
             }
 
-            var execSet = _plist.Where(vm => vm.SafetyLabel != "? Unknown").ToList();
+            var execSet = _plist.Where(vm => !SwitchPolicy.IsBlockedByTier(vm.SafetyBucket, _switchRules)).ToList();
             int skippedUnknown = _plist.Count - execSet.Count;
             if (skippedUnknown > 0)
                 Log("[SAFETY] RUN skip " + skippedUnknown + " Unknown item(s) — not executable");

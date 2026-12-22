@@ -667,6 +667,142 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
                 "src=" + r.MatchSource + " sw=" + r.Switch);
         }
 
+        // ============================================================
+        // L7-safety-fix: SwitchPolicy bucket/tier policy + family mapping
+        // ============================================================
+        // TierRules mirrors SwitchRules.json: APP/COMPONENT/OTHER conditional;
+        // DANGER/RISK-TOOL/SKIP-SUSPECT blocked; SFX-EXTRACT blocked-unless-repack.
+        var tierRules = new SwitchRules();
+        tierRules.TierRules["DANGER"] = "blocked";
+        tierRules.TierRules["RISK-TOOL"] = "blocked";
+        tierRules.TierRules["SKIP-SUSPECT"] = "blocked";
+        tierRules.TierRules["SFX-EXTRACT"] = "blocked-unless-repack";
+        tierRules.TierRules["APP"] = "conditional";
+        tierRules.TierRules["COMPONENT"] = "conditional";
+        tierRules.TierRules["OTHER"] = "conditional";
+
+        // 1. Every SafetyBucket member -> expected tier key
+        Check("Policy BucketToTierKey Danger=DANGER", SwitchPolicy.BucketToTierKey(SafetyBucket.Danger) == "DANGER", "");
+        Check("Policy BucketToTierKey RiskTool=RISK-TOOL", SwitchPolicy.BucketToTierKey(SafetyBucket.RiskTool) == "RISK-TOOL", "");
+        Check("Policy BucketToTierKey SkipSuspect=SKIP-SUSPECT", SwitchPolicy.BucketToTierKey(SafetyBucket.SkipSuspect) == "SKIP-SUSPECT", "");
+        Check("Policy BucketToTierKey SfxExtract=SFX-EXTRACT", SwitchPolicy.BucketToTierKey(SafetyBucket.SfxExtract) == "SFX-EXTRACT", "");
+        Check("Policy BucketToTierKey App=APP", SwitchPolicy.BucketToTierKey(SafetyBucket.App) == "APP", "");
+        Check("Policy BucketToTierKey Component=COMPONENT", SwitchPolicy.BucketToTierKey(SafetyBucket.Component) == "COMPONENT", "");
+        Check("Policy BucketToTierKey ScriptUnverified=OTHER", SwitchPolicy.BucketToTierKey(SafetyBucket.ScriptUnverified) == "OTHER", "");
+        Check("Policy BucketToTierKey TooSmall=null", SwitchPolicy.BucketToTierKey(SafetyBucket.TooSmall) == null, "");
+        Check("Policy BucketToTierKey NoMarker=null", SwitchPolicy.BucketToTierKey(SafetyBucket.NoMarker) == null, "");
+        Check("Policy BucketToTierKey ArchIncompatible=null", SwitchPolicy.BucketToTierKey(SafetyBucket.ArchIncompatible) == null, "");
+        Check("Policy BucketToTierKey OsIncompatible=null", SwitchPolicy.BucketToTierKey(SafetyBucket.OsIncompatible) == null, "");
+        Check("Policy BucketToTierKey Suspicious=null", SwitchPolicy.BucketToTierKey(SafetyBucket.Suspicious) == null, "");
+        Check("Policy BucketToTierKey Unknown=null", SwitchPolicy.BucketToTierKey(SafetyBucket.Unknown) == null, "");
+
+        // 2. App -> APP not blocked; Component -> COMPONENT not blocked
+        Check("Policy App not blocked", !SwitchPolicy.IsBlockedByTier(SafetyBucket.App, tierRules), "");
+        Check("Policy Component not blocked", !SwitchPolicy.IsBlockedByTier(SafetyBucket.Component, tierRules), "");
+
+        // 3. ScriptUnverified -> NOT blocked (regression guard; Core exec gate allows it)
+        Check("Policy ScriptUnverified not blocked", !SwitchPolicy.IsBlockedByTier(SafetyBucket.ScriptUnverified, tierRules), "");
+
+        // 4. Danger / RiskTool / SkipSuspect -> blocked
+        Check("Policy Danger blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.Danger, tierRules), "");
+        Check("Policy RiskTool blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.RiskTool, tierRules), "");
+        Check("Policy SkipSuspect blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.SkipSuspect, tierRules), "");
+
+        // 5. SfxExtract with empty SfxRepackAppKeys -> blocked
+        Check("Policy SfxExtract blocked (empty repack keys)", SwitchPolicy.IsBlockedByTier(SafetyBucket.SfxExtract, tierRules), "");
+
+        // 6. Unknown -> BLOCKED (PATH A regression: tier gate now sees the real bucket)
+        Check("Policy Unknown blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.Unknown, tierRules), "");
+
+        // 7. NoMarker / TooSmall / ArchIncompatible / OsIncompatible / Suspicious -> BLOCKED
+        Check("Policy NoMarker blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.NoMarker, tierRules), "");
+        Check("Policy TooSmall blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.TooSmall, tierRules), "");
+        Check("Policy ArchIncompatible blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.ArchIncompatible, tierRules), "");
+        Check("Policy OsIncompatible blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.OsIncompatible, tierRules), "");
+        Check("Policy Suspicious blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.Suspicious, tierRules), "");
+
+        // 8. null rules / null TierRules / absent key / empty value / garbage value -> BLOCKED
+        Check("Policy null rules blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.App, null), "");
+        var emptyTierRules = new SwitchRules();
+        Check("Policy null TierRules blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.App, emptyTierRules), "");
+        var noAppRules = new SwitchRules(); // no APP tier key
+        Check("Policy absent key blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.App, noAppRules), "");
+        var emptyValRules = new SwitchRules();
+        emptyValRules.TierRules["APP"] = string.Empty;
+        Check("Policy empty value blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.App, emptyValRules), "");
+        var garbageValRules = new SwitchRules();
+        garbageValRules.TierRules["APP"] = "garbage";
+        Check("Policy garbage value blocked", SwitchPolicy.IsBlockedByTier(SafetyBucket.App, garbageValRules), "");
+
+        // FamilySwitches for the mapping tests below (7zsfx/winrarsfx are null in JSON => no switch)
+        var familyRules = new SwitchRules();
+        familyRules.FamilySwitches["nsis"] = "/S";
+        familyRules.FamilySwitches["inno"] = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-";
+        familyRules.FamilySwitches["wix"] = "/quiet /norestart";
+        familyRules.FamilySwitches["installshield"] = null;
+        familyRules.FamilySwitches["7zsfx"] = null;
+        familyRules.FamilySwitches["winrarsfx"] = null;
+
+        // 9. End-to-end: real NSIS detector output (from synthetic PE) -> /S switch.
+        //    This is the case that would have caught a case-mismatch in the map.
+        string nsisExe = Path.Combine(Path.GetTempPath(), "SwitchPolicyTest_Nsis.exe");
+        try
+        {
+            File.WriteAllBytes(nsisExe, BuildNsisPe());
+            var fam = PureBinaryFamilyDetector.Detect(nsisExe);
+            string key = SwitchPolicy.MapDetectorFamilyToRuleKey(fam.Family);
+            string sw = null;
+            if (!string.IsNullOrEmpty(key) && familyRules.FamilySwitches != null)
+                familyRules.FamilySwitches.TryGetValue(key, out sw);
+            Check("Policy NSIS end-to-end -> /S",
+                fam.Family == "NSIS" && key == "nsis" && string.Equals(sw, "/S", StringComparison.Ordinal),
+                "family=" + fam.Family + " key=" + key + " sw=" + sw);
+        }
+        finally { try { File.Delete(nsisExe); } catch { } }
+
+        // 10. Each of the 7 literal detector names maps to the expected key
+        Check("Policy map NSIS->nsis", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("NSIS"), "nsis", StringComparison.Ordinal), "");
+        Check("Policy map Inno->inno", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("Inno"), "inno", StringComparison.Ordinal), "");
+        Check("Policy map WiX->wix", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("WiX"), "wix", StringComparison.Ordinal), "");
+        Check("Policy map InstallShield->installshield", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("InstallShield"), "installshield", StringComparison.Ordinal), "");
+        Check("Policy map 7zSFX->7zsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("7zSFX"), "7zsfx", StringComparison.Ordinal), "");
+        Check("Policy map SFX-RAR4->winrarsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("SFX-RAR4"), "winrarsfx", StringComparison.Ordinal), "");
+        Check("Policy map SFX-RAR5->winrarsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("SFX-RAR5"), "winrarsfx", StringComparison.Ordinal), "");
+
+        // 11. 7zSFX / SFX-RAR4 / SFX-RAR5 -> key exists but FamilySwitches value null => NO switch
+        Check("Policy 7zSFX -> 7zsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("7zSFX"), "7zsfx", StringComparison.Ordinal), "");
+        Check("Policy SFX-RAR4 -> winrarsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("SFX-RAR4"), "winrarsfx", StringComparison.Ordinal), "");
+        Check("Policy SFX-RAR5 -> winrarsfx", string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("SFX-RAR5"), "winrarsfx", StringComparison.Ordinal), "");
+        string sw7z = null, swRar = null;
+        familyRules.FamilySwitches.TryGetValue("7zsfx", out sw7z);
+        familyRules.FamilySwitches.TryGetValue("winrarsfx", out swRar);
+        Check("Policy 7zsfx JSON null => no switch", sw7z == null, "");
+        Check("Policy winrarsfx JSON null => no switch", swRar == null, "");
+
+        // 12. Case-insensitivity: lowercase / uppercase / mixed-case "NSIS" map identically
+        Check("Policy map nsis (lower) == NSIS",
+            string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("nsis"), SwitchPolicy.MapDetectorFamilyToRuleKey("NSIS"), StringComparison.Ordinal), "");
+        Check("Policy map Nsis (mixed) == NSIS",
+            string.Equals(SwitchPolicy.MapDetectorFamilyToRuleKey("Nsis"), SwitchPolicy.MapDetectorFamilyToRuleKey("NSIS"), StringComparison.Ordinal), "");
+
+        // 13. null / empty / "ghost" / "unknown" -> null key => NO switch
+        Check("Policy map null -> null", SwitchPolicy.MapDetectorFamilyToRuleKey(null) == null, "");
+        Check("Policy map empty -> null", SwitchPolicy.MapDetectorFamilyToRuleKey(string.Empty) == null, "");
+        Check("Policy map ghost -> null", SwitchPolicy.MapDetectorFamilyToRuleKey("ghost") == null, "");
+        Check("Policy map unknown -> null", SwitchPolicy.MapDetectorFamilyToRuleKey("unknown") == null, "");
+
+        // 14. DANGER bucket + valid NSIS signature => NO switch (gate wins over detection)
+        string dangerExe = Path.Combine(Path.GetTempPath(), "SwitchPolicyTest_Danger.exe");
+        try
+        {
+            File.WriteAllBytes(dangerExe, BuildNsisPe());
+            var fam2 = PureBinaryFamilyDetector.Detect(dangerExe);
+            Check("Policy DANGER gate wins over NSIS detection",
+                fam2.Family == "NSIS" && SwitchPolicy.IsBlockedByTier(SafetyBucket.Danger, tierRules),
+                "family=" + fam2.Family);
+        }
+        finally { try { File.Delete(dangerExe); } catch { } }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"
@@ -763,5 +899,25 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
 
         ms.Position = 0;
         return ms;
+    }
+
+    // Builds a minimal PE file whose overlay carries the NullsoftInst signature so that
+    // PureBinaryFamilyDetector.Detect returns Family = "NSIS". Used by the L7-safety-fix
+    // end-to-end family-mapping test (would have caught a case-mismatch in the map).
+    static byte[] BuildNsisPe()
+    {
+        var b = new List<byte>();
+        b.Add(0x4D); b.Add(0x5A); // MZ
+        while (b.Count < 0x3C) b.Add(0);
+        b.Add(0x80); b.Add(0x00); b.Add(0x00); b.Add(0x00); // e_lfanew = 0x80
+        while (b.Count < 0x80) b.Add(0);
+        b.Add(0x50); b.Add(0x45); b.Add(0x00); b.Add(0x00); // PE\0\0
+        b.Add(0); b.Add(0); // Machine
+        b.Add(0); b.Add(0); // NumberOfSections = 0
+        while (b.Count < 0x94) b.Add(0);
+        b.Add(0xE0); b.Add(0x00); // SizeOfOptionalHeader
+        byte[] sig = Encoding.ASCII.GetBytes("NullsoftInst");
+        foreach (byte c in sig) b.Add(c);
+        return b.ToArray();
     }
 }
