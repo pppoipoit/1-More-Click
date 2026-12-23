@@ -1,9 +1,12 @@
 # ============================================================================
-# scripts/run-test-gates.ps1 - 1MoreClick test gate (L-close)
+# scripts/run-test-gates.ps1 - 1MoreClick test gate (L-harden)
 # VERIFIES and RUNS only - does NOT build. Builds remain an explicit prior step.
+# FAIL-CLOSED: a suite passes only if exitCode=0 AND zero [FAIL] lines AND at least
+# one [PASS]/[FAIL] line AND no summary/count disagreement.
 # ============================================================================
 param(
-    [string]$LogFile = ""
+    [string]$LogFile = "",
+    [string]$ExeDir = ""
 )
 $ErrorActionPreference = "Stop"
 
@@ -77,7 +80,7 @@ if ($coreHashes.Count -gt 0) {
 # ============================================================================
 Write-Tee ""
 Write-Tee "V3. Stale-EXE guard"
-$exeDir   = Join-Path $repoRoot "tests\unit\bin\Release\net48"
+$exeDir   = if (-not [string]::IsNullOrWhiteSpace($ExeDir)) { $ExeDir } else { Join-Path $repoRoot "tests\unit\bin\Release\net48" }
 $testExes = @("SwitchResolverTests.exe", "ColumnLayoutTests.exe", "InstallerSafetyTests.exe", "LayoutStoreTests.exe", "D2LearnLoopTests.exe", "SwitchDbManagerTests.exe")
 $sourceRoots = @(
     Join-Path $repoRoot "tests\unit"
@@ -128,7 +131,7 @@ foreach ($exeName in $testExes) {
     $tmpOut    = Join-Path $env:TEMP ("gate_stdout_" + $suiteName + "_" + $timestamp + ".txt")
     $tmpErr    = Join-Path $env:TEMP ("gate_stderr_" + $suiteName + "_" + $timestamp + ".txt")
 
-    Write-Tee ("--- running {0} ---" -f $exeName)
+Write-Tee ("--- running {0} ---" -f $exeName)
     $exitCode = -1
     $stdout = ""
     $stderr = ""
@@ -143,13 +146,24 @@ foreach ($exeName in $testExes) {
     Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue | Out-Null
     Remove-Item -LiteralPath $tmpErr -Force -ErrorAction SilentlyContinue | Out-Null
 
-    # Detect [PASS]/[FAIL] counts from stdout
+    # Detect [PASS]/[FAIL] counts from stdout (H3: trim-tolerant, StartsWith ordinal)
     $passCount = 0; $failCount = 0
     foreach ($line in ($stdout -split "`n")) {
-        if ($line -match '^\[PASS\]')  { $passCount++ }
-        elseif ($line -match '^\[FAIL\]') { $failCount++ }
+        $t = $line.Trim()
+        if ($t.StartsWith("[PASS]", [System.StringComparison]::Ordinal))  { $passCount++ }
+        elseif ($t.StartsWith("[FAIL]", [System.StringComparison]::Ordinal)) { $failCount++ }
     }
     $countText = if ($passCount -gt 0 -or $failCount -gt 0) { "PASS={0} FAIL={1}" -f $passCount, $failCount } else { "(no [PASS]/[FAIL] lines detected)" }
+
+    # H4: cross-check against suite's own summary line when present
+    $summaryDisagreement = $false
+    foreach ($sLine in ($stdout -split "`n")) {
+        $ts = $sLine.Trim()
+        if ($ts -like "*ALL PASS*" -and $failCount -gt 0) { $summaryDisagreement = $true }
+        if ($ts -like "*FAILURES*" -and $failCount -eq 0) { $summaryDisagreement = $true }
+        $m = [regex]::Match($ts, "Fails:\s*(\d+)")
+        if ($m.Success -and [int]$m.Groups[1].Value -gt 0 -and $failCount -eq 0) { $summaryDisagreement = $true }
+    }
 
     # D2LearnLoopTests per-class summaries
     $d2ClassText = ""
@@ -160,10 +174,14 @@ foreach ($exeName in $testExes) {
         }
     }
 
-    $suiteOK = ($exitCode -eq 0)
+    # H1/H2: fail-closed - OK only when exitCode=0 AND zero [FAIL] AND at least one [PASS]/[FAIL] AND no summary disagreement
+    $suiteOK = ($exitCode -eq 0) -and ($failCount -eq 0) -and (($passCount + $failCount) -gt 0) -and -not $summaryDisagreement
     if (-not $suiteOK) {
         $v4Ok = $false
-        $reasons.Add("V4: " + $suiteName + " exit code " + $exitCode)
+        if ($exitCode -ne 0) { $reasons.Add("V4: " + $suiteName + " exit code " + $exitCode) }
+        if ($failCount -gt 0) { $reasons.Add("V4: " + $suiteName + " reported " + $failCount + " [FAIL] lines") }
+        if (($passCount + $failCount) -eq 0) { $reasons.Add("V4: " + $suiteName + " produced no [PASS]/[FAIL] lines (nothing ran?)") }
+        if ($summaryDisagreement) { $reasons.Add("V4: " + $suiteName + " summary/count disagreement") }
     }
     $suiteResults.Add([pscustomobject]@{ Suite = $suiteName; ExitCode = $exitCode; OK = $suiteOK; Counts = $countText; D2 = $d2ClassText; Stdout = $stdout; Stderr = $stderr })
 
