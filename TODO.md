@@ -31,6 +31,8 @@ TODO — 1MoreClick
 6. Run `scripts\check-encoding.ps1 -TargetDir src` (default mode) - must exit 0. Run with -StrictMojibake for opt-in stricter mojibake inventory (pre-existing findings in ForegroundTab.xaml.cs etc. are NOT fixed this round).
 
 - [ ] Fix [SAVE] session separator mojibake in ForegroundTab.xaml.cs line 290 (U+0E42 U+0086 U+2019, bytes E0 B9 82 C2 86 E2 80 99). Detected by check-encoding.ps1 -StrictMojibake (opt-in). After fixing, make -StrictMojibake the default.
+  - Owner approval A for the L-mojibake round (separate round, NOT this round): comment-only edits allowed in BackgroundCfgTab.Apply.Explorer.cs / .Security.cs / .Uac.cs, plus ForegroundTab.xaml.cs, StartupTab.xaml, and scripts\ReplaceTool\Program.cs BOM removal; then flip -StrictMojibake to default. L-mojibake remains a separate round — no mojibake fixed and no encoding-gate change in L7-ext-map.
+
 ## OWNER MANUAL TEST QUEUE (blocked — owner unavailable)
 
 - [ ] R11-a: launch `Portable\1MoreClick.exe` elevated; confirm no crash.log; confirm OS detection line.
@@ -47,8 +49,12 @@ TODO — 1MoreClick
           (fail-closed side effect on NoMarker/TooSmall/ArchIncompatible/OsIncompatible)
 - [ ] R11-k: verify no blocked-bucket item can be launched from ANY run path (RABBIT_RUN,
           SNAIL_TURBO, and any legacy START path if present in the UI)
-- [ ] R11 must be run on the pinned Set G build (Set F invalidated by the L7-safety-fix-2 Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11-l: ADD an .msi that is NOT in any DB (e.g. Intel Data Center Diagnostic Tool 6.21.msi
+          if absent from DBs) -> log [SWITCH] must show match=container family=msi switch=/qn /norestart
+- [ ] R11 must be run on the pinned Set H build (Set G invalidated by the L7-ext-map Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
+
+- Set H pinned (L7-ext-map Core rebuild; Set G INVALID): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). R11 must run on Set H; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
@@ -960,6 +966,13 @@ TODO — 1MoreClick
   - ResolveWithHashAsync: STILL not wired (0 call sites); SwitchHashCache never populated; Rebuild Hash Cache button remains no-op until L7-fix-c.
   - Set E pinned: exe 8641BC361690D0401469F6AF0F27984D79E29D2C0D9D6876221F9809EED50DB0 (3,031,040 B); Core.dll 46B981BC889BC6F1E2B0B1F426EDA0D6A77F53CDDC412CFB1E7424F85A3B9792 (132,608 B; identical at all 5 locations). Set D INVALID; R11 must run on Set E; rebuild invalidates Set E. Builder: C:\Program Files\dotnet\sdk\10.0.401\MSBuild.exe 18.9.11.
   - L4/L5/R11/R12 NOT run. No installer executed. LocalLearned.json bytes unchanged.
+- [x] L7-ext-map: resolve non-PE installer containers (msi/msp/msu/msix/appx) by header magic + extension — a73f52f13d4e1ec0b913dd57ac9038d38b7fdc52
+  - ContainerFamilyDetector (OneMoreClick.Core.Services.SwitchLibrary): verifies container magic at offset 0 together with the extension; never guesses from extension alone. .msi/.msp require OLE magic D0 CF 11 E0 A1 B1 1A E1 -> key msi/msp; .msu requires CAB magic MSCF (4D 53 43 46) -> key msu; .msix/.msixbundle/.appx/.appxbundle require PK magic 50 4B 03 04 AND [Content_Types].xml within the first 64 KiB -> key = extension without dot, except .appxbundle which aliases to msixbundle (locked SwitchRules.json has no appxbundle key; same Add-AppxPackage command). Fail closed on disagreement or I/O error; reads at most 8 bytes for OLE/CAB and at most 65,536 bytes for OPC.
+  - ForegroundTab.ResolveSwitch: container fallback runs after the tier gate and after the DB lookup returns no switch, before PureBinaryFamilyDetector.Detect; switch read from SwitchRules.FamilySwitches only (null/empty value => no switch, logged); matchSource="container"; null container detector result falls through to the unchanged PE path. Tier gate, DB lookup order, SwitchPolicy.cs untouched.
+  - SwitchResolverTests: 23 new checks -> 198 total (175 + 23); InstallerSafetyTests preserved 59 PASS / 0 FAIL; all six suites PASS; TEST GATES PASSED.
+  - Set H pinned (Set G INVALID after this rebuild): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). R11 must run on Set H; any later rebuild requires re-pinning. Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj).
+  - Data JSON + t2_map CSV hashes byte-for-byte unchanged vs pre-edit baseline. NO installer executed; LocalLearned.json unchanged. L4/L5 untouched; R11/R12 not run. NO mojibake fixed; encoding gate unchanged (strict mode remains opt-in).
+
 
 
 ## Priority 2 €” Infrastructure (Cline)
