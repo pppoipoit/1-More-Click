@@ -282,23 +282,7 @@
                             Click="ScanFolder_Click"/>
                 </StackPanel>
 
-                <!-- L3: database management toolbar (exactly 4 buttons; existing buttons untouched) -->
-                <StackPanel x:Name="DbToolsPanel" Grid.Column="2"
-                            Orientation="Horizontal" HorizontalAlignment="Right"
-                            Margin="10,0,0,0">
-                    <Button x:Name="DbImportBtn" Content="Import"
-                            Style="{StaticResource NeoBtn}" Padding="12,6" FontSize="11"
-                            Margin="0,0,6,0" Click="DbImport_Click"/>
-                    <Button x:Name="DbExportBtn" Content="Export"
-                            Style="{StaticResource NeoBtn}" Padding="12,6" FontSize="11"
-                            Margin="0,0,6,0" Click="DbExport_Click"/>
-                    <Button x:Name="DbClearBtn" Content="Clear"
-                            Style="{StaticResource NeoBtn}" Padding="12,6" FontSize="11"
-                            Margin="0,0,6,0" Click="DbClear_Click"/>
-                    <Button x:Name="DbRebuildHashBtn" Content="Rebuild Hash Cache"
-                            Style="{StaticResource NeoBtn}" Padding="12,6" FontSize="11"
-                            Click="DbRebuildHash_Click"/>
-                </StackPanel>
+
             </Grid>
             <!-- ============ MAIN CARD ============ -->
             <Border x:Name="MainCard" Grid.Row="1" Style="{StaticResource NeoCard}" Padding="0">

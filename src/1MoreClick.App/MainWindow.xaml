@@ -69,6 +69,16 @@
                             <TextBlock Text="auto_pilot" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="TabExt"
+                                 Style="{StaticResource PillBtn}"
+                                 Margin="8,0,0,0" Checked="Tab_Checked" Tag="5"
+                                 ToolTip="Extras"
+                                 AutomationProperties.AutomationId="TabExt">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
+                            <TextBlock Text="🗄️" FontSize="14"/>
+                            <TextBlock Text="extras" FontSize="14" FontWeight="Bold" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </RadioButton>
                 </StackPanel>
 
 

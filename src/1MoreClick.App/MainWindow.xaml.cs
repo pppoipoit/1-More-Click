@@ -60,6 +60,7 @@ namespace OneMoreClick
         private LocationsTab  _tabLoc;
         private BackgroundCfgTab _tabCfg;
         private ForegroundTab _tabFg;
+        private ExtrasTab _tabExt;
 
         private bool _isShowingTab;  // guard ป้องกัน recursive loop
 
@@ -137,6 +138,7 @@ namespace OneMoreClick
                     2 => _tabLoc   ??= new LocationsTab(),
                     3 => _tabCfg   ??= new BackgroundCfgTab(),
                     4 => _tabFg    ??= new ForegroundTab(),
+                    5 => _tabExt   ??= new ExtrasTab(),
                     _ => ContentArea.Content
                 };
 
@@ -148,6 +150,7 @@ namespace OneMoreClick
                     TabLoc.IsChecked   = idx == 2;
                     TabCfg.IsChecked   = idx == 3;
                     TabFg.IsChecked    = idx == 4;
+                    TabExt.IsChecked   = idx == 5;
                 }
             }
             catch (Exception ex)
