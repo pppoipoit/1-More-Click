@@ -20,6 +20,11 @@ TODO — 1MoreClick
 - [x] L3: db management — 7d388c3eb9999ec9fc74549ad034284af0a908c6
 - [x] L3-fix: restore all 6 net48 suites green — da05ff64712158f1d43c5cb55432b52025ae7b71 (3 insertions)
 - [x] L-close: verified release-candidate build + gate script + docs corrections — 9676eac
+- [x] L8-rules-repair: repair unterminated string in SwitchRules.json; add loader regression test — 211e1d1d440aafca15ad43b981a8d29a8092417d
+  - Defect: Data\SwitchRules.json line 34 `MsiEvidenceSwitch` JSON string unterminated — missing closing `"` after `/qn\`. Newtonsoft.Json could not parse, so SwitchRulesLoader.Load returned an empty SwitchRules (parse exceptions caught, never thrown). At runtime TierRules, FamilySwitches, InstallShieldPolicy and SfxRepackAppKeys were all empty → fail-closed, every bucket blocked, installer execution non-functional.
+  - Fix: added exactly one closing `"` to line 34 (after `/qn\`, before the `,`). One character added; no key/value/order/indentation change. SwitchRules.json hash 6A018E5991B4B0207F461C65B2C78B659F3A84913EFBF5C7059432EF7727D9AB (1,001 B) -> 490952496ECB769CCDACBD189D5AF51A0BD78765218AB4A66294FD14957EE066 (1,002 B); no locked value changed.
+  - Regression test: tests/unit/SwitchResolverTests.cs loads the ACTUAL Data\SwitchRules.json from disk via SwitchRulesLoader.Load and asserts rules != null; TierRules exactly 8 keys; FamilySwitches exactly 15 keys; FamilySwitches["msi"] == /qn /norestart; FamilySwitches["installshield"] == null; InstallShieldPolicy not null with SelfRegSwitch=/s, MsiEvidenceSwitch=/s /v"/qn", UnknownSwitch=null; SfxRepackAppKeys empty. SwitchResolverTests 198 -> 209 checks.
+  - Impact: application now FUNCTIONAL for installer execution (tier gate, family switches, InstallShield policy all load correctly).
 
 ## TEST GATE PROCEDURE (mandatory, learned at L3-fix)
 
@@ -55,6 +60,8 @@ TODO — 1MoreClick
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - Set H pinned (L7-ext-map Core rebuild; Set G INVALID): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). R11 must run on Set H; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
+
+- Set I pinned (L8-rules-repair): exe 521F59EB113CD0FC5E1544734E9B5D8D70AF12CE090F5D260EE60BD42CA32411 (3,031,040 B); Core.dll 5AFFED1727B892D790F325D0046D3E24B23F89BB447185842A034FF2AC60B57D (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Set H INVALID; R11 must run on Set I; any later rebuild requires re-pinning. SwitchRules.json hash changed (syntax fix) but no values changed. Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
