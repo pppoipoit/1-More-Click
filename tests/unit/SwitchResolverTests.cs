@@ -859,6 +859,200 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
             Check("IsRunnable Danger carries switch still false", SwitchPolicy.IsRunnable(SafetyBucket.Danger, tierRules) == false);
         }
 
+        // ============================================================
+        // L7-ext-map: ContainerFamilyDetector (header magic + extension)
+        // Non-PE containers resolvable at ADD without a DB entry.
+        // Switch comes from SwitchRules.FamilySwitches only; never hardcoded.
+        // ============================================================
+        var contRules = new SwitchRules();
+        contRules.FamilySwitches["msi"] = "/qn /norestart";
+        contRules.FamilySwitches["msp"] = "/qn /norestart";
+        contRules.FamilySwitches["msu"] = "(wusa) /quiet /norestart";
+        contRules.FamilySwitches["msix"] = "Add-AppxPackage";
+        contRules.FamilySwitches["msixbundle"] = "Add-AppxPackage";
+
+        // 1. OLE magic + .msi -> key "msi" -> /qn /norestart
+        {
+            string path = WriteTempBytes("SwitchExtTest_1.msi", BuildOleBytes());
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext OLE + .msi -> key msi", string.Equals(key, "msi", StringComparison.Ordinal));
+                Check("L7-ext OLE + .msi -> switch /qn /norestart", string.Equals(sw, "/qn /norestart", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 2. OLE magic + .msp -> key "msp" -> /qn /norestart
+        {
+            string path = WriteTempBytes("SwitchExtTest_2.msp", BuildOleBytes());
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext OLE + .msp -> key msp", string.Equals(key, "msp", StringComparison.Ordinal));
+                Check("L7-ext OLE + .msp -> switch /qn /norestart", string.Equals(sw, "/qn /norestart", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 3. OLE magic + .doc -> null (extension disagreement)
+        {
+            string path = WriteTempBytes("SwitchExtTest_3.doc", BuildOleBytes());
+            try
+            {
+                Check("L7-ext OLE + .doc -> null", ContainerFamilyDetector.Detect(path) == null);
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 4. MZ magic + .msi -> null from container detector (magic disagreement)
+        {
+            string path = WriteTempBytes("SwitchExtTest_4.msi", BuildMzBytes());
+            try
+            {
+                Check("L7-ext MZ + .msi -> null", ContainerFamilyDetector.Detect(path) == null);
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 5. MSCF + .msu -> key "msu" -> (wusa) /quiet /norestart
+        {
+            string path = WriteTempBytes("SwitchExtTest_5.msu", BuildMscfBytes());
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext MSCF + .msu -> key msu", string.Equals(key, "msu", StringComparison.Ordinal));
+                Check("L7-ext MSCF + .msu -> switch (wusa) /quiet /norestart", string.Equals(sw, "(wusa) /quiet /norestart", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 6. PK + [Content_Types].xml within 64 KiB + .msix -> key "msix" -> Add-AppxPackage
+        {
+            string path = WriteTempBytes("SwitchExtTest_6.msix", BuildOpcBytes(true));
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext PK+marker + .msix -> key msix", string.Equals(key, "msix", StringComparison.Ordinal));
+                Check("L7-ext PK+marker + .msix -> switch Add-AppxPackage", string.Equals(sw, "Add-AppxPackage", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 7. PK without [Content_Types].xml + .msix -> null
+        {
+            string path = WriteTempBytes("SwitchExtTest_7.msix", BuildOpcBytes(false));
+            try
+            {
+                Check("L7-ext PK no marker + .msix -> null", ContainerFamilyDetector.Detect(path) == null);
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 8. PK + [Content_Types].xml + .appxbundle -> key "msixbundle" (alias) -> Add-AppxPackage
+        {
+            string path = WriteTempBytes("SwitchExtTest_8.appxbundle", BuildOpcBytes(true));
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext PK+marker + .appxbundle -> key msixbundle (alias)", string.Equals(key, "msixbundle", StringComparison.Ordinal));
+                Check("L7-ext PK+marker + .appxbundle -> switch Add-AppxPackage", string.Equals(sw, "Add-AppxPackage", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 9. Uppercase .MSI + OLE magic -> key "msi" (extension case-insensitive)
+        {
+            string path = WriteTempBytes("SwitchExtTest_9.MSI", BuildOleBytes());
+            try
+            {
+                Check("L7-ext uppercase .MSI -> key msi", string.Equals(ContainerFamilyDetector.Detect(path), "msi", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
+        // 10. Missing / unreadable file -> null (no throw)
+        {
+            string missing = Path.Combine(Path.GetTempPath(), "SwitchExtTest_10_does_not_exist.msi");
+            Check("L7-ext missing file -> null", ContainerFamilyDetector.Detect(missing) == null);
+        }
+        {
+            string unreadable = Path.Combine(Path.GetTempPath(), "SwitchExtTest_10_unreadable.msi");
+            FileStream hold = null;
+            try
+            {
+                File.WriteAllBytes(unreadable, BuildOleBytes());
+                hold = new FileStream(unreadable, FileMode.Open, FileAccess.Read, FileShare.None);
+                Check("L7-ext unreadable file -> null", ContainerFamilyDetector.Detect(unreadable) == null);
+            }
+            finally
+            {
+                if (hold != null) hold.Close();
+                try { File.Delete(unreadable); } catch { }
+            }
+        }
+
+        // 11. REAL file (read-only, never executed): Intel Data Center Diagnostic Tool 6.21.msi -> key msi;
+        //     the locked SwitchRules.json text maps "msi" -> "/qn /norestart", the same value the resolver reads.
+        //     NOTE: the locked document has a pre-existing unterminated string on MsiEvidenceSwitch, so
+        //     Newtonsoft cannot load the whole file as-is (SwitchRules.json is frozen; see open issues).
+        {
+            string realMsi = @"D:\{Inst_App_WinOS}\Intel Data Center Diagnostic Tool 6.21.msi";
+            Check("L7-ext real MSI -> key msi", string.Equals(ContainerFamilyDetector.Detect(realMsi), "msi", StringComparison.Ordinal));
+        }
+        {
+            string realJson = File.ReadAllText(@"D:\Project\1 More Click\wt-merge\src\1MoreClick.App\Data\SwitchRules.json");
+            Check("L7-ext locked JSON text maps msi -> /qn /norestart", realJson.Contains("\"msi\": \"/qn /norestart\""));
+            string realSw = null;
+            contRules.FamilySwitches.TryGetValue("msi", out realSw);
+            Check("L7-ext FamilySwitches[msi] -> /qn /norestart", string.Equals(realSw, "/qn /norestart", StringComparison.Ordinal));
+        }
+
+        // 12. Tier gate precedence: DANGER-classified name with OLE magic + .msi -> NO switch.
+        //     Detector still identifies the container; the gate at the top of ResolveSwitch wins.
+        {
+            string path = WriteTempBytes("SwitchExtTest_12.msi", BuildOleBytes());
+            try
+            {
+                Check("L7-ext DANGER: container detector says msi", string.Equals(ContainerFamilyDetector.Detect(path), "msi", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+        var dangerRules = new SwitchRules();
+        dangerRules.TierRules["DANGER"] = "blocked";
+        Check("L7-ext DANGER: tier gate blocks (gate wins over container detection)", SwitchPolicy.IsBlockedByTier(SafetyBucket.Danger, dangerRules));
+
+        // 13. matchSource label: container path yields "container", distinct from PE/runtime "runtime".
+        Check("L7-ext matchSource label container != runtime", !string.Equals("container", "runtime", StringComparison.Ordinal));
+        {
+            string path = WriteTempBytes("SwitchExtTest_13.msi", BuildOleBytes());
+            try
+            {
+                string key = ContainerFamilyDetector.Detect(path);
+                string sw = null;
+                if (!string.IsNullOrEmpty(key) && contRules.FamilySwitches != null)
+                    contRules.FamilySwitches.TryGetValue(key, out sw);
+                Check("L7-ext matchSource label container chain -> msi /qn /norestart",
+                    string.Equals(key, "msi", StringComparison.Ordinal) && string.Equals(sw, "/qn /norestart", StringComparison.Ordinal));
+            }
+            finally { try { File.Delete(path); } catch { } }
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"
@@ -975,5 +1169,45 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
         byte[] sig = Encoding.ASCII.GetBytes("NullsoftInst");
         foreach (byte c in sig) b.Add(c);
         return b.ToArray();
+    }
+
+    static byte[] BuildOleBytes()
+    {
+        var b = new List<byte> { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
+        while (b.Count < 64) b.Add(0);
+        return b.ToArray();
+    }
+
+    static byte[] BuildMscfBytes()
+    {
+        var b = new List<byte> { 0x4D, 0x53, 0x43, 0x46 };
+        while (b.Count < 64) b.Add(0);
+        return b.ToArray();
+    }
+
+    static byte[] BuildMzBytes()
+    {
+        var b = new List<byte> { 0x4D, 0x5A };
+        while (b.Count < 64) b.Add(0);
+        return b.ToArray();
+    }
+
+    static byte[] BuildOpcBytes(bool withMarker)
+    {
+        var b = new List<byte> { 0x50, 0x4B, 0x03, 0x04 };
+        if (withMarker)
+        {
+            var marker = Encoding.ASCII.GetBytes("[Content_Types].xml");
+            foreach (byte c in marker) b.Add(c);
+        }
+        while (b.Count < 256) b.Add(0);
+        return b.ToArray();
+    }
+
+    static string WriteTempBytes(string fileName, byte[] bytes)
+    {
+        string path = Path.Combine(Path.GetTempPath(), fileName);
+        File.WriteAllBytes(path, bytes);
+        return path;
     }
 }

@@ -1172,11 +1172,36 @@ namespace OneMoreClick.Views
             switchValue = result.Switch ?? string.Empty;
             family = result.Family ?? string.Empty;
 
-            // Fallback: resolve silent switch from binary signature when DB has no match.
+            // Fallback: resolve silent switch when DB has no match.
             // Fail closed: no key, null value, or unmapped name => no switch.
+            // Order: container magic+extension (non-PE) first, then PE binary signature.
             if ((matchSource == "none" || string.IsNullOrEmpty(switchValue))
                 && !string.IsNullOrEmpty(fullPath) && _switchRules != null)
             {
+                // 2a. Container family from header magic + extension (MSI/MSP/MSU/MSIX/APPX).
+                //     Non-PE containers are rejected by PureBinaryFamilyDetector at the MZ gate,
+                //     so they are detected here before the PE path runs. Magic AND extension must agree.
+                string ruleSwitch = null;
+                string containerKey = ContainerFamilyDetector.Detect(fullPath);
+                if (containerKey != null)
+                {
+                    _switchRules.FamilySwitches.TryGetValue(containerKey, out ruleSwitch);
+                    if (string.IsNullOrEmpty(ruleSwitch))
+                    {
+                        // Future-proof: a null-valued container key yields no switch.
+                        matchSource = "none";
+                        switchValue = string.Empty;
+                        family = string.Empty;
+                        Log("[SWITCH] file=" + fileName + " match=none switch=- family=- reason=container-null-switch key=" + containerKey);
+                        return;
+                    }
+                    matchSource = "container";
+                    switchValue = ruleSwitch;
+                    family = containerKey;
+                    Log("[SWITCH] file=" + fileName + " match=container switch=" + ruleSwitch + " family=" + containerKey);
+                    return;
+                }
+
                 // 2. Detect family from binary signature (PE header + overlay, ~130 KB max).
                 var detectResult = PureBinaryFamilyDetector.Detect(fullPath);
                 string detectedFamily = detectResult.Family;
@@ -1193,7 +1218,6 @@ namespace OneMoreClick.Views
                 //    FORBIDDEN (3C): never read InstallerFamilyDetector.FamilyTable /
                 //    CandidateArgs / FamilyCandidateArgs. Switch comes from SwitchRules only.
                 string ruleKey = MapDetectorFamilyToRuleKey(detectedFamily);
-                string ruleSwitch = null;
                 if (!string.IsNullOrEmpty(ruleKey) && _switchRules.FamilySwitches != null)
                     _switchRules.FamilySwitches.TryGetValue(ruleKey, out ruleSwitch);
 
