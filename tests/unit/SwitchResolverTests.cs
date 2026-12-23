@@ -1053,6 +1053,41 @@ static void CheckResolve(string name, string fileName, string bucket, string fam
             finally { try { File.Delete(path); } catch { } }
         }
 
+        // ============================================================
+        // L8-rules-repair: SwitchRules.json disk-load regression
+        // Loads the ACTUAL Data\SwitchRules.json from disk and asserts
+        // the rules system is no longer empty at runtime.
+        // ============================================================
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string jsonPath = Path.GetFullPath(Path.Combine(baseDir, @"..\..\..\..\..\src\1MoreClick.App\Data\SwitchRules.json"));
+            var rules = SwitchRulesLoader.Load(jsonPath);
+
+            Check("L8 rules loaded not null", rules != null);
+            if (rules != null)
+            {
+                Check("L8 TierRules count=8", rules.TierRules.Count == 8, "count=" + rules.TierRules.Count);
+                Check("L8 FamilySwitches count=15", rules.FamilySwitches.Count == 15, "count=" + rules.FamilySwitches.Count);
+                string swMsi = null;
+                rules.FamilySwitches.TryGetValue("msi", out swMsi);
+                Check("L8 FamilySwitches[msi]=/qn /norestart", string.Equals(swMsi, "/qn /norestart", StringComparison.Ordinal));
+                string swIs = null;
+                rules.FamilySwitches.TryGetValue("installshield", out swIs);
+                Check("L8 FamilySwitches[installshield]=null", swIs == null);
+                Check("L8 InstallShieldPolicy not null", rules.InstallShieldPolicy != null);
+                if (rules.InstallShieldPolicy != null)
+                {
+                    var isp = rules.InstallShieldPolicy;
+                    Check("L8 InstallShieldPolicy SelfRegSwitch=/s", string.Equals(isp.SelfRegSwitch, "/s", StringComparison.Ordinal));
+                    Check("L8 InstallShieldPolicy MsiEvidenceSwitch=/s /v\"/qn\"", string.Equals(isp.MsiEvidenceSwitch, "/s /v\"/qn\"", StringComparison.Ordinal));
+                    Check("L8 InstallShieldPolicy UnknownSwitch=null", isp.UnknownSwitch == null);
+                    var ispNamed = new[] { "SelfRegSwitch", "MsiEvidenceSwitch", "UnknownSwitch" };
+                    Check("L8 InstallShieldPolicy 3 named properties present", ispNamed.All(n => isp.GetType().GetProperty(n) != null));
+                }
+                Check("L8 SfxRepackAppKeys empty", rules.SfxRepackAppKeys.Count == 0, "count=" + rules.SfxRepackAppKeys.Count);
+            }
+        }
+
         Console.WriteLine();
         Console.WriteLine(fails == 0
             ? "SwitchResolverTests: ALL PASS"

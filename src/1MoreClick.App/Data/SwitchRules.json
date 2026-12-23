@@ -31,7 +31,7 @@
   "InstallShieldPolicy": {
     "IsSelfRegMarker": "ISSELFREG",
     "SelfRegSwitch": "/s",
-    "MsiEvidenceSwitch": "/s /v\"/qn\",
+    "MsiEvidenceSwitch": "/s /v\"/qn\"",
     "UnknownSwitch": null
   }
 }
