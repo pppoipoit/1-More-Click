@@ -24,11 +24,13 @@ TODO — 1MoreClick
 ## TEST GATE PROCEDURE (mandatory, learned at L3-fix)
 
 1. Build the App project Release (`MSBuild src\1MoreClick.App\1MoreClick.App.csproj /p:Configuration=Release /t:Rebuild`).
-2. Build ALL SIX test projects (SwitchResolverTests, ColumnLayoutTests, InstallerSafetyTests, LayoutStoreTests, D2LearnLoopTests, SwitchDbManagerTests) — never only one.
+2. Build ALL SIX test projects (SwitchResolverTests, ColumnLayoutTests, InstallerSafetyTests, LayoutStoreTests, D2LearnLoopTests, SwitchDbManagerTests)  sequential, one project per command, never parallel (L7-safety-fix-2 round produced MSB3026 file-lock retry on OneMoreClick.Core.dll when test projects were built in parallel  build-infrastructure warning, NOT a pre-existing source warning).
 3. Run `scripts\run-test-gates.ps1`; it fails closed on Core.dll hash mismatch or stale EXEs, then runs all six suites directly and fails on any non-zero exit (paste numeric counts + exit codes).
 4. Never trust an EXE whose timestamp is older than the current Core.dll.
 5. Gates must be green BEFORE `git commit`.
+6. Run `scripts\check-encoding.ps1 -TargetDir src` (default mode) - must exit 0. Run with -StrictMojibake for opt-in stricter mojibake inventory (pre-existing findings in ForegroundTab.xaml.cs etc. are NOT fixed this round).
 
+- [ ] Fix [SAVE] session separator mojibake in ForegroundTab.xaml.cs line 290 (U+0E42 U+0086 U+2019, bytes E0 B9 82 C2 86 E2 80 99). Detected by check-encoding.ps1 -StrictMojibake (opt-in). After fixing, make -StrictMojibake the default.
 ## OWNER MANUAL TEST QUEUE (blocked — owner unavailable)
 
 - [ ] R11-a: launch `Portable\1MoreClick.exe` elevated; confirm no crash.log; confirm OS detection line.
