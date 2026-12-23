@@ -41,7 +41,7 @@ TODO — 1MoreClick
 ## OWNER MANUAL TEST QUEUE (blocked — owner unavailable)
 
 - [ ] R11-a: launch `Portable\1MoreClick.exe` elevated; confirm no crash.log; confirm OS detection line.
-- [ ] R11-b: Auto_Pilot tab — verify the 4 new buttons render without overlapping existing toolbar buttons (CreatePlistBtn / ExportPlistBtn / ImportPlistBtn / ScanFolderBtn) at 1280x720 and maximized.
+- [ ] R11-b: Auto_Pilot toolbar shows exactly `create_plist`, `export_plist`, `import_plist`, `Scan Folder`; the `extras` tab shows exactly the four DB buttons (Import DB / Export DB / Clear / Rebuild Hash); check both at 1280x720 AND maximized (six tabs may be tight — report overflow if seen).
 - [ ] R11-c: Import — pick a JSON and a CSV; confirm the merge popup shows added/overwritten/skipped/total.
 - [ ] R11-d: Export — JSON (indented + schema doc) and CSV (header + rows openable in Excel).
 - [ ] R11-e: Clear — confirmation dialog appears; entries removed; SchemaVersion=6 header preserved.
@@ -56,12 +56,13 @@ TODO — 1MoreClick
           SNAIL_TURBO, and any legacy START path if present in the UI)
 - [ ] R11-l: ADD an .msi that is NOT in any DB (e.g. Intel Data Center Diagnostic Tool 6.21.msi
           if absent from DBs) -> log [SWITCH] must show match=container family=msi switch=/qn /norestart
+- [ ] R11-m: on the extras tab, Import / Export / Clear / Rebuild Hash each show their expected popup; Clear still asks for confirmation first.
 - [ ] R11 must be run on the pinned Set H build (Set G invalidated by the L7-ext-map Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - Set H pinned (L7-ext-map Core rebuild; Set G INVALID): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). R11 must run on Set H; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
 
-- Set I pinned (L8-rules-repair): exe 521F59EB113CD0FC5E1544734E9B5D8D70AF12CE090F5D260EE60BD42CA32411 (3,031,040 B); Core.dll 5AFFED1727B892D790F325D0046D3E24B23F89BB447185842A034FF2AC60B57D (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Set H INVALID; R11 must run on Set I; any later rebuild requires re-pinning. SwitchRules.json hash changed (syntax fix) but no values changed. Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
+- Set J pinned (L6 extras-tab relocation): exe E13CBC39FA8D5E9E6D861ECE3EF4FB974CCBE8F4C3F276BFB59663EFE19D0A723 (3,033,088 B); Core.dll DCF1DC5ABFEB3B56A246E477EADB89FF30C9F855435071F22744E06357177F823 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Set I INVALID; R11 must run on Set J; any later rebuild requires re-pinning. Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
 
 - [x] A9: fix(layout): pin becomes visual-only; drag no longer resizes other columns — all gates pass, unit tests all PASS, NOT owner-runtime-verified (UAC blocks agent session)
 - [x] M2: Integration worktree wt-merge created from main HEAD 63ee3a4 on branch integrate/auto-pilot; merge of feature/auto-pilot-r31 complete; all gates pass; ready for M3 owner smoke (NOT owner-runtime-verified, UAC blocks agent session)
