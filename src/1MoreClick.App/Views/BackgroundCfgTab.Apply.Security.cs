@@ -58,7 +58,7 @@ namespace OneMoreClick.Views
         // so each triggering action gets its own guiding prompt; a single click
         // (including its whole cascade) still shows at most ONE popup.
         private bool _tamperDepPopupShown = false;
-        // B-4: Defender OFF blocked by TP self-defense โ’ guided auto-open popup,
+        // B-4: Defender OFF blocked by TP self-defense -> guided auto-open popup,
         // shown at most once per APPLY ALL session.
         private bool _tpSelfDefenseBlocked = false;
         private bool _tpSessionPopupShown = false;
@@ -85,7 +85,7 @@ namespace OneMoreClick.Views
 
         // B-3 P7 R2: A1 extreme-lock RESTORED on top of the P6 master-cascade.
         // Master OFF still slides every cascade target OFF through the SAME deferred
-        // queue AND additionally locks+grays those rows (IsLocked=true โ’ toggle
+        // queue AND additionally locks+grays those rows (IsLocked=true -> toggle
         // disabled + opacity 0.3 - extreme-mode render semantics). Master ON unlocks;
         // pre-cascade states are remembered in _cascadeSavedStates and restored when
         // the cascade-originated OFF-queues are cancelled. On-load, a detected
@@ -142,7 +142,7 @@ namespace OneMoreClick.Views
                     Log("[DEP] Tamper pending state overridden by manual flip (last click wins).");
                     return;
                 }
-                // Registry already says TP OFF โ’ no popup, writes proceed normally.
+                // Registry already says TP OFF -> no popup, writes proceed normally.
                 if (!IsTamperProtectionActive()) return;
             }
             else
@@ -305,7 +305,7 @@ namespace OneMoreClick.Views
         }
 
         /// <summary>B-4: modal popup when Defender OFF is blocked by Tamper Protection.
-        /// "Open Windows Security" โ’ windowsdefender://threatsettings FIRST (the
+        /// "Open Windows Security" -> windowsdefender://threatsettings FIRST (the
         /// "Virus &amp; threat protection settings" page), then ms-settings:windowsdefender,
         /// last resort windowsdefender:// root; "Later" keeps the toggle
         /// PENDING (handled by the caller after this returns).</summary>
@@ -488,16 +488,16 @@ namespace OneMoreClick.Views
                         // Special value remap for wu_os: AUOptions uses 4=ON (auto), 1=OFF
                         if (string.Equals(item.Id, "wu_os", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Win10/11: NoAutoUpdate (0=ON, 1=OFF) โ’ Win7: AUOptions (4=ON, 1=OFF)
+                            // Win10/11: NoAutoUpdate (0=ON, 1=OFF) -> Win7: AUOptions (4=ON, 1=OFF)
                             if (valueToWrite is int v || int.TryParse(valueToWrite?.ToString(), out v))
                             {
-                                effValue = (v == 0) ? 4 : 1; // 0=ONโ’4, 1=OFFโ’1
+                                effValue = (v == 0) ? 4 : 1; // 0=ON->4, 1=OFF->1
                             }
-                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName}={valueToWrite} โ’ {effKey}\\{effValueName}={effValue} (AUOptions 4=ON/1=OFF)");
+                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName}={valueToWrite} -> {effKey}\\{effValueName}={effValue} (AUOptions 4=ON/1=OFF)");
                         }
                         else
                         {
-                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName} โ’ {effKey}\\{effValueName} (same value)");
+                            Log($"[Win7] {item.Id} remap: {item.Key}\\{item.ValueName} -> {effKey}\\{effValueName} (same value)");
                         }
                     }
 
@@ -559,7 +559,7 @@ namespace OneMoreClick.Views
             bool elevated = IsRunningAsAdministrator();
             bool selfDefenseItem = IsDefenderSelfDefenseItem(item);
 
-            // 1) Not elevated at runtime โ’ the honest reason is missing admin rights.
+            // 1) Not elevated at runtime -> the honest reason is missing admin rights.
             if (!elevated)
             {
                 var needsAdmin = "Requires Administrator";
@@ -567,7 +567,7 @@ namespace OneMoreClick.Views
                 return needsAdmin;
             }
 
-            // 2) Elevated + Security/Tamper/Defender key โ’ the cause is Defender
+            // 2) Elevated + Security/Tamper/Defender key -> the cause is Defender
             //    self-defense, which denies even admin writes. Per spec flow this does
             //    NOT depend on reading the TamperProtection registry value - that read
             //    itself can fail/misreport while TP is still enforcing.
@@ -582,7 +582,7 @@ namespace OneMoreClick.Views
                 return tpBlocked;
             }
 
-            // 3) Anything else โ’ surface the raw error truthfully.
+            // 3) Anything else -> surface the raw error truthfully.
             var fallback = "BLOCKED: " + rawMsg;
             Log($"[DEBUG-TP] Elevated={elevated}, Item={item?.Id}, Category={item?.Category}, Result={fallback}");
             return fallback;
@@ -604,7 +604,7 @@ namespace OneMoreClick.Views
         {
             var raw = RegistryHelper.ReadValue("HKLM", @"SOFTWARE\Microsoft\Windows Defender\Features", "TamperProtection");
             // Per catalog: sec_tamper OnValue=5 (enabled) / DefaultValue=0 (disabled), MissingMeansOn=true.
-            if (raw == null) return true;  // missing โ’ enabled (MissingMeansOn)
+            if (raw == null) return true;  // missing -> enabled (MissingMeansOn)
             return raw.ToString() == "5";  // 5 = Tamper Protection enabled
         }
 

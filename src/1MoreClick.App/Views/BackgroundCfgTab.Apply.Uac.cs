@@ -51,7 +51,7 @@ namespace OneMoreClick.Views
         private bool ComputeActctrIsOn() => ActionCenterService.ComputeIsOn(msg => Log(msg));
         private void LoadActctrState(CfgItemVm item, Dictionary<string, object> snapshotSeed)
         {
-            item.IsOn = ComputeActctrIsOn(); // OS-aware: Win7 โ’ HideSCAHealth, Win10/11 โ’ global policy + toast + Defender
+            item.IsOn = ComputeActctrIsOn(); // OS-aware: Win7 -> HideSCAHealth, Win10/11 -> global policy + toast + Defender
             snapshotSeed[item.Id] = item.IsOn ? 1 : 0;
             Log($"[LOAD] {item.Id}: IsOn={item.IsOn}");
         }
@@ -75,7 +75,7 @@ namespace OneMoreClick.Views
         private void ApplyActctrToggle(CfgItemVm item, bool turnOn)
             => ActionCenterService.ApplyToggle(item, turnOn, msg => Log(msg), _applyMessages);
 
-        // *** actctr_off helpers (Spec) ***
+        // ****** actctr_off helpers (Spec) ******
         private void RefreshActctrShell()
             => ActionCenterService.RefreshShell(msg => Log(msg));
 
@@ -133,8 +133,8 @@ namespace OneMoreClick.Views
 
             item.IsOn = turnOn;
             // H2 hardening: the message must reflect the values actually written.
-            // turnOn=true writes EnableLUA=0 / ConsentPromptBehaviorAdmin=0 โ’ "Never notify".
-            // turnOn=false writes defaults (EnableLUA=1 / Consent=5) โ’ "restored to default".
+            // turnOn=true writes EnableLUA=0 / ConsentPromptBehaviorAdmin=0 -> "Never notify".
+            // turnOn=false writes defaults (EnableLUA=1 / Consent=5) -> "restored to default".
             Log(turnOn
                 ? ">> UAC set to Never notify / disabled."
                 : ">> UAC restored to default (enabled).");

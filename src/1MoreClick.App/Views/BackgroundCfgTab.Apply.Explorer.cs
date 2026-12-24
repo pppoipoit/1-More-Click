@@ -376,7 +376,7 @@ namespace OneMoreClick.Views
                 Log("[EXPLORER] SHChangeNotify failed: " + ex.Message);
             }
 
-            // Icon-cache refresh layer, OS-routed (P3): Win10/11 โ’ ie4uinit -show; Win7 โ’ ie4uinit -ClearIconCache
+            // Icon-cache refresh layer, OS-routed (P3): Win10/11 -> ie4uinit -show; Win7 -> ie4uinit -ClearIconCache
             try
             {
                 string ie4uinitArg = OSCapabilityService.Current.IsWin7 ? "-ClearIconCache" : "-show";

@@ -1,6 +1,6 @@
 param(
     [string]$TargetDir = "src",
-    [switch]$StrictMojibake
+    [switch]$StrictMojibake  # retained for backwards compatibility; strict checks are now always on
 )
 $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $PSCommandPath
@@ -12,8 +12,9 @@ $files = Get-ChildItem -LiteralPath $scanPath -Recurse -File | Where-Object { $_
 $errors = New-Object System.Collections.Generic.List[string]
 $utf8Strict = New-Object System.Text.UTF8Encoding($false,$true)
 # Red-flag codepoints commonly emitted by Thai cp874/windows-1252 mojibake
-$redFlags = @(0x2013,0x2014,0x2022,0x20AC,0x2122,0x2020,0x2021)
-if ($StrictMojibake) { $redFlags = @(0x2013,0x2014,0x2022,0x20AC,0x2122,0x2020,0x2021,0x2018,0x2019) }
+# Strict set (always on): includes U+2018/U+2019 in addition to the base set.
+$redFlags = @(0x2013,0x2014,0x2022,0x20AC,0x2122,0x2020,0x2021,0x2018,0x2019)
+# -StrictMojibake switch retained for backwards compatibility; strict checks are now unconditional.
 foreach ($f in $files) {
     $rel = $f.FullName.Substring($repoRoot.Length+1)
     $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
@@ -24,13 +25,10 @@ foreach ($f in $files) {
     try { $text = $utf8Strict.GetString($bytes) } catch { $errors.Add("$rel : invalid UTF-8 encoding: $($_.Exception.Message)"); continue }
     # 3. Stray U+FEFF check
     if ($text.Contains([char]0xFEFF)) { $errors.Add("$rel : contains stray U+FEFF character(s)") }
-    # 4. Mojibake Signature check.
-#    Default mode: Thai (U+0E00-U+0E7F) within 3 chars of a red-flag codepoint.
-#    Strict mode (-StrictMojibake): additionally flags C1 controls (U+0080-U+009F),
-#    adds U+2018/U+2019 to redFlags, and widens Thai adjacency to C1 controls.
-#    Default mode is bit-for-bit unchanged; strict mode is opt-in until the known
-#    ForegroundTab.xaml.cs separator (U+0E42 U+0086 U+2019) is fixed in a later round.
-    $strictRedFlags = $redFlags
+    # 4. Mojibake Signature check (STRICT, always on).
+#    Flags C1 controls (U+0080-U+009F), adds U+2018/U+2019 to redFlags,
+#    and checks Thai-to-C1 adjacency within a 3-char window.
+#    -StrictMojibake is a no-op; strict checks are unconditional.
     $mojibake = $false
     $mojibakeDetail = ""
     foreach ($line in $text.Split("`n")) {
@@ -41,8 +39,8 @@ foreach ($f in $files) {
         for ($i = 0; $i -lt $chars.Length; $i++) {
             $cp = [int]$chars[$i]
             if ($cp -ge 0x0E00 -and $cp -le 0x0E7F) { $thai.Add($i) }
-            elseif ($strictRedFlags -contains $cp) { $red.Add($i) }
-            if ($StrictMojibake -and $cp -ge 0x0080 -and $cp -le 0x009F) { $c1.Add($i) }
+            elseif ($redFlags -contains $cp) { $red.Add($i) }
+            if ($cp -ge 0x0080 -and $cp -le 0x009F) { $c1.Add($i) }
         }
         # Existing Thai-redFlag adjacency (default + strict)
         foreach ($t in $thai) {
@@ -61,15 +59,15 @@ foreach ($f in $files) {
             if ($mojibake) { break }
         }
         if ($mojibake) { break }
-        # Strict mode: C1 control anywhere in the line
-        if ($StrictMojibake -and $c1.Count -gt 0 -and -not $mojibake) {
+        # C1 control anywhere in the line (strict check, always on)
+        if ($c1.Count -gt 0 -and -not $mojibake) {
             $mojibake = $true
             $c1list = ($c1 | ForEach-Object { "U+{0:X4}" -f [int]$chars[$_] }) -join ", "
             $mojibakeDetail = $line + " : C1 control(s) " + $c1list
             break
         }
-        # Strict mode: Thai-to-C1 adjacency
-        if ($StrictMojibake -and $thai.Count -gt 0 -and $c1.Count -gt 0 -and -not $mojibake) {
+        # Thai-to-C1 adjacency (strict check, always on)
+        if ($thai.Count -gt 0 -and $c1.Count -gt 0 -and -not $mojibake) {
             foreach ($t in $thai) {
                 foreach ($c in $c1) {
                     if ([Math]::Abs($t - $c) -le 3) {
@@ -84,11 +82,7 @@ foreach ($f in $files) {
         if ($mojibake) { break }
     }
     if ($mojibake) {
-        if ($StrictMojibake) {
-            $errors.Add("$rel : MOJIBAKE(strict): " + $mojibakeDetail)
-        } else {
-            $errors.Add("$rel : contains suspected mojibake (Thai + red-flag codepoint glued within 3-char window): " + $mojibakeDetail)
-        }
+        $errors.Add("$rel : MOJIBAKE(strict): " + $mojibakeDetail)
     }
 }
 if ($errors.Count -gt 0) { Write-Host "Encoding validation FAILED with $($errors.Count) error(s):" -ForegroundColor Red; foreach ($err in $errors) { Write-Host "  - $err" -ForegroundColor Red }; exit 1 }

@@ -287,7 +287,7 @@ namespace OneMoreClick.Views
             Unloaded += (s, e) => _layoutStore?.Save();
         }
 
-        // ----------------------- column chooser (right-click header โ’ show/hide) -----------------------
+        // ----------------------- column chooser (right-click header -> show/hide) -----------------------
 
         // FIX A (R32): resolve the ColumnSeparatorBrush at Loaded, log its actual value,
         // and fall back to a foreground-derived brush at 35% alpha if it would render invisible.
@@ -1417,7 +1417,7 @@ namespace OneMoreClick.Views
         // -----------------------------------------------------------------------------------
         // ----------------------------------------------------------------------------------------
         // CreateRowVm - single funnel for every SOURCE/PLIST row.
-        // Detects family, classifies safety, maps bucket โ’ badge, and sets ALL bound
+        // Detects family, classifies safety, maps bucket -> badge, and sets ALL bound
         // values BEFORE the VM is inserted into any collection. No row path may bypass.
         // -----------------------------------------------------------------------------------------
         private FgFileVm CreateRowVm(string fullPath, DiscoveredInstaller inv = null)
@@ -1539,7 +1539,7 @@ namespace OneMoreClick.Views
 
                 _state = SessionState.SavedClean;
                 RefreshButtonStates();
-                Log("[SAVE] session โ’ " + SessionFilePath);
+                Log("[SAVE] session -> " + SessionFilePath);
             }
             catch (Exception ex)
             {
@@ -1693,7 +1693,7 @@ namespace OneMoreClick.Views
             _state = SessionState.Dirty;
             UpdateScreen();
             RefreshButtonStates();
-            Log(string.Format(">> REMOVE: -{0} โ’ PLIST {1} items", selected.Count, _plist.Count));
+            Log(string.Format(">> REMOVE: -{0} -> PLIST {1} items", selected.Count, _plist.Count));
         }
 
         private static string MakeRelative(string root, string path)
