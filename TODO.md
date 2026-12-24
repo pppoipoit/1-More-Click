@@ -45,7 +45,7 @@ TODO — 1MoreClick
 - [ ] R11-c: Import — pick a JSON and a CSV; confirm the merge popup shows added/overwritten/skipped/total.
 - [ ] R11-d: Export — JSON (indented + schema doc) and CSV (header + rows openable in Excel).
 - [ ] R11-e: Clear — confirmation dialog appears; entries removed; SchemaVersion=6 header preserved.
-- [ ] R11-f: Rebuild Hash Cache — "Hash cache cleared" popup; next ADD recomputes SHA256.
+- [ ] R11-f: Rebuild Hash Cache — "Hash cache cleared" popup; the cache is now populated on ADD, so after Rebuild Hash the NEXT ADD recomputes SHA256 (a brief delay on large files is expected).
 - [ ] R11-g: regression — uac_off and actctr_off toggle -> APPLY ALL still work (DeferredQueue).
 - [ ] R11-h: ADD HandBrake-1.11.2-x86_64-Win_GUI.exe -> log [SWITCH] must show family=NSIS switch=/S match=runtime
 - [ ] R11-i: import a .1mt containing a DANGER-classified item that carries a Switch value ->
@@ -57,7 +57,8 @@ TODO — 1MoreClick
 - [ ] R11-l: ADD an .msi that is NOT in any DB (e.g. Intel Data Center Diagnostic Tool 6.21.msi
           if absent from DBs) -> log [SWITCH] must show match=container family=msi switch=/qn /norestart
 - [ ] R11-m: on the extras tab, Import / Export / Clear / Rebuild Hash each show their expected popup; Clear still asks for confirmation first.
-- [ ] R11 must be run on the pinned Set H build (Set G invalidated by the L7-ext-map Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11-n: ADD a file not present in any DB, then re-ADD it — the second ADD must resolve from the hash cache / learned entry (log shows [LEARN] with a non-none match).
+- [ ] R11 must be run on the pinned Set L build (Set K invalidated by the L7-fix-c Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - Set H pinned (L7-ext-map Core rebuild; Set G INVALID): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). R11 must run on Set H; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
@@ -973,7 +974,7 @@ TODO — 1MoreClick
   - PureBinaryFamilyDetector: overlayStart = MAX(PointerToRawData+SizeOfRawData) across ALL sections clamped to [0, fileLength] (section table order need not equal file order). WiX short-circuit + signature check order (NSIS before 7z) unchanged.
   - ForegroundTab: ADD fallback wired into ResolveSwitch. DB lookup FIRST; only when no switch from DB and full path available: tier gate (SafetyBucket->TierRules; blocked=>no switch, never bypassed), PureBinaryFamilyDetector.Detect, family->SwitchRules.json key mapping, read switch from SwitchRules only (never hardcoded; null=>no switch). matchSource="runtime". InstallShield: JSON null -> InstallShieldPolicy.UnknownSwitch (null at ADD time, no subtype). SFX-EXTRACT with empty SfxRepackAppKeys => blocked. FORBIDDEN: never read InstallerFamilyDetector.CandidateArgs/FamilyCandidateArgs (disagree with locked SwitchRules.json: 7zsfx=-y, winrarsfx=-s, installshield=/s /v"\qn" malformed, ghost absent from JSON).
   - InstallerDiscovery.Status: DEFERRED — SwitchRules not reachable in static ScanFolder without changing public signature; left untouched.
-  - ResolveWithHashAsync: STILL not wired (0 call sites); SwitchHashCache never populated; Rebuild Hash Cache button remains no-op until L7-fix-c.
+  - ResolveWithHashAsync: wired into ForegroundTab.Add_Click at ADD (77d9f6b, L7-fix-c) — SwitchHashCache is now populated on ADD and LocalLearned.json grows with Verified=false learned entries; Rebuild Hash Cache button now has real effect.
   - Set E pinned: exe 8641BC361690D0401469F6AF0F27984D79E29D2C0D9D6876221F9809EED50DB0 (3,031,040 B); Core.dll 46B981BC889BC6F1E2B0B1F426EDA0D6A77F53CDDC412CFB1E7424F85A3B9792 (132,608 B; identical at all 5 locations). Set D INVALID; R11 must run on Set E; rebuild invalidates Set E. Builder: C:\Program Files\dotnet\sdk\10.0.401\MSBuild.exe 18.9.11.
   - L4/L5/R11/R12 NOT run. No installer executed. LocalLearned.json bytes unchanged.
 - [x] L7-ext-map: resolve non-PE installer containers (msi/msp/msu/msix/appx) by header magic + extension — a73f52f13d4e1ec0b913dd57ac9038d38b7fdc52
@@ -982,6 +983,16 @@ TODO — 1MoreClick
   - SwitchResolverTests: 23 new checks -> 198 total (175 + 23); InstallerSafetyTests preserved 59 PASS / 0 FAIL; all six suites PASS; TEST GATES PASSED.
   - Set H pinned (Set G INVALID after this rebuild): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). R11 must run on Set H; any later rebuild requires re-pinning. Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj).
   - Data JSON + t2_map CSV hashes byte-for-byte unchanged vs pre-edit baseline. NO installer executed; LocalLearned.json unchanged. L4/L5 untouched; R11/R12 not run. NO mojibake fixed; encoding gate unchanged (strict mode remains opt-in).
+
+- [x] L7-fix-c: wire hash-keyed learn loop into ADD — 77d9f6b
+  - SwitchResolver.ResolveWithHashAsync now has a real call site from ForegroundTab.Add_Click (background Task.Run; Add_Click returns immediately after enqueuing).
+  - Tier gate first: SwitchPolicy.IsRunnable(vm.SafetyBucket, _switchRules) — blocked buckets skip hashing, the resolver, and write-back entirely.
+  - Bounded hashing: one shared static SemaphoreSlim(2,2); max 2 concurrent full-file SHA256 computations; UI thread never blocked (>200ms rule).
+  - Single-writer write-back: LearnedDbWriter.AppendEntry serialized by one static SemaphoreSlim(1,1); byte-identical .tmp + replace; AppendEntry is now async Task<bool>; call site in ResolveWithHashAsync updated to await.
+  - UI update only when matchSource != "none": vm.Switch (only when non-empty — never wipes a good sync result), vm.Status = "known", new vm.ResolvedFamily field; one marshalled [LEARN] file=... log line. No row rebuild, no Safety chip touch, no re-sort.
+  - D2LearnLoopTests: 68 (40 baseline + T1-T4: tier gate / write-back serialization / hash-cache hit / Clear + re-hash); SwitchResolverTests unchanged at 209.
+  - Set L pinned (Set K INVALID): exe 0F9AA6400C19E1F7797782A0310CE05F1B8405FB3433C4D7108F89773F7AAAA3 (3,035,648 B); Core.dll B90216A67DC8596863F94F6B80DA8C4C8A05CFC3D776E6C9614E311F227F4FA9 (136,192 B) identical at Portable\, OUTPUT_READY\Portable\, App bin\Release\net48\net48\, Core bin\Release\net48\, tests\unit\bin\Release\net48\. R11 must run on Set L; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed. LocalLearned.json untouched (tests use %TEMP% only).
+  - SwitchRules.json bytes unchanged (490952496ECB769CCDACBD189D5AF51A0BD78765218AB4A66294FD14957EE066, 1,002 B).
 
 
 
