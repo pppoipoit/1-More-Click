@@ -54,7 +54,7 @@ class LearnedDbWriterTests
                     SfxKind = string.Empty
                 };
 
-                bool ok = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry);
+                bool ok = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry).Result;
                 Check("Write-back: AppendEntry returns true", ok);
 
                 Check("Write-back: target file exists", File.Exists(jsonPath));
@@ -121,8 +121,8 @@ class LearnedDbWriterTests
                     SfxKind = string.Empty
                 };
 
-                bool ok1 = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry1);
-                bool ok2 = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry2);
+                bool ok1 = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry1).Result;
+                bool ok2 = SwitchResolver.LearnedDbWriter.AppendEntry(jsonPath, entry2).Result;
 
                 Check("Write-back: second append returns true", ok2);
 
@@ -135,7 +135,7 @@ class LearnedDbWriterTests
             {
                 string badPath = Path.Combine(tempDir, "nonexistent_dir", "LocalLearned.json");
                 var entry = new LocalLearnedEntry { FileName = "x.exe" };
-                bool ok = SwitchResolver.LearnedDbWriter.AppendEntry(badPath, entry);
+                bool ok = SwitchResolver.LearnedDbWriter.AppendEntry(badPath, entry).Result;
                 Check("Write-back: missing dir returns false", !ok);
             }
 

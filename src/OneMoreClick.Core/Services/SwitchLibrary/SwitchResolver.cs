@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using OneMoreClick.Core;
 using Newtonsoft.Json;
@@ -627,7 +628,7 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                 SfxKind = string.Empty
             };
 
-            bool written = LearnedDbWriter.AppendEntry(localLearnedJsonPath, newEntry, log);
+            bool written = await LearnedDbWriter.AppendEntry(localLearnedJsonPath, newEntry, log).ConfigureAwait(false);
             if (written)
             {
                 ctx.LocalLearnedDb.Entries.Add(newEntry);
@@ -654,27 +655,37 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
     /// <summary>
     /// Atomic write-back helper for LocalLearned.json.
     /// Writes to .tmp file first, then replaces the target (never partial writes).
+    /// All learned-DB writes are single-writer serialized through _writeLock.
     /// </summary>
     public static class LearnedDbWriter
     {
         /// <summary>
+        /// Single-writer guard: every learned-DB atomic write passes through this one
+        /// SemaphoreSlim(1,1) so concurrent write-backs cannot interleave or lose entries.
+        /// </summary>
+        private static readonly SemaphoreSlim _writeLock = new SemaphoreSlim(1, 1);
+
+        /// <summary>
         /// Append a new entry to LocalLearned.json atomically.
         /// Returns true on success.
         /// </summary>
-        public static bool AppendEntry(string jsonPath, LocalLearnedEntry entry, Action<string> log = null)
+        public static async Task<bool> AppendEntry(string jsonPath, LocalLearnedEntry entry, Action<string> log = null)
         {
             if (string.IsNullOrEmpty(jsonPath)) return false;
 
-            LocalLearnedDB db;
+            await _writeLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                db = LoadLocalLearnedDB(jsonPath);
-            }
-            catch (Exception ex)
-            {
-                log?.Invoke("[WRITEBACK] failed to load existing DB: " + ex.Message);
-                db = new LocalLearnedDB();
-            }
+                LocalLearnedDB db;
+                try
+                {
+                    db = LoadLocalLearnedDB(jsonPath);
+                }
+                catch (Exception ex)
+                {
+                    log?.Invoke("[WRITEBACK] failed to load existing DB: " + ex.Message);
+                    db = new LocalLearnedDB();
+                }
 
             if (db.Entries == null) db.Entries = new List<LocalLearnedEntry>();
             db.Entries.Add(entry);
@@ -715,6 +726,11 @@ namespace OneMoreClick.Core.Services.SwitchLibrary
                 log?.Invoke("[WRITEBACK] atomic move failed: " + ex.Message);
                 try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
                 return false;
+            }
+            }
+            finally
+            {
+                _writeLock.Release();
             }
         }
     }

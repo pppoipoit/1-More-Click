@@ -13,6 +13,7 @@
     <Compile Include="PureBinaryFamilyDetectorTests.cs" />
     <Compile Include="LearnedDbWriterTests.cs" />
     <Compile Include="D2LookupOrderTests.cs" />
+    <Compile Include="D2LearnLoopTests.cs" />
     <ProjectReference Include="..\\..\\src\\OneMoreClick.Core\\OneMoreClick.Core.csproj" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

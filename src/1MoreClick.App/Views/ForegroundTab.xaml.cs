@@ -82,6 +82,8 @@ namespace OneMoreClick.Views
 
             private string _safetyColor;
             public string SafetyColor { get => _safetyColor; set => Set(ref _safetyColor, value); }    // hex #AARRGGBB badge background
+            private string _resolvedFamily;
+            public string ResolvedFamily { get => _resolvedFamily; set => Set(ref _resolvedFamily, value); }    // family resolved by the background learn loop (hash path); never touched by ADD sync path
             public SafetyBucket SafetyBucket;    // safety bucket from CreateRowVm classification; used for tier gate at ADD fallback
 
             public static FgFileVm FromPath(string path, string args = "")
@@ -192,6 +194,11 @@ namespace OneMoreClick.Views
         private SwitchDbContext _switchDb;
         // T3: owner-editable switch rules (Data\\SwitchRules.json).
         private SwitchRules _switchRules;
+        // L7-fix-c: deployed LocalLearned.json path (Data folder next to the exe).
+        private string _localLearnedJsonPath;
+        // L7-fix-c: bounds full-file SHA256 computations at <= 2 concurrent.
+        // Shared by the ADD learn loop; the UI thread is never blocked by hashing.
+        private static readonly SemaphoreSlim _hashSemaphore = new SemaphoreSlim(2, 2);
 
         // R6: last emitted action-bar button 5-tuple; [BTN] log fires only on actual change.
         private bool _btnAdd, _btnRemove, _btnSave, _btnRabbit, _btnSnail;
@@ -223,6 +230,7 @@ namespace OneMoreClick.Views
             // T4: load silent-switch databases from the app's Data folder at startup.
             // Convention: AppDomain.CurrentDomain.BaseDirectory\Data\<file>.json (same pattern as LayoutStore base dir).
             string dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+            _localLearnedJsonPath = Path.Combine(dataDir, "LocalLearned.json");
             _switchDb = SwitchResolver.Load(dataDir);
             int ssCount = _switchDb?.SilentSwitchDb?.Entries?.Count ?? 0;
             int chocoCount = _switchDb?.ChocolateyDb?.Entries?.Count ?? 0;
@@ -1668,6 +1676,69 @@ namespace OneMoreClick.Views
                 vm.SafetyColor = item.SafetyColor;
                 _plist.Add(vm);
                 added++;
+
+                // L7-fix-c: background learn loop — enqueued per added item; Add_Click does NOT
+                // await it and returns immediately after enqueuing.
+                //   hash I/O: background + bounded (<= 2 concurrent via _hashSemaphore)
+                //   write-back: single-writer serialized (LearnedDbWriter._writeLock)
+                //   tier gate: SwitchPolicy.IsRunnable wins before any hashing / resolver / write I/O
+                //   UI thread: never blocked by hashing; results marshalled via Dispatcher.BeginInvoke
+                if (SwitchPolicy.IsRunnable(vm.SafetyBucket, _switchRules))
+                {
+                    var rowVm = vm;
+                    Task.Run(async () =>
+                    {
+                        SwitchLookupResult result = null;
+                        try
+                        {
+                            await _hashSemaphore.WaitAsync().ConfigureAwait(false);
+                            try
+                            {
+                                result = await SwitchResolver.ResolveWithHashAsync(
+                                    rowVm.Name,
+                                    rowVm.FullPath,
+                                    string.Empty,           // appKey: not tracked on FgFileVm; stored empty on write-back
+                                    SwitchPolicy.BucketToTierKey(rowVm.SafetyBucket), // tier key string (IsRunnable already passed)
+                                    _switchDb,
+                                    _switchRules,
+                                    _localLearnedJsonPath,
+                                    null).ConfigureAwait(false);
+                            }
+                            finally
+                            {
+                                _hashSemaphore.Release();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // The learn loop must never fail the ADD; report and drop the row.
+                            // Fire-and-forget marshal to the UI thread by design (Add_Click never awaits the learn loop).
+#pragma warning disable CS4014 // intentional: fire-and-forget Dispatcher.BeginInvoke
+                            Dispatcher.BeginInvoke(new Action(() => Log("[LEARN] file=" + rowVm.Name + " match=error switch=- family=- reason=" + ex.Message)));
+#pragma warning restore CS4014
+                            return;
+                        }
+                        if (result == null) return;
+
+                        // Marshalled UI update: only when the resolver resolved something,
+                        // and never wipe a good sync result with an empty switch.
+                        // Fire-and-forget marshal to the UI thread by design (Add_Click never awaits the learn loop).
+#pragma warning disable CS4014 // intentional: fire-and-forget Dispatcher.BeginInvoke
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (result.MatchSource != "none")
+                            {
+                                if (!string.IsNullOrEmpty(result.Switch)) rowVm.Switch = result.Switch;
+                                rowVm.Status = "known";
+                                rowVm.ResolvedFamily = result.Family ?? string.Empty;
+                            }
+                            Log("[LEARN] file=" + rowVm.Name + " match=" + result.MatchSource +
+                                " switch=" + (string.IsNullOrEmpty(result.Switch) ? "-" : result.Switch) +
+                                " family=" + (string.IsNullOrEmpty(result.Family) ? "-" : result.Family));
+                        }));
+#pragma warning restore CS4014
+                    });
+                }
             }
 
             _state = SessionState.Dirty;

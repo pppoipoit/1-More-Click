@@ -111,6 +111,15 @@ class D2LookupOrderTests
         Console.WriteLine();
         totalFails += LearnedDbWriterTests.Run();
         Console.WriteLine();
+        // L7-fix-c: ADD-path learn-loop wiring tests (T1-T4)
+        totalFails += LearnLoopTierGateTests.Run();
+        Console.WriteLine();
+        totalFails += LearnLoopWritebackSerializationTests.Run();
+        Console.WriteLine();
+        totalFails += LearnLoopHashCacheHitTests.Run();
+        Console.WriteLine();
+        totalFails += LearnLoopHashCacheClearTests.Run();
+        Console.WriteLine();
         totalFails += RunLookupOrderTests();
         Console.WriteLine();
 
