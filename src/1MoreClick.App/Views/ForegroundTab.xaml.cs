@@ -1713,8 +1713,25 @@ namespace OneMoreClick.Views
                         {
                             // The learn loop must never fail the ADD; report and drop the row.
                             // Fire-and-forget marshal to the UI thread by design (Add_Click never awaits the learn loop).
+                            // Marshalled UI update on the UI thread — Log() writes LogText directly,
+                            // safe here because BeginInvoke already marshalled us to the UI thread.
+                            // A failure while updating the row must degrade to a log line, never close the app.
+                            // NOTE: #pragma CS4014 retained — CS4014 fires on un-awaited awaitable calls.
+                            // Dispatcher.BeginInvoke returns DispatcherOperation (awaitable in net48),
+                            // so the fire-and-forget marshal triggers CS4014 without this suppress.
 #pragma warning disable CS4014 // intentional: fire-and-forget Dispatcher.BeginInvoke
-                            Dispatcher.BeginInvoke(new Action(() => Log("[LEARN] file=" + rowVm.Name + " match=error switch=- family=- reason=" + ex.Message)));
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                try
+                                {
+                                    Log("[LEARN] file=" + rowVm.Name + " match=error switch=- family=- reason=" + ex.Message);
+                                }
+                                catch (Exception ex2)
+                                {
+                                    try { Log("[LEARN] file=" + rowVm.Name + " match=marshal-error reason=" + ex2.Message); }
+                                    catch { } // swallow — a failing logger must never crash the UI thread
+                                }
+                            }));
 #pragma warning restore CS4014
                             return;
                         }
@@ -1723,18 +1740,32 @@ namespace OneMoreClick.Views
                         // Marshalled UI update: only when the resolver resolved something,
                         // and never wipe a good sync result with an empty switch.
                         // Fire-and-forget marshal to the UI thread by design (Add_Click never awaits the learn loop).
+                        // NOTE: #pragma CS4014 retained — CS4014 fires on un-awaited awaitable calls.
+                        // Dispatcher.BeginInvoke returns DispatcherOperation (awaitable in net48),
+                        // so the fire-and-forget marshal triggers CS4014 without this suppress.
 #pragma warning disable CS4014 // intentional: fire-and-forget Dispatcher.BeginInvoke
                         Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            if (result.MatchSource != "none")
+                            // Marshalled UI update on the UI thread — Log() writes LogText directly,
+                            // safe here because BeginInvoke already marshalled us to the UI thread.
+                            // A failure while updating the row must degrade to a log line, never close the app.
+                            try
                             {
-                                if (!string.IsNullOrEmpty(result.Switch)) rowVm.Switch = result.Switch;
-                                rowVm.Status = "known";
-                                rowVm.ResolvedFamily = result.Family ?? string.Empty;
+                                if (result.MatchSource != "none")
+                                {
+                                    if (!string.IsNullOrEmpty(result.Switch)) rowVm.Switch = result.Switch;
+                                    rowVm.Status = "known";
+                                    rowVm.ResolvedFamily = result.Family ?? string.Empty;
+                                }
+                                Log("[LEARN] file=" + rowVm.Name + " match=" + result.MatchSource +
+                                    " switch=" + (string.IsNullOrEmpty(result.Switch) ? "-" : result.Switch) +
+                                    " family=" + (string.IsNullOrEmpty(result.Family) ? "-" : result.Family));
                             }
-                            Log("[LEARN] file=" + rowVm.Name + " match=" + result.MatchSource +
-                                " switch=" + (string.IsNullOrEmpty(result.Switch) ? "-" : result.Switch) +
-                                " family=" + (string.IsNullOrEmpty(result.Family) ? "-" : result.Family));
+                            catch (Exception ex)
+                            {
+                                try { Log("[LEARN] file=" + rowVm.Name + " match=marshal-error reason=" + ex.Message); }
+                                catch { } // swallow — a failing logger must never crash the UI thread
+                            }
                         }));
 #pragma warning restore CS4014
                     });
