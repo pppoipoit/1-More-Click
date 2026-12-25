@@ -11,6 +11,8 @@ TODO — 1MoreClick
 
 - [x] R10: fix(run): lock action bar before first launch; runtime test counts; parity wording; docs (R10/A11) — a94d880 committed
 
+- [x] L-retrack: reverse L-untrack (f6fddac); re-track owner data as public template; drop LocalLearned.seed.json; restore parity gate (13x2=26). 9 paths re-tracked: LocalLearned.json + 8 t2_map CSVs. Docs rewritten: t2_map/README.md, DATA_BOOTSTRAP.md. Owner decision: data non-sensitive, published as template. No rebuild; Set M unchanged. Gates: 529 tests PASS, encoding 96/10/119, parity 26.
+
 - [x] L1: t2map into source tree, schema v6, rules-as-data, risk-tier enforcement — e3009b1a681cf9555d1abdf7c4c2ea3a68c7f471
   - [x] run 4 suites and paste counts
   - [x] run encoding+parity gates
