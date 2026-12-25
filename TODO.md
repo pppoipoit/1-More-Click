@@ -1040,3 +1040,11 @@ TODO — 1MoreClick
 - [ ] Verification mode
 - [x] Update project documentation
 - [ ] Dedupe in LearnedDbWriter.AppendEntry — AppendEntry appends unconditionally (no hash/appKey dedupe); re-ADDing the same file CAN create duplicate learned entries. NOT implemented this round.
+
+- [ ] Repo data untracking (integrate/auto-pilot f6fddac): stopped tracking owner-local data files (LocalLearned.json with 2699 entries, 8 t2_map CSVs) from the public repo; added .gitignore rules, seed template (LocalLearned.seed.json with {"SchemaVersion": 6, "Entries": []}), t2_map/README.md, and DATA_BOOTSTRAP.md bootstrap note.
+  - Step 1c verdict: data NOT already in pushed history (no commit touching these files reachable from origin/*). Untracking stops future tracking but does NOT remove data from past commits.
+  - History rewrite NOT performed (three worktrees share this .git; filter-repo/filter-branch/force-push forbidden).
+  - Residual owner options (NOT acted on): make repo private, accept past exposure, or separate history-rewrite round.
+  - Runtime fail-open confirmed: LoadLocalLearnedDB returns empty DB when file absent; SafetyRules.T2MapAgrees returns true when t2_map absent.
+  - Backup outside repo: D:\Project\1 More Click\_OWNER_DATA_BACKUP\LocalLearned.json (2,385,271 B, SHA256 CF60DF97D65CAD6F2DE0371F184428E727B9FF8DD0E7D9C9BE0BBDF7CB026086).
+  - Set M remains valid pin; NO rebuild this round. L4/L5/R11/R12 UNCHECKED.
