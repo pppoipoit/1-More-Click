@@ -58,7 +58,7 @@ TODO — 1MoreClick
           if absent from DBs) -> log [SWITCH] must show match=container family=msi switch=/qn /norestart
 - [ ] R11-m: on the extras tab, Import / Export / Clear / Rebuild Hash each show their expected popup; Clear still asks for confirmation first.
 - [ ] R11-n: ADD a file not present in any DB, then re-ADD it — the second ADD must resolve from the hash cache / learned entry (log shows [LEARN] with a non-none match).
-- [ ] R11 must be run on the pinned Set L build (Set K invalidated by the L7-fix-c Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
+- [ ] R11 must be run on the pinned Set M build (Set L invalidated by the L7-fix-c Core rebuild); if any rebuild happens before R11, re-run `scripts\run-test-gates.ps1` and re-pin the hashes first.
 - [ ] R12: release/version bump — ONLY after R11 passes.
 
 - Set H pinned (L7-ext-map Core rebuild; Set G INVALID): exe 9347122BE6C74D430565FAFF1B3180F1E0AD426320EC4C73E66D69EAFB74ACA8 (3,031,040 B); Core.dll 0F775F1FAEC911811857BF11BFA071B6A9EBBCE51133E6C329814C5717349D01 (135,168 B; identical at Portable/, OUTPUT_READY/Portable/, App bin/Release/net48/net48/, Core bin/Release/net48/, tests/unit/bin/Release/net48/). Builder: C:/Program Files/dotnet/sdk/10.0.401/MSBuild.exe (MSBuild 18.9.11), /p:Configuration=Release /t:Restore;Rebuild; builds sequential, one project per command (Core -> App -> six test csproj). R11 must run on Set H; any later rebuild requires re-pinning. L4/L5/R11/R12 NOT run. NO installer executed; LocalLearned.json bytes unchanged.
@@ -998,8 +998,8 @@ TODO — 1MoreClick
 
 ## Priority 2 €” Infrastructure (Cline)
 
-- [ ] Create scripts/backup.ps1 (functional)
-- [ ] Create tests/unit/ test files
+- [x] Create scripts/backup.ps1 (functional) — exists and used every round
+- [x] Create tests/unit/ test files — 7 test projects exist
 - [ ] Create tests/integration/ test files
 - [ ] Update version.json to match actual build version
 
@@ -1035,7 +1035,8 @@ TODO — 1MoreClick
 - [x] Set up Git repository
 
 ## Open
-- [ ] Library backend rework: hash key, module split, rules-as-data, import/export/clear/create (L1)
+- [x] Library backend rework: hash key, module split, rules-as-data, import/export/clear/create (L1) — delivered by L1/L2/L3 + the L7 chain
 - [ ] UIAuto: PowerShell recipes for UI automation
 - [ ] Verification mode
 - [x] Update project documentation
+- [ ] Dedupe in LearnedDbWriter.AppendEntry — AppendEntry appends unconditionally (no hash/appKey dedupe); re-ADDing the same file CAN create duplicate learned entries. NOT implemented this round.
