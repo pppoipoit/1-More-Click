@@ -64,10 +64,4 @@ build_log.txt
 # Reference/mock files (not built into app)
 assets/mock/
 
-# Owner-local data (not shipped to Portable/ or OUTPUT_READY/ — see DATA_BOOTSTRAP.md)
-# LocalLearned.json holds the owner's private learned switch DB (2699 entries).
-# t2_map CSVs hold the owner's private app inventory. Both are untracked; fresh clones
-# bootstrap from the seed template / README below.
-src/1MoreClick.App/Data/LocalLearned.json
-src/1MoreClick.App/Data/t2_map/*.csv
-env/t2_map/*.csv
+

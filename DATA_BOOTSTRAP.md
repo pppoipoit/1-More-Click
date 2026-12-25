@@ -1,48 +1,55 @@
-# Data Bootstrap — owner-local files (not tracked in git)
+# Data Bootstrap — data included as reference template
 
 ## Overview
 
-The following files hold the owner's private data and are intentionally **not
-tracked** in this public repository. They exist on the owner's working machine
-and deployed Portable/ folders, but a fresh clone will NOT contain them.
+The following data files are tracked in git and ship as part of the public
+repository template. A fresh clone contains them; no manual bootstrap is required.
 
-| File | Contents | Why untracked |
-|------|----------|---------------|
-| `src/1MoreClick.App/Data/LocalLearned.json` | Learned switch DB — 2699 owner entries (file names, paths, app keys, switches, hashes, volume letters, source CSVs) | Owner's personal software inventory; not for public release |
-| `src/1MoreClick.App/Data/t2_map/t2map_*.csv` | Owner's t2_map known-safe inventory (file paths, buckets) | Owner's private app inventory |
-| `env/t2_map/t2map_*.csv` | Same t2_map CSVs, mirrored deployment location | Owner's private app inventory |
+| File | Purpose |
+|------|---------|
+| `src/1MoreClick.App/Data/SwitchRules.json` | Policy rules that map installer families to silent switches (1,002 B). |
+| `src/1MoreClick.App/Data/SilentSwitchDB.json` | Curated silent-switch database (684 B). |
+| `src/1MoreClick.App/Data/ChocolateySwitchDB.json` | Public-derived Chocolatey switch data (68,928 B). |
+| `src/1MoreClick.App/Data/LocalLearned.json` | Learned switch DB — 2699 entries (file names, paths, app keys, switches, hashes, volume letters, source CSVs). Shipped with `Verified=false` on every entry. |
+| `src/1MoreClick.App/Data/t2_map/*.csv` | Four t2_map known-safe veto-map CSVs (app + full scope, Buddhist-era dates). |
+| `env/t2_map/*.csv` | Mirrored deployment copy of the same four t2_map CSVs. |
 
-## Fresh-clone bootstrap procedure
+## Learned DB (`LocalLearned.json`) — important behaviour
 
-1. Clone the repo.
-2. `git status --short` will show the untracked data paths as deleted-from-index
-   but the files will be absent on disk (fresh clone).
-3. Create `src/1MoreClick.App/Data/LocalLearned.json` from the seed template:
-   - Copy `src/1MoreClick.App/Data/LocalLearned.seed.json` to
-     `src/1MoreClick.App/Data/LocalLearned.json`.
-   - The seed contains `{"SchemaVersion": 6, "Entries": []}` — an empty learned DB
-     matching the real schema (no owner entries).
-4. (Optional) Copy your owner-local `t2map_*.csv` files into
-   `src/1MoreClick.App/Data\t2_map\` and/or `env\t2_map\`.
-5. Build normally; the MSBuild `PostBuildCopyPortable` / `PostBuildCopyT2Map`
-   targets will copy whatever JSON/CSV files exist under `Data\` to both
-   `Portable\` and `OUTPUT_READY\Portable\`.
+All 2699 entries shipped in the template have `Verified=false`. The resolver's
+step 1 (hash-match lookup) requires `Verified=true`, so these template entries
+resolve by NAME until a verification pass marks them `Verified=true`. This is
+intentional: the template provides a name-based starting point, not a trusted
+hash-based one.
 
-## Runtime behaviour when files are absent
+## Starting from an empty learned DB
 
-- **LocalLearned.json missing:** `SwitchResolver.LoadLocalLearnedDB()` returns an
-  empty `LocalLearnedDB` (no exception). The app treats a missing learned DB as
-  empty — all lookups fall through to "none" unless matched by curated DB or
-  rules. Write-back (`LearnedDbWriter.AppendEntry`) creates the file on first
-  ADD.
-- **t2_map CSVs missing:** `SafetyRules.T2MapAgrees()` returns `true` (fail-open).
-  A missing or unreadable t2_map never blocks classification.
+If you want to begin with no learned entries (for example, to avoid shipping the
+owner's template entries), use either of these approaches:
 
-## Backup location
+1. Clear button on the extras tab — wipes `LocalLearned.json` to an empty
+   `{"SchemaVersion": 6, "Entries": []}` learned DB at runtime.
+2. Manual replacement — replace `LocalLearned.json` with:
+   `{"SchemaVersion": 6, "Entries": []}`
 
-The owner's real `LocalLearned.json` (2,385,271 bytes, SHA256
-`CF60DF97D65CAD6F2DE0371F184428E727B9FF8DD0E7D9C9BE0BBDF7CB026086`) is
-backed up OUTSIDE the repo at:
+The app treats a missing or empty learned DB as empty — all lookups fall through
+to "none" unless matched by the curated DB (`SilentSwitchDB.json`), rules
+(`SwitchRules.json`), or Chocolatey DB (`ChocolateySwitchDB.json`). Write-back
+(`LearnedDbWriter.AppendEntry`) creates the file on first ADD.
+
+## t2_map CSVs
+
+The four `t2map_*.csv` files follow the pattern
+`t2map_<scope>_<yyMMdd>_<HHmmss>.csv` (Buddhist-era date, `app` or `full` scope).
+They are deployed to `Portable\env\t2_map\` and
+`OUTPUT_READY\Portable\env\t2_map\`. `SafetyRules.T2MapAgrees()` is fail-open:
+missing CSVs return `true` and never block classification.
+
+## Backup location (owner's own copy)
+
+The owner's personal `LocalLearned.json` (2,385,271 bytes, SHA256
+`CF60DF97D65CAD6F2DE0371F184428E727B9FF8DD0E7D9C9BE0BBDF7CB026086`) is kept
+OUTSIDE the repo at:
 
   `D:\Project\1 More Click\_OWNER_DATA_BACKUP\LocalLearned.json`
 
@@ -50,12 +57,11 @@ and the deployed copy at:
 
   `D:\Project\1 More Click\_OWNER_DATA_BACKUP\LocalLearned.deployed.json`
 
-Both backups are byte-identical to the repo's tracked copy before untracking.
+Both backups are byte-identical to the tracked template copy in this repo.
 
-## Public-history caveat
+## Public-history note
 
-Untracking removes these files from future commits, but it does NOT remove them
-from past commits that already exist in the repository history. History rewrite
-was deliberately NOT performed because this `.git` is shared across three
-worktrees (`wt-merge`, `wt-auto-pilot`, `main`). See `CHANGELOG.md` for the
-full verdict and residual options.
+The data was already present in the pushed branch history (commits before
+`f6fddac`), so re-tracking changes nothing about exposure. No history rewrite
+was performed. This `.git` is shared across three worktrees
+(`wt-merge`, `wt-auto-pilot`, `main`).

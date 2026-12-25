@@ -1,20 +1,36 @@
-# t2_map — owner-local known-safe inventory (NOT shipped)
+# t2_map — known-safe veto map (included as reference/template data)
 
-This folder expects `t2map_*.csv` files (e.g. `t2map_app_YYYYMMDD_HHMM.csv`,
-`t2map_full_YYYYMMDD_HHMM.csv`) produced by the owner's local scanning workflow.
+This folder ships `t2map_*.csv` files as part of the public repository template.
+They are tracked in git and deployed to both `Portable\env\t2_map\` and
+`OUTPUT_READY\Portable\env\t2_map\` alongside the exe.
 
-These CSVs contain the owner's private app inventory (file paths, buckets, volume
-letters) and are **not** part of the public repository. They are intentionally
-untracked and gitignored:
+## Filename pattern
 
-  - `src/1MoreClick.App/Data/t2_map/*.csv`
-  - `env/t2_map/*.csv`
+`t2map_<scope>_<yyMMdd>_<HHmmss>.csv`
 
-On a fresh clone this folder will contain only this README. The app's safety
-classifier (`SafetyRules.T2MapAgrees`) is fail-open: a missing or empty t2_map
-never blocks classification — it simply does not veto any file.
+- `<scope>` is either `app` or `full`.
+- `<yyMMdd>` is a Buddhist Era (BE) date (e.g. `2569` = 2026 CE).
+- `<HHmmss>` is a 24-hour timestamp.
+- Example: `t2map_app_25691129_142939.csv` = app scope, BE 2569-11-29, 14:29:39.
 
-To bootstrap: copy your owner-local `t2map_*.csv` files into
-`src/1MoreClick.App/Data\t2_map\` (and/or `env\t2_map\`) before building. They
-will be deployed next to the exe at `Portable\env\t2_map\` and
-`OUTPUT_READY\Portable\env\t2_map\` by the `PostBuildCopyT2Map` MSBuild target.
+## App vs Full scope
+
+| Scope | Meaning |
+|-------|---------|
+| `app` | Contains entries for individually installed applications discovered by the owner's scanning workflow. |
+| `full` | Contains the complete inventory including system components, redistributables, and packaged installers that `app` scope may omit. |
+
+Both scopes use the same column layout: file path, safety bucket, volume letter, and related metadata consumed by `SafetyRules.T2MapAgrees`.
+
+## Runtime behaviour
+
+`SafetyRules.T2MapAgrees()` is fail-open: if the t2_map CSVs are absent or unreadable it returns `true`, so a missing t2_map never blocks classification — it simply does not veto any file. Deleting the CSVs weakens the M1 veto layer rather than breaking the app.
+
+The four CSVs currently shipped are:
+
+| File | Scope | Size |
+|------|-------|------|
+| `t2map_app_25691129_142939.csv` | app | 155,745 B |
+| `t2map_app_25691129_162247.csv` | app | 139,511 B |
+| `t2map_full_25691129_142939.csv` | full | 633,526 B |
+| `t2map_full_25691129_162247.csv` | full | 619,345 B |
